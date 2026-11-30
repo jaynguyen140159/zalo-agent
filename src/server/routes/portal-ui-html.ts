@@ -910,6 +910,40 @@ export function renderPortalHtml(): string {
       .form-grid, .quote-pay-grid { grid-template-columns: 1fr; }
     }
 
+    .ic {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      vertical-align: -2.5px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .nav-icon .ic {
+      width: 16px;
+      height: 16px;
+      vertical-align: middle;
+    }
+    .btn .ic, .badge .ic, .card-title .ic {
+      vertical-align: -2px;
+    }
+    .card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
     @media (max-width: 640px) {
       .topbar { padding: 0 14px; }
       .content-wrap { padding: 16px 14px 36px; }
@@ -919,6 +953,48 @@ export function renderPortalHtml(): string {
   </style>
 </head>
 <body>
+  <!-- MONOCHROME SVG ICON SPRITE (currentColor, 1.85px stroke) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="ic-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+    <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></symbol>
+    <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M3 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-3a2 2 0 0 1 0-4h5"/></symbol>
+    <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-8"/></symbol>
+    <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></symbol>
+    <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="ic-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M9 13h.01"/><path d="M15 13h.01"/><path d="M9 17h6"/></symbol>
+    <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="ic-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4"/><path d="M8 20h8"/></symbol>
+    <symbol id="ic-printer" viewBox="0 0 24 24"><path d="M6 9V4h12v5"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></symbol>
+    <symbol id="ic-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol>
+    <symbol id="ic-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="ic-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    <symbol id="ic-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="ic-check-square" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="ic-square" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></symbol>
+    <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="ic-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></symbol>
+    <symbol id="ic-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1"/><path d="M14 7h1"/><path d="M9 11h1"/><path d="M14 11h1"/><path d="M9 15h1"/><path d="M14 15h1"/><path d="M9 21v-3h6v3"/></symbol>
+    <symbol id="ic-paperclip" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+    <symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="ic-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.7"/><path d="M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 0 0 7.1 7.1l1.6-1.6"/></symbol>
+    <symbol id="ic-message" viewBox="0 0 24 24"><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/></symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
+    <symbol id="ic-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+    <symbol id="ic-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="ic-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/><path d="m15 8 2 2"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="ic-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="ic-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+  </svg>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
@@ -931,28 +1007,28 @@ export function renderPortalHtml(): string {
 
       <nav class="nav-list">
         <button class="nav-item active" data-tab="projects" data-bu="KM Gift" onclick="openBusinessUnit('KM Gift')">
-          <span class="nav-icon">🎁</span> Dự án Khởi Minh Gift
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Dự án Khởi Minh Gift
         </button>
         <button class="nav-item" data-tab="projects" data-bu="KM Brand" onclick="openBusinessUnit('KM Brand')">
-          <span class="nav-icon">✨</span> Dự án KM Brand
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg></span> Dự án KM Brand
         </button>
         <button class="nav-item" data-tab="projects" data-bu="Homeplanner" onclick="openBusinessUnit('Homeplanner')">
-          <span class="nav-icon">🏠</span> Dự án Homeplanner
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span> Dự án Homeplanner
         </button>
         <button class="nav-item" data-tab="customers" onclick="switchTab('customers')">
-          <span class="nav-icon">💰</span> Khách hàng &amp; Lợi Nhuận
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> Khách hàng &amp; Lợi Nhuận
         </button>
         <button class="nav-item" data-tab="tracker" onclick="switchTab('tracker')">
-          <span class="nav-icon">📊</span> Theo dõi tiến độ chung
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span> Theo dõi tiến độ chung
         </button>
         <button class="nav-item" data-tab="drive" onclick="switchTab('drive')">
-          <span class="nav-icon">📁</span> Kho tài liệu &amp; Drive
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span> Kho tài liệu &amp; Drive
         </button>
         <button class="nav-item admin-only" id="nav-admin-mention" data-tab="mention" style="display:none;" onclick="switchTab('mention')">
-          <span class="nav-icon">🔔</span> Nhắc việc &amp; Gửi tin Bot
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span> Nhắc việc &amp; Gửi tin Bot
         </button>
         <button class="nav-item admin-only" id="nav-admin-settings" data-tab="settings" style="display:none;" onclick="switchTab('settings')">
-          <span class="nav-icon">🤖</span> Quản lý Zalo Bot &amp; Kết nối
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg></span> Quản lý Zalo Bot &amp; Kết nối
         </button>
       </nav>
 
@@ -971,13 +1047,13 @@ export function renderPortalHtml(): string {
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg class="ic" aria-hidden="true"><use href="#ic-menu"/></svg></button>
           <h1 class="page-title" id="topbar-title">Dự án Khởi Minh Gift</h1>
         </div>
         <div class="topbar-actions" id="topbar-actions">
-          <button class="btn btn-soft" id="btn-admin-auth" onclick="openAdminLoginModal()">🔐 Đăng nhập Admin</button>
-          <a href="/zalo-agent/presentation/" onclick="window.open(location.hostname.indexOf('github.io') !== -1 ? '/zalo-agent/presentation/' : '/portal/pitch', '_blank'); return false;" class="btn btn-soft">📽️ Xem Slide</a>
-          <button class="btn btn-primary" onclick="window.print()">🖨️ Xuất PDF / In</button>
+          <button class="btn btn-soft" id="btn-admin-auth" onclick="openAdminLoginModal()"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng nhập Admin</button>
+          <a href="/zalo-agent/presentation/" onclick="window.open(location.hostname.indexOf('github.io') !== -1 ? '/zalo-agent/presentation/' : '/portal/pitch', '_blank'); return false;" class="btn btn-soft"><svg class="ic" aria-hidden="true"><use href="#ic-slides"/></svg> Xem Slide</a>
+          <button class="btn btn-primary" onclick="window.print()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> Xuất PDF / In</button>
         </div>
       </header>
 
@@ -1096,9 +1172,9 @@ export function renderPortalHtml(): string {
                   <option value="">-- Chưa gắn Khách hàng --</option>
                 </select>
                 <select class="select" id="detail-bu-select" style="height:32px; font-size:12px; font-weight:700;" title="Đổi mảng dự án (KM Gift ↔ KM Brand ↔ Homeplanner)" onchange="changeProjectBusinessUnit(activeProjectId, this.value)">
-                  <option value="KM Gift">🎁 Khởi Minh Gift</option>
-                  <option value="KM Brand">✨ KM Brand</option>
-                  <option value="Homeplanner">🏠 Homeplanner</option>
+                  <option value="KM Gift">Khởi Minh Gift</option>
+                  <option value="KM Brand">KM Brand</option>
+                  <option value="Homeplanner">Homeplanner</option>
                 </select>
               </div>
             </div>
@@ -1112,10 +1188,10 @@ export function renderPortalHtml(): string {
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
-                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')">💰 1. Chi phí &amp; Báo giá</button>
-                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')">⏱️ 2. SLA &amp; Giai đoạn</button>
-                  <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')">📊 Theo Trạng thái</button>
-                  <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')">📋 Bảng đầu việc</button>
+                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 1. Chi phí &amp; Báo giá</button>
+                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 2. SLA &amp; Giai đoạn</button>
+                  <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg> Theo Trạng thái</button>
+                  <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:nowrap;">
                   <button class="btn btn-soft btn-sm" onclick="createNewStage()">+ Thêm giai đoạn</button>
@@ -1125,11 +1201,11 @@ export function renderPortalHtml(): string {
             <div id="project-sla-bar" class="sla-bar" style="display:none;">
               <div class="sla-controls">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <span style="font-size:13px; font-weight:700; color:var(--text-main);">📅 Ngày bắt đầu / Mốc tính SLA (Tính xuôi):</span>
+                  <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu / Mốc tính SLA (Tính xuôi):</span>
                   <input type="date" class="input" id="sla-deposit-date" style="height:34px; width:150px;" onchange="recalculateProjectSla()">
                   <span id="sla-flow-badge" class="badge"></span>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick="recalculateProjectSla()">⚡ Tính lại SLA xuôi về sau</button>
+                <button class="btn btn-primary btn-sm" onclick="recalculateProjectSla()"><svg class="ic" aria-hidden="true"><use href="#ic-zap"/></svg> Tính lại SLA xuôi về sau</button>
               </div>
               <div class="sla-strip" id="sla-strip"></div>
             </div>
@@ -1180,8 +1256,8 @@ export function renderPortalHtml(): string {
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                   <div style="font-size:14px; font-weight:700; color:var(--text-main);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá (Tự động lưu)</div>
                   <div style="display:flex; gap:8px; flex-wrap:nowrap;">
-                    <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()">💾 Lưu file Báo Giá (.doc)</button>
-                    <button class="btn btn-primary btn-sm" onclick="openPrintableQuotation()">📄 Xem &amp; In PDF Báo Giá</button>
+                    <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Lưu file Báo Giá (.doc)</button>
+                    <button class="btn btn-primary btn-sm" onclick="openPrintableQuotation()"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Xem &amp; In PDF Báo Giá</button>
                   </div>
                 </div>
                 <div class="quote-meta-grid">
@@ -1238,7 +1314,7 @@ export function renderPortalHtml(): string {
                     <div style="display:flex; gap:6px; align-items:center;">
                       <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc tải file..." onchange="saveQuotationMeta(false)">
                       <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px;">
-                        📷 Ảnh QR
+                        <svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Ảnh QR
                         <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
                       </label>
                     </div>
@@ -1262,8 +1338,8 @@ export function renderPortalHtml(): string {
                   <div id="cost-quote-selection-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;"></div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(true)" title="Chọn tất cả hạng mục vào Báo giá">☑ Chọn tất cả BG</button>
-                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(false)" title="Bỏ chọn tất cả hạng mục">☐ Bỏ chọn hết</button>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(true)" title="Chọn tất cả hạng mục vào Báo giá"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Chọn tất cả BG</button>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(false)" title="Bỏ chọn tất cả hạng mục"><svg class="ic" aria-hidden="true"><use href="#ic-square"/></svg> Bỏ chọn hết</button>
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
                 </div>
               </div>
@@ -1371,9 +1447,9 @@ export function renderPortalHtml(): string {
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">
                     <button class="btn btn-sm btn-soft cust-bu-pill" data-bu="ALL" onclick="setCustomerBuFilter('ALL')">Tất cả</button>
-                    <button class="btn btn-sm cust-bu-pill" data-bu="KM Gift" onclick="setCustomerBuFilter('KM Gift')">🎁 KM Gift</button>
-                    <button class="btn btn-sm cust-bu-pill" data-bu="KM Brand" onclick="setCustomerBuFilter('KM Brand')">✨ KM Brand</button>
-                    <button class="btn btn-sm cust-bu-pill" data-bu="Homeplanner" onclick="setCustomerBuFilter('Homeplanner')">🏠 Homeplanner</button>
+                    <button class="btn btn-sm cust-bu-pill" data-bu="KM Gift" onclick="setCustomerBuFilter('KM Gift')"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg> KM Gift</button>
+                    <button class="btn btn-sm cust-bu-pill" data-bu="KM Brand" onclick="setCustomerBuFilter('KM Brand')"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg> KM Brand</button>
+                    <button class="btn btn-sm cust-bu-pill" data-bu="Homeplanner" onclick="setCustomerBuFilter('Homeplanner')"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg> Homeplanner</button>
                   </div>
                   <button class="btn btn-primary btn-sm" onclick="toggleCustomerCreator()">+ Thêm Khách hàng mới</button>
                 </div>
@@ -1440,11 +1516,11 @@ export function renderPortalHtml(): string {
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">
                   <button class="btn btn-sm btn-soft cust-det-bu-pill" data-bu="ALL" onclick="setCustomerDetailBuFilter('ALL')">Tất cả</button>
-                  <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Gift" onclick="setCustomerDetailBuFilter('KM Gift')">🎁 KM Gift</button>
-                  <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Brand" onclick="setCustomerDetailBuFilter('KM Brand')">✨ KM Brand</button>
-                  <button class="btn btn-sm cust-det-bu-pill" data-bu="Homeplanner" onclick="setCustomerDetailBuFilter('Homeplanner')">🏠 Homeplanner</button>
+                  <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Gift" onclick="setCustomerDetailBuFilter('KM Gift')"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg> KM Gift</button>
+                  <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Brand" onclick="setCustomerDetailBuFilter('KM Brand')"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg> KM Brand</button>
+                  <button class="btn btn-sm cust-det-bu-pill" data-bu="Homeplanner" onclick="setCustomerDetailBuFilter('Homeplanner')"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg> Homeplanner</button>
                 </div>
-                <button class="btn btn-sm" style="color:#DC2626;" onclick="deleteActiveCustomer()">🗑 Xoá khách</button>
+                <button class="btn btn-sm" style="color:#DC2626;" onclick="deleteActiveCustomer()"><svg class="ic" aria-hidden="true"><use href="#ic-trash"/></svg> Xoá khách</button>
               </div>
             </div>
 
@@ -1643,9 +1719,9 @@ export function renderPortalHtml(): string {
                 <select class="select" id="scan-group-select" style="min-width:220px;">
                   <option value="">-- Chọn nhóm Zalo để quét --</option>
                 </select>
-                <button class="btn btn-soft" id="btn-scan-history" onclick="scanGroupHistory()">🔍 Quét lịch sử cũ</button>
-                <button class="btn btn-soft" id="btn-ai-classify" onclick="runAiClassify()">✨ AI phân loại</button>
-                <button class="btn btn-primary" id="btn-sync-drive" onclick="syncAllDrive()">☁️ Đồng bộ Drive</button>
+                <button class="btn btn-soft" id="btn-scan-history" onclick="scanGroupHistory()"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg> Quét lịch sử cũ</button>
+                <button class="btn btn-soft" id="btn-ai-classify" onclick="runAiClassify()"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg> AI phân loại</button>
+                <button class="btn btn-primary" id="btn-sync-drive" onclick="syncAllDrive()"><svg class="ic" aria-hidden="true"><use href="#ic-cloud"/></svg> Đồng bộ Drive</button>
               </div>
             </div>
             <div class="card-body" style="padding-bottom:12px;">
@@ -1696,7 +1772,7 @@ export function renderPortalHtml(): string {
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">🤖 Gửi tin nhắn vào nhóm qua Zalo Bot (Trợ Lý Jay)</div>
+                <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg> Gửi tin nhắn vào nhóm qua Zalo Bot (Trợ Lý Jay)</div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                   Gửi tin nhắn trực tiếp từ Zalo Bot vào 1 hoặc nhiều nhóm đã kết nối (có thể đặt lại tên nhóm để dễ phân biệt).
                 </div>
@@ -1734,14 +1810,14 @@ export function renderPortalHtml(): string {
                   </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <button class="btn btn-primary" id="btn-fw-send" onclick="sendBotForwardNow()">🤖 Gửi ngay qua Bot vào các nhóm đã chọn</button>
-                  <button type="button" class="btn btn-soft" onclick="toggleBotScheduleBox()">⏰ Hẹn giờ gửi / Lặp định kỳ</button>
+                  <button class="btn btn-primary" id="btn-fw-send" onclick="sendBotForwardNow()"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg> Gửi ngay qua Bot vào các nhóm đã chọn</button>
+                  <button type="button" class="btn btn-soft" onclick="toggleBotScheduleBox()"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Hẹn giờ gửi / Lặp định kỳ</button>
                 </div>
                 <div id="bot-send-result" style="margin-top:10px; font-size:12.5px;"></div>
 
                 <div id="bot-schedule-box" class="inset-panel" style="margin-top:14px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                    <div style="font-size:13px; font-weight:700; color:var(--text-main);">⏰ 2. Đặt lịch hẹn giờ Bot tự nhắn vào nhóm đã tick (Múi giờ Việt Nam)</div>
+                    <div style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 2. Đặt lịch hẹn giờ Bot tự nhắn vào nhóm đã tick (Múi giờ Việt Nam)</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button type="button" class="btn btn-soft btn-sm" onclick="setQuickBotScheduleOffset(15)">+15 phút</button>
                       <button type="button" class="btn btn-soft btn-sm" onclick="setQuickBotScheduleOffset(30)">+30 phút</button>
@@ -1799,7 +1875,7 @@ export function renderPortalHtml(): string {
                       <input class="input" type="number" min="5" id="fw-sched-minutes" value="60">
                     </div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" id="btn-fw-schedule" onclick="createBotScheduleNow()">⏰ Lưu lịch hẹn gửi qua Bot vào các nhóm đã chọn</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-fw-schedule" onclick="createBotScheduleNow()"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Lưu lịch hẹn gửi qua Bot vào các nhóm đã chọn</button>
                 </div>
 
                 <div style="margin-top:16px;">
@@ -1831,7 +1907,7 @@ export function renderPortalHtml(): string {
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">🔔 Gửi nhắc việc có @mention tag xanh thật trong nhóm Zalo (Qua Nick Cá Nhân)</div>
+                <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg> Gửi nhắc việc có @mention tag xanh thật trong nhóm Zalo (Qua Nick Cá Nhân)</div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                   Sử dụng tài khoản cá nhân để tag đúng UID thành viên, giúp người phụ trách nhận thông báo chuông ngay trên Zalo.
                 </div>
@@ -1866,7 +1942,7 @@ export function renderPortalHtml(): string {
               </div>
 
               <div style="display:flex; gap:10px; align-items:center;">
-                <button class="btn btn-primary" id="btn-send-mention" onclick="sendMentionNow()">🔔 Gửi @mention vào nhóm ngay</button>
+                <button class="btn btn-primary" id="btn-send-mention" onclick="sendMentionNow()"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg> Gửi @mention vào nhóm ngay</button>
                 <span style="font-size:12px; color:var(--text-muted);" id="mention-hint"></span>
               </div>
             </div>
@@ -1879,7 +1955,7 @@ export function renderPortalHtml(): string {
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header">
               <div>
-                <div class="card-title">🤖 Quản lý &amp; Điều chỉnh Tài khoản Zalo Bot (Chỉ Admin)</div>
+                <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg> Quản lý &amp; Điều chỉnh Tài khoản Zalo Bot (Chỉ Admin)</div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                   Bật/tắt Bot, đổi tên, cập nhật Token hoặc điều chỉnh cách Bot phản hồi trong nhóm Zalo ngay tại đây.
                 </div>
@@ -1892,7 +1968,7 @@ export function renderPortalHtml(): string {
               </div>
 
               <div style="padding-top:14px; border-top:1px solid var(--border);">
-                <div style="font-size:13px; font-weight:700; margin-bottom:10px;">➕ Thêm Zalo Bot mới</div>
+                <div style="font-size:13px; font-weight:700; margin-bottom:10px;"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg> Thêm Zalo Bot mới</div>
                 <div style="display:grid; grid-template-columns:1fr 1.6fr auto; gap:10px; align-items:end;">
                   <div class="field">
                     <label>Tên hiển thị Bot</label>
@@ -1911,7 +1987,7 @@ export function renderPortalHtml(): string {
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header">
               <div>
-                <div class="card-title">📱 Kết nối Tài khoản Zalo Cá Nhân (Quét mã QR)</div>
+                <div class="card-title"><svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg> Kết nối Tài khoản Zalo Cá Nhân (Quét mã QR)</div>
                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                   Kết nối tài khoản Zalo cá nhân để ấn <strong>Trả lời (Reply)</strong> trực tiếp vào tin nhắn trong nhóm là chuyển tiếp được sang nhóm khác (không cần copy/paste), đồng thời bật quét kho tài liệu &amp; @mention thành viên nhóm.
                 </div>
@@ -1920,8 +1996,8 @@ export function renderPortalHtml(): string {
             </div>
             <div class="card-body">
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <button class="btn btn-primary" id="btn-start-zalo-qr" onclick="startPersonalZaloQr()">📷 Lấy mã QR đăng nhập Zalo</button>
-                <button class="btn btn-soft" id="btn-disconnect-zalo" style="display:none; color:#dc2626;" onclick="disconnectPersonalZalo()">🔌 Ngắt kết nối Zalo cá nhân</button>
+                <button class="btn btn-primary" id="btn-start-zalo-qr" onclick="startPersonalZaloQr()"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Lấy mã QR đăng nhập Zalo</button>
+                <button class="btn btn-soft" id="btn-disconnect-zalo" style="display:none; color:#dc2626;" onclick="disconnectPersonalZalo()"><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg> Ngắt kết nối Zalo cá nhân</button>
                 <span style="font-size:12px; color:var(--text-muted);">Trạng thái Zalo Bot: <strong style="color:var(--primary);">Bot Trợ Lý Jay đang hoạt động</strong></span>
               </div>
               <div id="personal-qr-box" style="display:none; margin-top:16px; padding:16px; border:1px dashed var(--border); border-radius:10px; background:var(--bg-canvas); align-items:center; gap:18px; flex-wrap:wrap;">
@@ -1972,8 +2048,8 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div style="display:flex; gap:10px; align-items:center;">
-                <button class="btn btn-primary" onclick="saveDriveSettings()">💾 Lưu cấu hình Drive</button>
-                <a href="/" target="_blank" class="btn btn-soft">🔑 Mở Dashboard quản lý tài khoản Zalo &amp; AI Model</a>
+                <button class="btn btn-primary" onclick="saveDriveSettings()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Lưu cấu hình Drive</button>
+                <a href="/" target="_blank" class="btn btn-soft"><svg class="ic" aria-hidden="true"><use href="#ic-key"/></svg> Mở Dashboard quản lý tài khoản Zalo &amp; AI Model</a>
               </div>
             </div>
           </div>
@@ -1985,7 +2061,7 @@ export function renderPortalHtml(): string {
 
   <div id="admin-login-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:999; align-items:center; justify-content:center; padding:16px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:12px; width:100%; max-width:380px; padding:22px; box-shadow:0 20px 40px rgba(15,23,42,0.18);">
-      <div style="font-size:16px; font-weight:700; color:var(--text-main); margin-bottom:6px;">🔐 Đăng nhập Quản trị viên (Admin)</div>
+      <div style="font-size:16px; font-weight:700; color:var(--text-main); margin-bottom:6px;"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng nhập Quản trị viên (Admin)</div>
       <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
         Phần điều chỉnh Zalo Bot, chuyển tiếp nhóm và kết nối tài khoản chỉ dành riêng cho Quản trị viên.
       </div>
@@ -2013,8 +2089,8 @@ export function renderPortalHtml(): string {
       <div id="cl-modal-items" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto; margin-bottom:16px;"></div>
       <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px;">
         <button class="btn btn-soft" onclick="closeChecklistTransitionModal()">Đóng / Huỷ thao tác</button>
-        <button id="cl-modal-keep-btn" class="btn" style="display:none;" onclick="confirmChecklistTransition(false)">⏳ Lưu mục đã tick (Giữ mục còn lại làm tiếp)</button>
-        <button id="cl-modal-confirm-btn" class="btn btn-primary" onclick="confirmChecklistTransition(true)">✅ Xác nhận (Mục không tick = Bị huỷ)</button>
+        <button id="cl-modal-keep-btn" class="btn" style="display:none;" onclick="confirmChecklistTransition(false)"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Lưu mục đã tick (Giữ mục còn lại làm tiếp)</button>
+        <button id="cl-modal-confirm-btn" class="btn btn-primary" onclick="confirmChecklistTransition(true)"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg> Xác nhận (Mục không tick = Bị huỷ)</button>
       </div>
     </div>
   </div>
@@ -2040,12 +2116,16 @@ export function renderPortalHtml(): string {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function ic(name) {
+      return '<svg class="ic" aria-hidden="true"><use href="#ic-' + name + '"/></svg>';
+    }
+
     var activeBu = 'KM Gift';
     var projectLevel = 'master'; // 'master' | 'detail'
     var BUSINESS_UNITS = [
-      { value: 'KM Gift', label: '🎁 KM Gift', fullName: 'Khởi Minh Gift' },
-      { value: 'KM Brand', label: '✨ KM Brand', fullName: 'KM Brand' },
-      { value: 'Homeplanner', label: '🏠 Homeplanner', fullName: 'Homeplanner' }
+      { value: 'KM Gift', label: 'KM Gift', fullName: 'Khởi Minh Gift' },
+      { value: 'KM Brand', label: 'KM Brand', fullName: 'KM Brand' },
+      { value: 'Homeplanner', label: 'Homeplanner', fullName: 'Homeplanner' }
     ];
 
     function buDisplayName(bu) {
@@ -2218,7 +2298,7 @@ export function renderPortalHtml(): string {
       var selPill = document.getElementById('cost-quote-selection-pill');
       if (selPill) {
         selPill.innerHTML = costs.length > 0
-          ? ('✅ Đang chọn <strong>' + selCount + '/' + costs.length + '</strong> hạng mục vào Báo giá • Giá trị BG (chưa VAT): <strong>' + fmtVnd(selSum) + '</strong>')
+          ? ('<svg class="ic"><use href="#ic-check"/></svg> Đang chọn <strong>' + selCount + '/' + costs.length + '</strong> hạng mục vào Báo giá • Giá trị BG (chưa VAT): <strong>' + fmtVnd(selSum) + '</strong>')
           : '';
       }
 
@@ -2237,7 +2317,7 @@ export function renderPortalHtml(): string {
         var attLink = '';
         if (c.has_attachment || c.attachment_data) {
           var dlHref = c.attachment_data ? c.attachment_data : ('/portal/api/projects/costs/' + c.id + '/attachment');
-          attLink = '<a href="' + esc(dlHref) + '" download="' + esc(c.attachment_name || ('chung-tu-' + c.id)) + '" style="display:block; font-size:11px; color:var(--primary); margin-top:3px; word-break:break-all;">📎 ' + esc(c.attachment_name || 'Tải chứng từ') + '</a>';
+          attLink = '<a href="' + esc(dlHref) + '" download="' + esc(c.attachment_name || ('chung-tu-' + c.id)) + '" style="display:block; font-size:11px; color:var(--primary); margin-top:3px; word-break:break-all;"><svg class="ic"><use href="#ic-paperclip"/></svg> ' + esc(c.attachment_name || 'Tải chứng từ') + '</a>';
         }
         var prodImg = c.product_image || '';
         var imgPreview = prodImg
@@ -2246,7 +2326,7 @@ export function renderPortalHtml(): string {
         var imgCellHtml = '<div style="min-width:118px;">' +
           imgPreview +
           '<input class="wt-cell-input" style="font-size:11px; width:116px; margin-bottom:2px;" placeholder="Link ảnh SP..." value="' + esc(prodImg.indexOf('data:') === 0 ? '' : prodImg) + '" onchange="updateCostRow(' + c.id + ', {product_image: this.value.trim()})">' +
-          '<label style="display:inline-block; font-size:11px; color:var(--primary); cursor:pointer;">📷 Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadCostProductImage(' + c.id + ', this)"></label>' +
+          '<label style="display:inline-block; font-size:11px; color:var(--primary); cursor:pointer;"><svg class="ic"><use href="#ic-camera"/></svg> Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadCostProductImage(' + c.id + ', this)"></label>' +
         '</div>';
         var showChecked = Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0;
         var rowStyle = showChecked ? '' : ' style="opacity:0.72; background:#F8FAFC;"';
@@ -2565,7 +2645,7 @@ export function renderPortalHtml(): string {
         } else {
           mv.style.display = 'none';
           dv.style.display = 'block';
-          document.getElementById('cust-detail-title').textContent = '🏢 ' + cust.name;
+          document.getElementById('cust-detail-title').textContent = '' + cust.name;
           document.getElementById('cust-edit-name').value = cust.name || '';
           document.getElementById('cust-edit-tax').value = cust.tax_code || '';
           document.getElementById('cust-edit-contact').value = cust.contact_name || '';
@@ -2630,7 +2710,7 @@ export function renderPortalHtml(): string {
                 '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(cost) + '</td>' +
                 '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:800; color:' + (prof >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(prof) + '</td>' +
                 '<td style="text-align:center;"><span class="badge ' + (prof >= 0 ? 'done' : 'err') + '">' + margin + '%</span></td>' +
-                '<td><button class="btn btn-soft btn-sm" onclick="openProjectFromCustomer(' + p.id + ')">💰 Chi tiết Chi phí →</button></td>' +
+                '<td><button class="btn btn-soft btn-sm" onclick="openProjectFromCustomer(' + p.id + ')"><svg class="ic"><use href="#ic-wallet"/></svg> Chi tiết Chi phí →</button></td>' +
               '</tr>';
             }).join('');
             pTfoot.innerHTML = '<tr style="background:var(--aux-muted); font-weight:800;">' +
@@ -2701,9 +2781,9 @@ export function renderPortalHtml(): string {
         var bCnt = row.projs.filter(function(p) { return p.business_unit === 'KM Brand'; }).length;
         var hCnt = row.projs.filter(function(p) { return p.business_unit === 'Homeplanner'; }).length;
         var badges = [];
-        if (gCnt > 0) badges.push('<span class="badge">🎁 ' + gCnt + ' KM Gift</span>');
-        if (bCnt > 0) badges.push('<span class="badge" style="background:#EFF6FF; color:#1D4ED8;">✨ ' + bCnt + ' KM Brand</span>');
-        if (hCnt > 0) badges.push('<span class="badge muted">🏠 ' + hCnt + ' Homeplanner</span>');
+        if (gCnt > 0) badges.push('<span class="badge"><svg class="ic"><use href="#ic-gift"/></svg> ' + gCnt + ' KM Gift</span>');
+        if (bCnt > 0) badges.push('<span class="badge" style="background:#EFF6FF; color:#1D4ED8;"><svg class="ic"><use href="#ic-sparkles"/></svg> ' + bCnt + ' KM Brand</span>');
+        if (hCnt > 0) badges.push('<span class="badge muted"><svg class="ic"><use href="#ic-home"/></svg> ' + hCnt + ' Homeplanner</span>');
         if (badges.length === 0) badges.push('<span class="badge muted">Chưa có dự án</span>');
         var repStr = [c.contact_name, c.contact_phone].filter(Boolean).join(' • ');
         return '<tr style="cursor:pointer;" onclick="openCustomerDetail(' + c.id + ')">' +
@@ -2938,7 +3018,7 @@ export function renderPortalHtml(): string {
 
       var contactDisplay = [contactName, contactPhone].filter(Boolean).join(' — ') || q.customer_rep || '-';
       var qrHtml = bankQr ? '<div style="text-align:center;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:110px;height:110px;object-fit:contain;border:1px solid #CBD5E1;border-radius:6px;background:#fff;padding:4px;"></div>' : '';
-      var topBtns = isForDownload ? '' : '<div class="no-p" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;"><button class="btn" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;" onclick="window.opener && window.opener.downloadQuotationDoc && window.opener.downloadQuotationDoc()">💾 Lưu file Báo Giá (.doc)</button><button class="btn" onclick="window.print()">🖨️ In / Lưu PDF Báo Giá</button></div>';
+      var topBtns = isForDownload ? '' : '<div class="no-p" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;"><button class="btn" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;" onclick="window.opener && window.opener.downloadQuotationDoc && window.opener.downloadQuotationDoc()">Lưu file Báo Giá (.doc)</button><button class="btn" onclick="window.print()">In / Lưu PDF Báo Giá</button></div>';
 
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + esc(q.title || 'BÁO GIÁ KHỞI MINH CST') + '</title>' +
         '<style>@page{size:A4 portrait;margin:14mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:24px;background:#F8FAFC;}.sheet{max-width:860px;margin:0 auto;background:#fff;padding:32px;border:1px solid #E2E8F0;border-radius:8px;}.header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #2563EB;padding-bottom:16px;margin-bottom:20px;}.co-name{font-size:15px;font-weight:800;color:#2563EB;margin-bottom:6px;}.co-meta,.cust-box{font-size:12.5px;color:#475569;line-height:1.6;}h1{text-align:center;font-size:19px;font-weight:800;margin:10px 0 6px;}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}th{background:#EFF6FF;border:1px solid #CBD5E1;padding:9px;text-align:left;}td{border:1px solid #CBD5E1;padding:9px;}.totals{width:340px;margin-left:auto;font-size:13.5px;}.totals td{border:none;padding:5px 8px;}.totals tr.grand td{border-top:2px solid #2563EB;font-weight:800;color:#2563EB;}.pay-box{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:12.5px;background:#F8FAFC;padding:14px;border:1px solid #E2E8F0;border-radius:6px;line-height:1.6;}.btn{background:#2563EB;color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;}@media print{.no-p{display:none!important;}body{background:#fff;padding:0;}.sheet{border:none;}}</style></head><body>' +
@@ -3083,8 +3163,8 @@ export function renderPortalHtml(): string {
         : 'Bạn đang chuyển công việc sang <strong>Đang thực hiện</strong> nhưng chưa có đầu mục nào phù hợp được tick. Hãy tick (&#9745;) việc đã làm; các việc không tick sẽ mặc định là <strong>Bị huỷ</strong> (hoặc bấm giữ làm tiếp).';
       document.getElementById('cl-modal-keep-btn').style.display = isDoneTarget ? 'none' : 'inline-flex';
       document.getElementById('cl-modal-confirm-btn').textContent = isDoneTarget
-        ? '✅ Xác nhận Hoàn thành (Mục không tick = Bị huỷ)'
-        : '✅ Xác nhận (Mục không tick = Bị huỷ)';
+        ? 'Xác nhận Hoàn thành (Mục không tick = Bị huỷ)'
+        : 'Xác nhận (Mục không tick = Bị huỷ)';
       renderChecklistTransitionModalItems();
       document.getElementById('checklist-transition-modal').style.display = 'flex';
     }
@@ -3096,13 +3176,13 @@ export function renderPortalHtml(): string {
       wrap.innerHTML = pendingTransitionModal.items.map(function(item, idx) {
         var rightCtrl = '';
         if (item.done) {
-          rightCtrl = '<span class="badge done" style="flex-shrink:0;">✅ Đã làm</span>';
+          rightCtrl = '<span class="badge done" style="flex-shrink:0;"><svg class="ic"><use href="#ic-check"/></svg> Đã làm</span>';
         } else if (isInProg) {
           rightCtrl = '<button type="button" class="btn btn-sm" style="height:24px; font-size:11px; padding:0 8px; flex-shrink:0;" onclick="event.preventDefault(); event.stopPropagation(); toggleModalItemMode(' + idx + ')">' +
-            (item.keepActive ? '⏳ Chờ làm tiếp' : '🚫 Bị huỷ (Không tick)') +
+            (item.keepActive ? 'Chờ làm tiếp' : 'Bị huỷ (Không tick)') +
           '</button>';
         } else {
-          rightCtrl = '<span class="cl-cancel-badge" style="font-size:11px; padding:2px 8px;">🚫 Bị huỷ (Không tick)</span>';
+          rightCtrl = '<span class="cl-cancel-badge" style="font-size:11px; padding:2px 8px;"><svg class="ic"><use href="#ic-ban"/></svg> Bị huỷ (Không tick)</span>';
         }
         return '<label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; background:' + (item.done ? '#ECFDF5' : (item.keepActive ? '#FFFFFF' : '#FEF2F2')) + ';">' +
           '<input type="checkbox" style="width:17px; height:17px; cursor:pointer; flex-shrink:0;"' + (item.done ? ' checked' : '') + ' onchange="toggleModalChecklistCheck(' + idx + ', this.checked)">' +
@@ -3386,11 +3466,11 @@ export function renderPortalHtml(): string {
           (clHtml || '<div style="font-size:11px; color:var(--text-muted);">Chưa có đầu mục con</div>') +
           '<button class="btn btn-sm" style="height:24px; font-size:11px; align-self:flex-start; margin-top:2px;" onclick="addChecklistItem(' + t.id + ')">+ Thêm đầu mục</button>' +
         '</div>' +
-        (t.last_report ? '<div class="cl-report">🤖 ' + esc(t.last_report) + '</div>' : '') +
+        (t.last_report ? '<div class="cl-report"><svg class="ic"><use href="#ic-bot"/></svg> ' + esc(t.last_report) + '</div>' : '') +
         '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">' +
           '<span class="badge ' + pillClass + '" style="font-size:10.5px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; display:block;" title="' + esc(pillText) + '">' + esc(pillText) + '</span>' +
-          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" onclick="promptBotReport(' + t.id + ')">🤖 Báo Bot</button>' +
-          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)">🔔 Tag</button>' +
+          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" onclick="promptBotReport(' + t.id + ')"><svg class="ic"><use href="#ic-bot"/></svg> Báo Bot</button>' +
+          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg> Tag</button>' +
         '</div>' +
       '</div>';
     }
@@ -3439,7 +3519,7 @@ export function renderPortalHtml(): string {
             return '<tr style="cursor:pointer;" onclick="openProjectDetail(' + p.id + ')">' +
               '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
               '<td onclick="event.stopPropagation()"><input class="wt-cell-input" style="font-family:JetBrains Mono,monospace; font-size:12px; min-width:120px;" placeholder="Nhập mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
-              '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '🏢 ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
+              '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
               '<td onclick="event.stopPropagation()"><select class="select" style="height:30px; font-size:11.5px; min-width:120px;" onchange="changeProjectBusinessUnit(' + p.id + ', this.value)">' + buOptionsHtml(p.business_unit) + '</select></td>' +
               '<td style="font-size:12.5px; color:var(--text-body); white-space:normal; line-height:1.45; min-width:220px;">' + esc(p.items_preview || p.description || '-') + '</td>' +
               '<td style="font-size:12.5px; color:var(--text-muted); white-space:normal;">' + esc(p.vendors_preview || 'Chưa gán NCC') + '</td>' +
@@ -3551,7 +3631,7 @@ export function renderPortalHtml(): string {
           '<td>' + esc(t.deadline ? t.deadline.slice(0, 10) : '-') + '</td>' +
           '<td><div style="display:inline-flex; align-items:center; gap:4px;"><input type="number" min="0" max="100" class="wt-cell-input" style="width:58px; border:1px solid var(--border); font-family:JetBrains Mono,monospace;" value="' + (t.progress || 0) + '" onchange="updateProjectTaskProgress(' + t.id + ', this.value)"><span>%</span></div></td>' +
           '<td>' + stBadge + '</td>' +
-          '<td><button class="btn btn-soft btn-sm" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)">🔔 Tag nhắc nhóm</button></td>' +
+          '<td><button class="btn btn-soft btn-sm" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg> Tag nhắc nhóm</button></td>' +
         '</tr>';
       }).join('');
     }
@@ -3897,7 +3977,7 @@ export function renderPortalHtml(): string {
         showToast('Lỗi kết nối khi quét lịch sử', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔍 Quét lịch sử cũ';
+        btn.innerHTML = ic('search') + ' Quét lịch sử cũ';
       }
     }
 
@@ -3918,7 +3998,7 @@ export function renderPortalHtml(): string {
         showToast('Lỗi gọi AI phân loại', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '✨ AI phân loại';
+        btn.innerHTML = ic('sparkles') + ' AI phân loại';
       }
     }
 
@@ -3939,7 +4019,7 @@ export function renderPortalHtml(): string {
         showToast('Lỗi đồng bộ Drive', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '☁️ Đồng bộ Drive';
+        btn.innerHTML = ic('cloud') + ' Đồng bộ Drive';
       }
     }
 
@@ -3970,7 +4050,7 @@ export function renderPortalHtml(): string {
         var html = '';
         for (var j = 0; j < list.length; j++) {
           var a = list[j];
-          var typeLabel = a.asset_type === 'image' ? '🖼️ Ảnh' : (a.asset_type === 'file' ? '📄 File' : '🔗 Link');
+          var typeLabel = a.asset_type === 'image' ? '<svg class="ic"><use href="#ic-image"/></svg> Ảnh' : (a.asset_type === 'file' ? '<svg class="ic"><use href="#ic-file"/></svg> File' : '<svg class="ic"><use href="#ic-link"/></svg> Link');
           var stBadge = a.status === 'synced'
             ? '<span class="badge done">Đã lên Drive</span>'
             : (a.status === 'error'
@@ -4148,8 +4228,8 @@ export function renderPortalHtml(): string {
           '<td style="font-size:12px;">' + esc(describeBotJobSchedule(j)) + '</td>' +
           '<td>' + stBadge + nextStr + lastStr + '</td>' +
           '<td style="text-align:center; white-space:nowrap;">' +
-            '<button type="button" class="btn btn-soft btn-sm" style="height:26px; font-size:11px; margin-right:4px;" data-jid="' + jid + '" data-jtid="' + jtid + '" onclick="runBotScheduleBtn(this)" title="Gửi thử ngay 1 lần mà không đổi lịch">▶ Thử</button>' +
-            '<button type="button" class="btn btn-soft btn-sm" style="height:26px; font-size:11px; margin-right:4px;" data-jid="' + jid + '" data-jtid="' + jtid + '" data-next="' + (!j.enabled ? '1' : '0') + '" onclick="toggleBotScheduleBtn(this)">' + (j.enabled ? '⏸ Tắt' : '▶ Bật') + '</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" style="height:26px; font-size:11px; margin-right:4px;" data-jid="' + jid + '" data-jtid="' + jtid + '" onclick="runBotScheduleBtn(this)" title="Gửi thử ngay 1 lần mà không đổi lịch"><svg class="ic"><use href="#ic-play"/></svg> Thử</button>' +
+            '<button type="button" class="btn btn-soft btn-sm" style="height:26px; font-size:11px; margin-right:4px;" data-jid="' + jid + '" data-jtid="' + jtid + '" data-next="' + (!j.enabled ? '1' : '0') + '" onclick="toggleBotScheduleBtn(this)">' + (j.enabled ? '<svg class="ic"><use href="#ic-pause"/></svg> Tắt' : '<svg class="ic"><use href="#ic-play"/></svg> Bật') + '</button>' +
             '<button type="button" class="btn btn-sm" style="height:26px; font-size:11px; color:#DC2626;" data-jid="' + jid + '" data-jtid="' + jtid + '" onclick="deleteBotScheduleBtn(this)">✕</button>' +
           '</td>' +
         '</tr>';
@@ -4189,7 +4269,7 @@ export function renderPortalHtml(): string {
             var members = (t.memberNames && t.memberNames.length > 0) ? t.memberNames.slice(0, 4).join(', ') : (t.lastSenderName || '-');
             var infoHtml = '<div title="ID nội bộ: ' + esc(t.threadId) + '">' +
               '<div style="font-size:12px; color:var(--text-main);"><strong>Thành viên:</strong> ' + esc(members) + '</div>' +
-              (t.lastMessagePreview ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">💬 "' + esc(t.lastMessagePreview) + '"</div>' : '') +
+              (t.lastMessagePreview ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;"><svg class="ic"><use href="#ic-message"/></svg> "' + esc(t.lastMessagePreview) + '"</div>' : '') +
               '</div>';
             return '<tr>' +
               '<td style="text-align:center;"><input type="checkbox" class="fw-target-chk" value="' + esc(t.threadId) + '"></td>' +
@@ -4197,7 +4277,7 @@ export function renderPortalHtml(): string {
               '<td>' + kind + '</td>' +
               '<td><div style="display:flex; align-items:center; gap:6px;"><input class="wt-cell-input" style="font-weight:600; flex:1;" data-tid="' + esc(t.threadId) + '" value="' + esc(t.displayName) + '" onchange="renameBotThreadFromInput(this)"><button type="button" class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11px; white-space:nowrap;" onclick="saveBotThreadRenameBtn(this)">Lưu tên</button></div></td>' +
               '<td>' + infoHtml + '</td>' +
-              '<td style="text-align:center;"><button type="button" class="btn btn-primary btn-sm" style="height:28px; font-size:11.5px; white-space:nowrap;" data-tid="' + esc(t.threadId) + '" data-name="' + esc(t.displayName) + '" onclick="sendBotToSingleBtn(this)">🤖 Gửi vào đây</button></td>' +
+              '<td style="text-align:center;"><button type="button" class="btn btn-primary btn-sm" style="height:28px; font-size:11.5px; white-space:nowrap;" data-tid="' + esc(t.threadId) + '" data-name="' + esc(t.displayName) + '" onclick="sendBotToSingleBtn(this)"><svg class="ic"><use href="#ic-bot"/></svg> Gửi vào đây</button></td>' +
             '</tr>';
           }).join('');
         }
@@ -4223,17 +4303,17 @@ export function renderPortalHtml(): string {
       var labelEl = document.getElementById('fw-sender-label');
       var label = labelEl ? labelEl.value.trim() : '';
       if (!targetIds || targetIds.length === 0) {
-        setBotSendResult('⚠️ Vui lòng chọn ít nhất 1 nhóm/người nhận.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng chọn ít nhất 1 nhóm/người nhận.', true);
         showToast('Vui lòng chọn ít nhất 1 nhóm/người nhận', true);
         return false;
       }
       if (!msg) {
-        setBotSendResult('⚠️ Vui lòng nhập nội dung tin nhắn trước khi gửi qua Bot.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng nhập nội dung tin nhắn trước khi gửi qua Bot.', true);
         showToast('Vui lòng nhập nội dung tin nhắn trước khi gửi qua Bot', true);
         if (msgEl) msgEl.focus();
         return false;
       }
-      setBotSendResult('<span style="color:#475569;">⏳ Đang gửi tin nhắn qua Zalo Bot...</span>', false);
+      setBotSendResult('<span style="color:#475569;"><svg class="ic"><use href="#ic-clock"/></svg> Đang gửi tin nhắn qua Zalo Bot...</span>', false);
       var res = await fetch('/portal/api/bot-forwarding/send', {
         method: 'POST',
         headers: adminHeaders({ 'Content-Type': 'application/json' }),
@@ -4242,15 +4322,15 @@ export function renderPortalHtml(): string {
       var data = await res.json().catch(function() { return { ok: false, error: 'Lỗi phản hồi máy chủ (HTTP ' + res.status + ')' }; });
       if (res.ok && data.ok) {
         var successMsg = singleTargetName
-          ? '✅ Bot đã gửi tin nhắn thành công vào "' + esc(singleTargetName) + '"!'
-          : '✅ Bot đã gửi tin nhắn thành công vào ' + data.sentCount + ' nhóm/người nhận!';
+          ? 'Bot đã gửi tin nhắn thành công vào "' + esc(singleTargetName) + '"!'
+          : 'Bot đã gửi tin nhắn thành công vào ' + data.sentCount + ' nhóm/người nhận!';
         setBotSendResult(successMsg, false);
         showToast(singleTargetName ? ('Bot đã gửi tin nhắn vào "' + singleTargetName + '"!') : ('Bot đã gửi tin nhắn vào ' + data.sentCount + ' nhóm/người nhận!'));
         if (msgEl) msgEl.value = '';
         return true;
       }
       var errText = (data.errors && data.errors[0]) || data.error || ('Bot gửi tin nhắn thất bại (HTTP ' + res.status + ')');
-      setBotSendResult('❌ Không gửi được: ' + esc(errText), true);
+      setBotSendResult('<svg class="ic"><use href="#ic-x"/></svg> Không gửi được: ' + esc(errText), true);
       showToast(errText, true);
       return false;
     }
@@ -4260,16 +4340,16 @@ export function renderPortalHtml(): string {
       var name = btn && btn.getAttribute('data-name');
       if (!tid) return;
       btn.disabled = true;
-      var oldTxt = btn.textContent;
+      var oldHtml = btn.innerHTML;
       btn.textContent = 'Đang gửi...';
       try {
         await sendBotMessagesToTargets([tid], name || tid);
       } catch (e) {
-        setBotSendResult('❌ Lỗi kết nối khi gửi tin qua Bot.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-x"/></svg> Lỗi kết nối khi gửi tin qua Bot.', true);
         showToast('Lỗi kết nối khi gửi tin qua Bot', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = oldTxt;
+        btn.innerHTML = oldHtml;
       }
     }
 
@@ -4277,8 +4357,8 @@ export function renderPortalHtml(): string {
       var chks = Array.from(document.querySelectorAll('.fw-target-chk:checked'));
       var ids = chks.map(function(c) { return c.value; });
       if (ids.length === 0) {
-        setBotSendResult('⚠️ Vui lòng tick chọn ít nhất 1 nhóm/người nhận (hoặc bấm "🤖 Gửi vào đây" ở từng dòng).', true);
-        showToast('Vui lòng tick chọn ít nhất 1 nhóm/người nhận (hoặc bấm "🤖 Gửi vào đây" ở từng dòng)', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng tick chọn ít nhất 1 nhóm/người nhận (hoặc bấm "<svg class="ic"><use href="#ic-bot"/></svg> Gửi vào đây" ở từng dòng).', true);
+        showToast('Vui lòng tick chọn ít nhất 1 nhóm/người nhận (hoặc bấm "Gửi vào đây" ở từng dòng)', true);
         return;
       }
       var btn = document.getElementById('btn-fw-send');
@@ -4287,11 +4367,11 @@ export function renderPortalHtml(): string {
       try {
         await sendBotMessagesToTargets(ids);
       } catch (e) {
-        setBotSendResult('❌ Lỗi kết nối khi gửi tin qua Bot.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-x"/></svg> Lỗi kết nối khi gửi tin qua Bot.', true);
         showToast('Lỗi kết nối khi gửi tin qua Bot', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🤖 Gửi ngay qua Bot vào các nhóm đã chọn';
+        btn.innerHTML = ic('bot') + ' Gửi ngay qua Bot vào các nhóm đã chọn';
       }
     }
 
@@ -4305,12 +4385,12 @@ export function renderPortalHtml(): string {
       var nameEl = document.getElementById('fw-sched-name');
       var name = nameEl ? nameEl.value.trim() : '';
       if (ids.length === 0) {
-        setBotSendResult('⚠️ Vui lòng tick chọn ít nhất 1 nhóm/người nhận ở bảng trên để hẹn giờ gửi.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng tick chọn ít nhất 1 nhóm/người nhận ở bảng trên để hẹn giờ gửi.', true);
         showToast('Vui lòng tick chọn ít nhất 1 nhóm/người nhận', true);
         return;
       }
       if (!msg) {
-        setBotSendResult('⚠️ Vui lòng nhập nội dung tin nhắn cần Bot gửi theo lịch.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng nhập nội dung tin nhắn cần Bot gửi theo lịch.', true);
         showToast('Vui lòng nhập nội dung tin nhắn trước khi lưu lịch', true);
         if (msgEl) msgEl.focus();
         return;
@@ -4321,7 +4401,7 @@ export function renderPortalHtml(): string {
         var dVal = document.getElementById('fw-sched-date').value;
         var tVal = document.getElementById('fw-sched-time').value;
         if (!dVal || !tVal) {
-          setBotSendResult('⚠️ Vui lòng chọn đầy đủ Ngày và Giờ gửi.', true);
+          setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng chọn đầy đủ Ngày và Giờ gửi.', true);
           return;
         }
         scheduleObj = { kind: 'once', date: dVal, time: tVal };
@@ -4334,7 +4414,7 @@ export function renderPortalHtml(): string {
         if (kind === 'weekly') {
           var dows = Array.from(document.querySelectorAll('.fw-cron-dow:checked')).map(function(x) { return x.value; });
           if (dows.length === 0) {
-            setBotSendResult('⚠️ Vui lòng chọn ít nhất 1 thứ trong tuần để lặp lại.', true);
+            setBotSendResult('<svg class="ic"><use href="#ic-alert"/></svg> Vui lòng chọn ít nhất 1 thứ trong tuần để lặp lại.', true);
             return;
           }
           dow = dows.join(',');
@@ -4356,21 +4436,21 @@ export function renderPortalHtml(): string {
         var data = await res.json().catch(function() { return { ok: false, error: 'Lỗi phản hồi máy chủ' }; });
         if (res.ok && data.ok) {
           var firstNext = data.jobs && data.jobs[0] && data.jobs[0].nextRunAt ? fmtBotSchedTime(data.jobs[0].nextRunAt) : '';
-          setBotSendResult('✅ Đã tạo ' + data.createdCount + ' lịch hẹn gửi qua Bot!' + (firstNext ? (' Lần gửi kế tiếp: <strong>' + esc(firstNext) + '</strong>') : ''), false);
+          setBotSendResult('<svg class="ic"><use href="#ic-check"/></svg> Đã tạo ' + data.createdCount + ' lịch hẹn gửi qua Bot!' + (firstNext ? (' Lần gửi kế tiếp: <strong>' + esc(firstNext) + '</strong>') : ''), false);
           showToast('Đã lưu lịch hẹn gửi vào ' + data.createdCount + ' nhóm qua Bot!');
           if (msgEl) msgEl.value = '';
           if (nameEl) nameEl.value = '';
           loadBotSchedules();
         } else {
-          setBotSendResult('❌ Không lưu được lịch: ' + esc(data.error || 'Lỗi không xác định'), true);
+          setBotSendResult('<svg class="ic"><use href="#ic-x"/></svg> Không lưu được lịch: ' + esc(data.error || 'Lỗi không xác định'), true);
           showToast(data.error || 'Không lưu được lịch hẹn', true);
         }
       } catch (e) {
-        setBotSendResult('❌ Lỗi kết nối khi tạo lịch hẹn.', true);
+        setBotSendResult('<svg class="ic"><use href="#ic-x"/></svg> Lỗi kết nối khi tạo lịch hẹn.', true);
         showToast('Lỗi kết nối khi tạo lịch hẹn', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '⏰ Lưu lịch hẹn gửi qua Bot vào các nhóm đã chọn';
+        btn.innerHTML = ic('clock') + ' Lưu lịch hẹn gửi qua Bot vào các nhóm đã chọn';
       }
     }
 
@@ -4456,7 +4536,7 @@ export function renderPortalHtml(): string {
         showToast('Lỗi kết nối khi gửi nhắc việc', true);
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔔 Gửi @mention vào nhóm ngay';
+        btn.innerHTML = ic('bell') + ' Gửi @mention vào nhóm ngay';
       }
     }
 
@@ -4509,10 +4589,10 @@ export function renderPortalHtml(): string {
       var btn = document.getElementById('btn-admin-auth');
       if (btn) {
         if (isAdminMode) {
-          btn.textContent = '👑 Admin: Đang bật (Thoát)';
+          btn.innerHTML = ic('shield') + ' Admin: Đang bật (Thoát)';
           btn.onclick = logoutAdminMode;
         } else {
-          btn.textContent = '🔐 Đăng nhập Admin';
+          btn.innerHTML = ic('lock') + ' Đăng nhập Admin';
           btn.onclick = function() { openAdminLoginModal('settings'); };
         }
       }
@@ -4623,9 +4703,9 @@ export function renderPortalHtml(): string {
       }
       box.innerHTML = bots.map(function(b) {
         var stBadge = b.running
-          ? '<span class="badge">🟢 Đang chạy</span>'
-          : (b.enabled ? '<span class="badge muted">🟡 Đang bật (Chờ kết nối)</span>' : '<span class="badge muted">⚪ Đang tắt</span>');
-        var toggleLabel = b.enabled ? '⏸️ Tắt Bot' : '⚡ Bật Bot';
+          ? '<span class="badge done"><span class="dot on" style="margin-right:5px;"></span>Đang chạy</span>'
+          : (b.enabled ? '<span class="badge warn"><span class="dot warn" style="margin-right:5px;"></span>Đang bật (Chờ kết nối)</span>' : '<span class="badge muted"><span class="dot" style="margin-right:5px;"></span>Đang tắt</span>');
+        var toggleLabel = b.enabled ? '<svg class="ic"><use href="#ic-pause"/></svg> Tắt Bot' : '<svg class="ic"><use href="#ic-zap"/></svg> Bật Bot';
         var chkStyle = 'display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-main); cursor:pointer;';
         return '<div class="admin-bot-card" data-bot-id="' + esc(b.id) + '" style="padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--bg-canvas);">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">' +
@@ -4636,7 +4716,7 @@ export function renderPortalHtml(): string {
             '</div>' +
             '<div style="display:flex; gap:8px; align-items:center;">' +
               '<button class="btn btn-soft btn-sm" onclick="saveAdminBotFromBtn(this, ' + (b.enabled ? 'false' : 'true') + ')">' + toggleLabel + '</button>' +
-              '<button class="btn btn-primary btn-sm" onclick="saveAdminBotFromBtn(this)">💾 Lưu cấu hình</button>' +
+              '<button class="btn btn-primary btn-sm" onclick="saveAdminBotFromBtn(this)"><svg class="ic"><use href="#ic-save"/></svg> Lưu cấu hình</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:10px;">' +
@@ -4646,7 +4726,7 @@ export function renderPortalHtml(): string {
             '<label style="' + chkStyle + '"><input type="checkbox" class="bot-chk-typing" ' + (b.typingIndicatorEnabled ? 'checked' : '') + '> Báo "đang nhập..."</label>' +
           '</div>' +
           '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' +
-            '<span style="font-size:12px; color:var(--text-muted);">Token: ' + (b.coBotToken ? '✅ Đã lưu' : '⚠️ Chưa có') + '</span>' +
+            '<span style="font-size:12px; color:var(--text-muted);">Token: ' + (b.coBotToken ? '<svg class="ic"><use href="#ic-check"/></svg> Đã lưu' : '<svg class="ic"><use href="#ic-alert"/></svg> Chưa có') + '</span>' +
             '<input class="input bot-token-inp" type="password" placeholder="Nhập Bot Token mới nếu muốn thay..." style="flex:1; min-width:240px; height:32px; font-size:12px;">' +
           '</div>' +
         '</div>';
@@ -4774,8 +4854,8 @@ export function renderPortalHtml(): string {
       } else if (data.status === 'scanned') {
         msgEl.textContent = 'Đã quét mã! Hãy bấm nút Xác nhận / Đăng nhập trên điện thoại.';
       } else if (data.status === 'success') {
-        msgEl.textContent = '✅ Đã kết nối Zalo cá nhân thành công!';
-        if (wrap) wrap.innerHTML = '<span style="font-size:32px;">✅</span>';
+        msgEl.textContent = 'Đã kết nối Zalo cá nhân thành công!';
+        if (wrap) wrap.innerHTML = '<svg class="ic" style="width:32px;height:32px;color:var(--success);"><use href="#ic-check"/></svg>';
       } else if (data.status === 'declined') {
         msgEl.textContent = 'Bạn đã từ chối đăng nhập trên điện thoại. Bấm Lấy mã QR để thử lại.';
       } else if (data.status === 'timeout') {
