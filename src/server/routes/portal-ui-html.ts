@@ -4277,10 +4277,27 @@ export function renderPortalHtml(): string {
               '<td>' + kind + '</td>' +
               '<td><div style="display:flex; align-items:center; gap:6px;"><input class="wt-cell-input" style="font-weight:600; flex:1;" data-tid="' + esc(t.threadId) + '" value="' + esc(t.displayName) + '" onchange="renameBotThreadFromInput(this)"><button type="button" class="btn btn-soft btn-sm" style="padding:4px 8px; font-size:11px; white-space:nowrap;" onclick="saveBotThreadRenameBtn(this)">Lưu tên</button></div></td>' +
               '<td>' + infoHtml + '</td>' +
-              '<td style="text-align:center;"><button type="button" class="btn btn-primary btn-sm" style="height:28px; font-size:11.5px; white-space:nowrap;" data-tid="' + esc(t.threadId) + '" data-name="' + esc(t.displayName) + '" onclick="sendBotToSingleBtn(this)"><svg class="ic"><use href="#ic-bot"/></svg> Gửi vào đây</button></td>' +
+              '<td style="text-align:center; white-space:nowrap;"><button type="button" class="btn btn-primary btn-sm" style="height:28px; font-size:11.5px; white-space:nowrap; margin-right:4px;" data-tid="' + esc(t.threadId) + '" data-name="' + esc(t.displayName) + '" onclick="sendBotToSingleBtn(this)"><svg class="ic"><use href="#ic-bot"/></svg> Gửi vào đây</button><button type="button" class="btn btn-sm" style="height:28px; padding:0 8px; color:var(--danger);" title="Xoá nhóm/người nhận này khỏi danh sách Bot" data-tid="' + esc(t.threadId) + '" data-name="' + esc(t.displayName) + '" onclick="deleteBotTargetBtn(this)">✕</button></td>' +
             '</tr>';
           }).join('');
         }
+      }
+    }
+
+    async function deleteBotTargetBtn(btn) {
+      var tid = btn && btn.getAttribute('data-tid');
+      var name = btn && btn.getAttribute('data-name');
+      if (!tid) return;
+      if (!confirm('Xoá "' + (name || tid) + '" khỏi danh sách kết nối của Bot?')) return;
+      var res = await fetch('/portal/api/bot-forwarding/targets/' + encodeURIComponent(tid), {
+        method: 'DELETE',
+        headers: adminHeaders()
+      });
+      if (res.ok) {
+        showToast('Đã xoá "' + (name || tid) + '" khỏi danh sách Bot');
+        loadBotForwarding();
+      } else {
+        showToast('Không xoá được mục này', true);
       }
     }
 

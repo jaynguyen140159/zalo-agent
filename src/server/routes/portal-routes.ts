@@ -2253,6 +2253,21 @@ export const portalRoutes = new Hono()
     return c.json({ ok: true });
   })
 
+  .delete("/api/bot-forwarding/targets/:threadId", (c) => {
+    if (!checkPortalAdminPin(c)) {
+      return c.json({ ok: false, error: "Chỉ Quản trị viên (Admin) mới có quyền truy cập" }, 403);
+    }
+    const threadId = decodeURIComponent(c.req.param("threadId"));
+    const accountId = c.req.query("accountId") || "bot-tro-ly-jay";
+    db.prepare("DELETE FROM threads WHERE account_id = ? AND thread_id = ?").run(accountId, threadId);
+    db.prepare("DELETE FROM pm_bot_forward_rules WHERE account_id = ? AND (source_thread_id = ? OR target_thread_id = ?)").run(
+      accountId,
+      threadId,
+      threadId,
+    );
+    return c.json({ ok: true });
+  })
+
   // --- HẸN LỊCH GỬI TIN NHẮN TỰ ĐỘNG VÀO NHÓM QUA ZALO BOT (DÙNG CHUNG ENGINE SCHEDULER) ---
   .get("/api/bot-schedules", (c) => {
     if (!checkPortalAdminPin(c)) {

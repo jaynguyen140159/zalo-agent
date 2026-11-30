@@ -460,6 +460,7 @@ export function renderStaticFetchInterceptorScript(): string {
     "      if (url === '/portal/api/bot-forwarding' && method === 'GET') return jsonRes({ ok: true, targets: st.botTargets, rules: st.botRules });",
     "      if (url === '/portal/api/bot-forwarding/rename' && method === 'POST') { var tr = st.botTargets.find(function(t) { return t.threadId === body.threadId; }); if (tr) tr.displayName = body.displayName; saveStore(st); return jsonRes({ ok: true }); }",
     "      if (url === '/portal/api/bot-forwarding/send' && method === 'POST') return jsonRes({ ok: true, sentCount: (body.targetThreadIds || []).length, failedCount: 0, errors: [] });",
+    "      if (url.indexOf('/portal/api/bot-forwarding/targets/') === 0 && method === 'DELETE') { var delTid = decodeURIComponent(url.split('/').pop().split('?')[0]); st.botTargets = (st.botTargets || []).filter(function(t) { return t.threadId !== delTid; }); saveStore(st); return jsonRes({ ok: true }); }",
     "      if (url === '/portal/api/bot-forwarding/rules' && method === 'POST') { st.botRules.unshift({ id: Date.now(), source_thread_id: body.source_thread_id, target_thread_id: body.target_thread_id, keyword_filter: body.keyword_filter || '' }); saveStore(st); return jsonRes({ ok: true }); }",
     "      if (method === 'DELETE') { var rId = Number(url.split('/').pop()); st.botRules = st.botRules.filter(function(r) { return r.id !== rId; }); saveStore(st); return jsonRes({ ok: true }); }",
     "    }",
