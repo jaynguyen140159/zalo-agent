@@ -7,38 +7,70 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* 1. MÀU NỀN (Background) */
-      --bg-canvas: #F8FAFC;
+      /* 1. MÀU NỀN (Warm Neutral Canvas & Crisp Surfaces) */
+      --bg-canvas: #F5F6F8;
       --bg-surface: #FFFFFF;
+      --bg-subtle: #F9FAFB;
+      --bg-sidebar: #FCFDFE;
 
-      /* 2. MÀU CHỦ ĐẠO (Primary) */
-      --primary: #2563EB;
-      --primary-hover: #1D4ED8;
+      /* 2. MÀU CHỦ ĐẠO (Deep Executive Indigo) */
+      --primary: #1E40AF;
+      --primary-hover: #1E3A8A;
+      --primary-ring: rgba(30, 64, 175, 0.14);
 
-      /* 3. MÀU MỜ PHỤ TRỢ (Auxiliary) */
-      --aux-tint: #EFF6FF;
-      --aux-muted: #F1F5F9;
-      --border: #E2E8F0;
-      --border-input: #CBD5E1;
+      /* 3. MÀU MỜ PHỤ TRỢ (Harmonious Tints & Hairline Borders) */
+      --aux-tint: #EEF2FF;
+      --aux-tint-border: #C7D2FE;
+      --aux-tint-hover: #E0E7FF;
+      --aux-muted: #F3F4F6;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --border-input: #D1D5DB;
 
-      --text-main: #0F172A;
-      --text-body: #334155;
-      --text-muted: #64748B;
+      /* 4. MÀU CHỮ & NGỮ NGHĨA (High Contrast >= 4.5:1) */
+      --text-main: #111827;
+      --text-body: #374151;
+      --text-muted: #6B7280;
+      --success: #047857;
+      --success-bg: #ECFDF5;
+      --warn: #B45309;
+      --warn-bg: #FFFBEB;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+
       --radius-lg: 12px;
       --radius-md: 8px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.06);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    ::selection {
+      background: #DBEAFE;
+      color: #1E3A8A;
+    }
+
+    html {
+      scrollbar-color: #CBD5E1 transparent;
+      scrollbar-width: thin;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
       background: var(--bg-canvas);
       color: var(--text-main);
       line-height: 1.5;
+      caret-color: var(--primary);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
     }
 
@@ -49,8 +81,8 @@
     }
 
     .sidebar {
-      width: 256px;
-      background: var(--bg-surface);
+      width: 252px;
+      background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -59,67 +91,79 @@
       bottom: 0;
       left: 0;
       z-index: 40;
-      transition: transform 0.2s ease;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .brand {
-      padding: 20px 20px 16px;
+      height: 62px;
+      padding: 0 18px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
+      flex-shrink: 0;
     }
 
     .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       background: var(--primary);
       color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 14px;
+      letter-spacing: -0.02em;
       flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text-main);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      white-space: nowrap;
     }
 
     .brand-sub {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-muted);
+      line-height: 1.25;
+      white-space: nowrap;
     }
 
     .nav-list {
-      padding: 14px 12px;
+      padding: 12px 10px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       flex: 1;
+      overflow-y: auto;
     }
 
     .nav-item {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      height: 38px;
+      padding: 0 12px;
       border-radius: var(--radius-md);
-      border: none;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--text-body);
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
-      transition: background 0.15s, color 0.15s;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
       width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .nav-item:hover {
@@ -129,39 +173,52 @@
 
     .nav-item.active {
       background: var(--aux-tint);
+      border-color: var(--aux-tint-border);
       color: var(--primary);
     }
 
     .nav-icon {
-      width: 20px;
+      width: 18px;
       text-align: center;
-      font-size: 15px;
+      font-size: 14px;
+      flex-shrink: 0;
     }
 
     .sidebar-footer {
-      padding: 14px 16px;
+      padding: 12px 14px;
       border-top: 1px solid var(--border);
-      background: var(--bg-canvas);
+      background: var(--bg-subtle);
       font-size: 12px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
     .status-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .status-line strong {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-body);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .dot {
       display: inline-block;
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       margin-right: 6px;
-      background: #94A3B8;
+      background: #9CA3AF;
+      flex-shrink: 0;
     }
     .dot.on { background: #10B981; }
     .dot.warn { background: #F59E0B; }
@@ -169,17 +226,18 @@
     /* MAIN CONTENT */
     .main-area {
       flex: 1;
-      margin-left: 256px;
+      margin-left: 252px;
       min-width: 0;
       display: flex;
       flex-direction: column;
     }
 
     .topbar {
-      height: 64px;
-      background: var(--bg-surface);
+      height: 62px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 0 28px;
+      padding: 0 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -193,6 +251,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
+      flex: 1;
     }
 
     .menu-toggle {
@@ -203,23 +263,30 @@
       padding: 6px 10px;
       font-size: 16px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .page-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .content-wrap {
-      padding: 24px 28px 48px;
-      max-width: 1440px;
+      padding: 22px 26px 48px;
+      max-width: 1480px;
       width: 100%;
     }
 
@@ -230,66 +297,155 @@
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 18px;
     }
 
     .kpi-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 18px 20px;
-      box-shadow: var(--shadow-sm);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 104px;
+      min-width: 0;
     }
 
     .kpi-label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-muted);
       margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .kpi-val {
-      font-size: 26px;
+      font-size: clamp(18px, 1.55vw, 23px);
       font-weight: 800;
       color: var(--text-main);
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .kpi-sub {
-      font-size: 12px;
-      color: var(--primary);
-      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
       font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
       overflow: hidden;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .card-header {
-      padding: 16px 20px;
+      padding: 15px 20px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      background: var(--bg-surface);
     }
 
     .card-title {
       font-size: 15px;
       font-weight: 700;
       color: var(--text-main);
+      letter-spacing: -0.015em;
+      line-height: 1.35;
     }
 
     .card-body {
-      padding: 20px;
+      padding: 18px 20px;
+    }
+
+    /* SUBTLE INSET PANELS (Quote Config, Creators, Bot Schedule) */
+    .inset-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+
+    /* SEGMENTED VIEW BAR FOR PROJECT DETAIL */
+    .detail-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 20px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .segmented-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--aux-muted);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .segmented-tabs .btn {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-body);
+      height: 30px;
+      padding: 0 11px;
+      font-size: 12.5px;
+      border-radius: 6px;
+    }
+    .segmented-tabs .btn:hover {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--text-main);
+    }
+    .segmented-tabs .btn.btn-soft {
+      background: var(--bg-surface);
+      color: var(--primary);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* DETERMINISTIC QUOTE META GRID (No jagged 5+4 orphan rows) */
+    .quote-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 14px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    .quote-meta-grid .span-2 {
+      grid-column: span 2;
+    }
+    .quote-pay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-strong);
+      align-items: stretch;
     }
 
     /* CONTROLS: BUTTONS & INPUTS */
@@ -298,8 +454,8 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 38px;
-      padding: 0 14px;
+      height: 36px;
+      padding: 0 13px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-input);
       background: var(--bg-surface);
@@ -308,12 +464,15 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
       white-space: nowrap;
+      flex-shrink: 0;
       text-decoration: none;
+      line-height: 1;
     }
 
-    .btn:hover { background: var(--aux-muted); }
+    .btn:hover { background: var(--aux-muted); border-color: var(--border-strong); }
+    .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-primary {
@@ -325,20 +484,20 @@
 
     .btn-soft {
       background: var(--aux-tint);
-      border-color: transparent;
+      border-color: var(--aux-tint-border);
       color: var(--primary);
     }
-    .btn-soft:hover { background: #DBEAFE; }
+    .btn-soft:hover { background: var(--aux-tint-hover); border-color: #A5B4FC; }
 
     .btn-sm {
-      height: 32px;
+      height: 31px;
       padding: 0 10px;
       font-size: 12px;
     }
 
     .input, .select, .textarea {
-      height: 38px;
-      padding: 0 12px;
+      height: 36px;
+      padding: 0 11px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-input);
       background: var(--bg-surface);
@@ -349,61 +508,76 @@
       transition: border-color 0.15s, box-shadow 0.15s;
     }
 
+    .field .input, .field .select, .field .textarea, .textarea {
+      width: 100%;
+    }
+
     .textarea {
       height: auto;
-      padding: 10px 12px;
+      min-height: 64px;
+      padding: 9px 11px;
       resize: vertical;
-      width: 100%;
+      line-height: 1.45;
     }
 
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      box-shadow: 0 0 0 3px var(--primary-ring);
     }
 
     .select {
       appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 10px center;
-      padding-right: 30px;
+      padding-right: 28px;
+      text-overflow: ellipsis;
     }
 
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 14px;
+      align-items: start;
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
+      min-width: 0;
     }
 
     .field label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-body);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* TABLES */
     .table-scroll {
       overflow-x: auto;
       width: 100%;
+      -webkit-overflow-scrolling: touch;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
     }
 
     th {
-      background: var(--aux-muted);
+      background: var(--bg-subtle);
       color: var(--text-muted);
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11.5px;
+      letter-spacing: 0.01em;
       text-align: left;
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
@@ -414,10 +588,15 @@
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
+      color: var(--text-body);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
     }
 
     tr:hover td {
-      background: #FAFCFF;
+      background: #F9FAFB;
     }
 
     .badge {
@@ -425,15 +604,16 @@
       align-items: center;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       background: var(--aux-tint);
       color: var(--primary);
       white-space: nowrap;
+      line-height: 1.25;
     }
-    .badge.done { background: #ECFDF5; color: #059669; }
-    .badge.warn { background: #FFFBEB; color: #D97706; }
-    .badge.err { background: #FEF2F2; color: #DC2626; }
+    .badge.done { background: var(--success-bg); color: var(--success); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.err { background: var(--danger-bg); color: var(--danger); }
     .badge.muted { background: var(--aux-muted); color: var(--text-muted); }
 
     /* WORK TRACKER GANTT */
@@ -700,8 +880,8 @@
       box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
       max-width: 380px;
     }
-    .toast.err { background: #DC2626; }
-    .toast.ok { background: #0F172A; border-left: 4px solid var(--primary); }
+    .toast.err { background: var(--danger); }
+    .toast.ok { background: #111827; }
 
     /* PRINT A4 LANDSCAPE */
     @media print {
@@ -713,13 +893,25 @@
       body { background: #fff !important; }
     }
 
+    @media (max-width: 1180px) {
+      .quote-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quote-meta-grid .span-2 { grid-column: span 2; }
+    }
+
     @media (max-width: 960px) {
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
       .main-area { margin-left: 0; }
       .menu-toggle { display: inline-flex; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .form-grid { grid-template-columns: 1fr; }
+      .form-grid, .quote-pay-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 0 14px; }
+      .content-wrap { padding: 16px 14px 36px; }
+      .kpi-grid, .quote-meta-grid { grid-template-columns: 1fr; }
+      .quote-meta-grid .span-2 { grid-column: span 1; }
     }
   </style>
 </head>
@@ -801,17 +993,17 @@
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
-                <div class="kpi-val" id="bu-kpi-quote" style="font-size:20px; color:var(--primary);">0 ₫</div>
+                <div class="kpi-val" id="bu-kpi-quote" style="color:var(--primary);">0 ₫</div>
                 <div class="kpi-sub">Tổng thành tiền báo khách</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
-                <div class="kpi-val" id="bu-kpi-cost" style="font-size:20px;">0 ₫</div>
+                <div class="kpi-val" id="bu-kpi-cost">0 ₫</div>
                 <div class="kpi-sub">Chi phí NCC / Freelancer đã gồm thuế</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
-                <div class="kpi-val" id="bu-kpi-profit" style="font-size:20px; color:#059669;">0 ₫</div>
+                <div class="kpi-val" id="bu-kpi-profit" style="color:var(--success);">0 ₫</div>
                 <div class="kpi-sub">= Doanh thu - Thuế GTGT (8%) - Chi phí</div>
               </div>
             </div>
@@ -828,7 +1020,7 @@
                   <button class="btn btn-primary btn-sm" onclick="toggleKmGiftCreator()">+ Tạo Dự án mới (Auto SLA)</button>
                 </div>
               </div>
-              <div id="km-gift-creator" style="display:none; padding:16px 20px; background:var(--aux-tint); border-bottom:1px solid var(--border);">
+              <div id="km-gift-creator" style="display:none; padding:16px 20px; background:var(--bg-subtle); border-bottom:1px solid var(--border);">
                 <div style="font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:10px;">Khởi tạo Dự án mới theo quy trình chuẩn</div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
                   <div class="field">
@@ -870,13 +1062,13 @@
                 <table>
                   <thead>
                     <tr>
-                      <th style="width:42px;">STT</th>
-                      <th style="min-width:130px;">Mã Hợp đồng</th>
-                      <th style="min-width:190px;">Khách hàng / Dự án</th>
-                      <th style="min-width:130px;">Mảng KD</th>
-                      <th style="min-width:240px;">Hạng mục triển khai</th>
-                      <th style="min-width:150px;">Freelancer / NCC</th>
-                      <th>Mốc SLA &amp; Luồng</th>
+                      <th style="width:40px; text-align:center;">STT</th>
+                      <th style="min-width:105px;">Mã Hợp đồng</th>
+                      <th style="min-width:175px;">Khách hàng / Dự án</th>
+                      <th style="min-width:120px;">Mảng KD</th>
+                      <th style="min-width:190px;">Hạng mục triển khai</th>
+                      <th style="min-width:130px;">Freelancer / NCC</th>
+                      <th style="min-width:110px;">Mốc SLA &amp; Luồng</th>
                       <th style="text-align:right;">Tổng Chi phí</th>
                       <th style="text-align:right;">Tổng Doanh thu</th>
                       <th style="text-align:right;">Lợi nhuận (Sau VAT)</th>
@@ -910,15 +1102,19 @@
 
             <div class="card">
               <div class="card-header">
-                <div>
-                  <div class="card-title" id="active-project-title">Chi tiết dự án</div>
-                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" id="active-project-meta"></div>
+                <div style="min-width:0; flex:1;">
+                  <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
+                  <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              </div>
+              <div class="detail-toolbar">
+                <div class="segmented-tabs">
                   <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')">💰 1. Chi phí &amp; Báo giá</button>
                   <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')">⏱️ 2. SLA &amp; Giai đoạn</button>
                   <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')">📊 Theo Trạng thái</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')">📋 Bảng đầu việc</button>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:nowrap;">
                   <button class="btn btn-soft btn-sm" onclick="createNewStage()">+ Thêm giai đoạn</button>
                   <button class="btn btn-primary btn-sm" onclick="createNewProjectTask()">+ Giao việc mới</button>
                 </div>
@@ -957,35 +1153,35 @@
               <div class="kpi-grid" style="margin-bottom:16px;">
                 <div class="kpi-card">
                   <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
-                  <div class="kpi-val" id="cost-kpi-total" style="font-size:20px;">0 ₫</div>
+                  <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
                   <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
                 </div>
                 <div class="kpi-card">
                   <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
-                  <div class="kpi-val" id="cost-kpi-quote" style="font-size:20px; color:var(--primary);">0 ₫</div>
+                  <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
                   <div class="kpi-sub">Tổng thành tiền báo khách</div>
                 </div>
                 <div class="kpi-card">
                   <div class="kpi-label">Thuế GTGT &amp; Tổng thu</div>
-                  <div class="kpi-val" id="cost-kpi-vat" style="font-size:20px;">0 ₫</div>
+                  <div class="kpi-val" id="cost-kpi-vat">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
                 <div class="kpi-card">
                   <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
-                  <div class="kpi-val" id="cost-kpi-profit" style="font-size:20px; color:#059669;">0 ₫</div>
+                  <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu - VAT - Chi phí</div>
                 </div>
               </div>
 
-              <div style="background:var(--aux-tint); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <div class="inset-panel" style="margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                   <div style="font-size:14px; font-weight:700; color:var(--text-main);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá (Tự động lưu)</div>
-                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; gap:8px; flex-wrap:nowrap;">
                     <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()">💾 Lưu file Báo Giá (.doc)</button>
                     <button class="btn btn-primary btn-sm" onclick="openPrintableQuotation()">📄 Xem &amp; In PDF Báo Giá</button>
                   </div>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; align-items:end; margin-bottom:12px;">
+                <div class="quote-meta-grid">
                   <div class="field">
                     <label>Mã Hợp đồng dự án</label>
                     <input class="input" id="q-contract-code" placeholder="VD: 01/2026/HĐKT-KM" onchange="saveQuotationMeta(false)">
@@ -1017,16 +1213,16 @@
                   </div>
                   <div class="field">
                     <label>Hệ số chung (Markup)</label>
-                    <div style="display:flex; gap:6px;">
-                      <input class="input" type="number" step="0.05" min="1" id="q-default-markup" value="1.5" style="width:76px;" onchange="saveQuotationMeta(false)">
-                      <button class="btn btn-soft btn-sm" style="height:38px;" onclick="saveQuotationMeta(true)">Áp dụng tất cả</button>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <input class="input" type="number" step="0.05" min="1" id="q-default-markup" value="1.5" style="width:74px; flex-shrink:0;" onchange="saveQuotationMeta(false)">
+                      <button class="btn btn-soft btn-sm" style="height:36px; flex:1;" onclick="saveQuotationMeta(true)">Áp dụng tất cả</button>
                     </div>
                   </div>
                   <div class="field">
                     <label>VAT (%)</label>
-                    <input class="input" type="number" step="1" min="0" max="20" id="q-vat-percent" value="8" style="width:76px;" onchange="saveQuotationMeta(false)">
+                    <input class="input" type="number" step="1" min="0" max="20" id="q-vat-percent" value="8" onchange="saveQuotationMeta(false)">
                   </div>
-                  <div class="field">
+                  <div class="field span-2">
                     <label>Dạng hiển thị báo giá</label>
                     <select class="select" id="q-display-mode" onchange="saveQuotationMeta(false)">
                       <option value="selected">Chỉ báo giá các hạng mục đã chọn</option>
@@ -1034,8 +1230,18 @@
                       <option value="hidden">Báo giá ẩn chi tiết (Gộp gói)</option>
                     </select>
                   </div>
+                  <div class="field span-2">
+                    <label>Mã QR thanh toán (Link ảnh hoặc tải ảnh QR lên)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                      <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc tải file..." onchange="saveQuotationMeta(false)">
+                      <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px;">
+                        📷 Ảnh QR
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
+                      </label>
+                    </div>
+                  </div>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; padding-top:10px; border-top:1px dashed var(--border);">
+                <div class="quote-pay-grid">
                   <div class="field">
                     <label>Điều khoản thanh toán (hiện trên Báo giá)</label>
                     <textarea class="textarea" id="q-payment-terms" rows="2" placeholder="VD: Tạm ứng 50% sau khi ký HĐ, 50% sau bàn giao..." onchange="saveQuotationMeta(false)"></textarea>
@@ -1043,16 +1249,6 @@
                   <div class="field">
                     <label>Thông tin STK &amp; Ngân hàng thanh toán</label>
                     <textarea class="textarea" id="q-bank-info" rows="2" placeholder="Chủ TK / Số tài khoản / Ngân hàng..." onchange="saveQuotationMeta(false)"></textarea>
-                  </div>
-                  <div class="field">
-                    <label>Mã QR thanh toán (Link ảnh hoặc tải ảnh QR lên)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc tải file..." onchange="saveQuotationMeta(false)">
-                      <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; white-space:nowrap;">
-                        📷 Ảnh QR
-                        <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
-                      </label>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1068,7 +1264,7 @@
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
                 </div>
               </div>
-              <div id="cost-creator-box" style="display:none; background:var(--aux-tint); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px;">
+              <div id="cost-creator-box" class="inset-panel" style="display:none; margin-bottom:12px;">
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end;">
                   <div class="field" style="grid-column: span 2;">
                     <label>Tên hạng mục &amp; Quy cách (*)</label>
@@ -1540,7 +1736,7 @@
                 </div>
                 <div id="bot-send-result" style="margin-top:10px; font-size:12.5px;"></div>
 
-                <div id="bot-schedule-box" style="margin-top:14px; padding:14px; background:var(--aux-tint); border:1px solid var(--border); border-radius:10px;">
+                <div id="bot-schedule-box" class="inset-panel" style="margin-top:14px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                     <div style="font-size:13px; font-weight:700; color:var(--text-main);">⏰ 2. Đặt lịch hẹn giờ Bot tự nhắn vào nhóm đã tick (Múi giờ Việt Nam)</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
