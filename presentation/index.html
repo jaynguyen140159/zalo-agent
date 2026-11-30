@@ -287,8 +287,58 @@
       padding: 20px 22px;
       position: relative;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
       transform-style: preserve-3d;
+    }
+    .card-foot {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary-bright);
+    }
+    .formula-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(96, 165, 250, 0.24);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+    .formula-box code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #34D399;
+      font-weight: 600;
+    }
+    .spec-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .spec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      white-space: nowrap;
     }
     .glass-card:hover {
       border-color: var(--border-strong);
@@ -492,7 +542,7 @@
     /* CHART CONTAINER */
     .chart-box {
       position: relative;
-      height: 250px;
+      height: 230px;
       width: 100%;
     }
 
@@ -504,8 +554,7 @@
       background: #0B1120;
       padding: 8px;
       position: relative;
-      height: 100%;
-      min-height: 250px;
+      max-height: 360px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -827,19 +876,28 @@
         </p>
         <div class="grid-3">
           <div class="glass-card anim-card tilt-card">
-            <div class="icon-box ro"><svg class="ic ic-lg"><use href="#ic-alert"/></svg></div>
-            <div class="card-h">Thầu phụ bỏ App, quay về Zalo</div>
-            <p class="card-p">Cài 1Office hay ERP chỉ được 2–3 tuần đầu. Xưởng in, freelancer và đội thi công vẫn chỉ tương tác hàng ngày trên Zalo, khiến hệ thống quản trị bị trống dữ liệu.</p>
+            <div>
+              <div class="icon-box ro"><svg class="ic ic-lg"><use href="#ic-alert"/></svg></div>
+              <div class="card-h">Thầu phụ bỏ App, quay về Zalo</div>
+              <p class="card-p">Cài 1Office hay ERP chỉ được 2–3 tuần đầu. Xưởng in, freelancer và đội thi công vẫn chỉ tương tác hàng ngày trên Zalo, khiến hệ thống quản trị bị trống dữ liệu.</p>
+            </div>
+            <div class="card-foot" style="color:#FB7185;"><span>Rủi ro: Bỏ ngang sau 2–3 tuần</span><span>01</span></div>
           </div>
           <div class="glass-card anim-card tilt-card">
-            <div class="icon-box am"><svg class="ic ic-lg"><use href="#ic-clock"/></svg></div>
-            <div class="card-h">Trôi ảnh, hết hạn file &amp; trễ SLA</div>
-            <p class="card-p">Ảnh mẫu sản phẩm, file thiết kế và hợp đồng nằm rải rác trong hàng chục nhóm chat. Tin nhắc chung chung không rõ người nhận nên dễ trôi tiến độ.</p>
+            <div>
+              <div class="icon-box am"><svg class="ic ic-lg"><use href="#ic-clock"/></svg></div>
+              <div class="card-h">Trôi ảnh, hết hạn file &amp; trễ SLA</div>
+              <p class="card-p">Ảnh mẫu sản phẩm, file thiết kế và hợp đồng nằm rải rác trong hàng chục nhóm chat. Tin nhắc chung chung không rõ người nhận nên dễ trôi tiến độ.</p>
+            </div>
+            <div class="card-foot" style="color:#FBBF24;"><span>Rủi ro: Mất file gốc &amp; trễ hạn</span><span>02</span></div>
           </div>
           <div class="glass-card anim-card tilt-card">
-            <div class="icon-box"><svg class="ic ic-lg"><use href="#ic-wallet"/></svg></div>
-            <div class="card-h">Báo giá &amp; Lợi nhuận rời rạc</div>
-            <p class="card-p">1 khách hàng vừa làm KM Gift vừa làm KM Brand nhưng bảng chi phí, ảnh sản phẩm báo giá và lợi nhuận ròng sau VAT phải ghép tay trên nhiều file Excel.</p>
+            <div>
+              <div class="icon-box"><svg class="ic ic-lg"><use href="#ic-wallet"/></svg></div>
+              <div class="card-h">Báo giá &amp; Lợi nhuận rời rạc</div>
+              <p class="card-p">1 khách hàng vừa làm KM Gift vừa làm KM Brand nhưng bảng chi phí, ảnh sản phẩm báo giá và lợi nhuận ròng sau VAT phải ghép tay trên nhiều file Excel.</p>
+            </div>
+            <div class="card-foot"><span>Rủi ro: Sai lệch biên lợi nhuận</span><span>03</span></div>
           </div>
         </div>
       </div>
@@ -930,12 +988,19 @@
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Tính SLA xuôi 1 chạm:</strong> Tự sinh toàn bộ mốc thời gian cho luồng <em>Customised (9 bước)</em> hoặc <em>Hàng có sẵn (5 bước)</em> chỉ từ ngày chốt cọc.</div></li>
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Chuyển đổi mảng linh hoạt:</strong> Chuyển dự án giữa <em>KM Gift ↔ KM Brand ↔ Homeplanner</em> ngay trên bảng tổng hợp mà không mất lịch sử hay chứng từ.</div></li>
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Kanban Checklist &amp; Gantt tiến độ:</strong> Kéo thả trạng thái có xác nhận mục đã làm / bị huỷ, đồng bộ thanh tiến độ % theo thời gian thực.</div></li>
-              <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Báo cáo trực quan:</strong> Biểu đồ Gantt theo ngày phân màu từng nhân sự phụ trách, nhìn rõ nút thắt dự án trong 5 giây.</div></li>
             </ul>
+            <div class="formula-box">
+              <strong>2 luồng quy trình SLA cài sẵn:</strong>
+              <div class="spec-chips">
+                <span class="spec-chip">Customised: 9 bước tự tính</span>
+                <span class="spec-chip">Hàng có sẵn: 5 bước nhanh</span>
+                <span class="spec-chip">Gantt màu theo nhân sự</span>
+              </div>
+            </div>
           </div>
           <div class="shot-frame anim-card tilt-card">
-            <div class="shot-bar"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span style="margin-left:6px;">portal / du-an-sla</span></div>
-            <img src="screenshots/portal_kanban_stages.png" alt="Giao diện Quản lý Dự án & SLA">
+            <div class="shot-bar"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span style="margin-left:6px;">portal / du-an-khoi-minh-gift</span></div>
+            <img src="screenshots/portal_workspace_new.png" alt="Giao diện Khởi Minh Workspace mới">
           </div>
         </div>
       </div>
@@ -959,6 +1024,14 @@
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Tick chọn hạng mục cần báo giá:</strong> Checkbox ngay cột đầu bảng — chỉ xuất và tính tổng đúng những sản phẩm đã tick, không trộn chi phí nội bộ.</div></li>
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><div><strong>Tải ảnh sản phẩm &amp; Xuất PDF / Word (.doc):</strong> Chèn ảnh từng sản phẩm (sẵn sàng mở rộng API KiotViet), kèm điều khoản thanh toán &amp; mã QR ngân hàng.</div></li>
             </ul>
+            <div class="formula-box">
+              <div><strong>Công thức lợi nhuận tự động:</strong> <code>Lợi nhuận = Doanh thu − VAT − Chi phí</code></div>
+              <div class="spec-chips">
+                <span class="spec-chip">Chọn lọc SP báo giá</span>
+                <span class="spec-chip">Cột ảnh SP + QR STK</span>
+                <span class="spec-chip">Xuất PDF A4 &amp; .doc</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -978,6 +1051,15 @@
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-clock"/></svg></span><div><strong>Hẹn giờ &amp; Lặp định kỳ (Giờ Việt Nam):</strong> Hỗ trợ gửi 1 lần theo ngày/giờ, lặp hàng ngày, lặp theo thứ trong tuần (T2–CN) hoặc lặp mỗi X phút.</div></li>
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-bell"/></svg></span><div><strong>Tự động cảnh báo Deadline &amp; @Mention:</strong> Quét định kỳ mỗi 60 giây nhắc việc sắp đến hạn trong 24h; hỗ trợ @mention tag xanh đích danh qua tài khoản điều phối.</div></li>
             </ul>
+            <div class="formula-box">
+              <strong>4 chế độ hẹn lịch tích hợp trên Portal:</strong>
+              <div class="spec-chips">
+                <span class="spec-chip">1 lần Ngày &amp; Giờ</span>
+                <span class="spec-chip">Lặp hàng ngày</span>
+                <span class="spec-chip">Lặp thứ T2–CN</span>
+                <span class="spec-chip">Lặp mỗi X phút</span>
+              </div>
+            </div>
           </div>
           <div class="glass-card anim-card tilt-card">
             <div class="card-h" style="margin-bottom:12px; display:flex; align-items:center; gap:8px;">
@@ -1021,6 +1103,14 @@
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-sparkles"/></svg></span><div><strong>AI tự đọc ngữ cảnh &amp; đặt tên chuẩn:</strong> Phân loại chính xác tài liệu thuộc dự án nào thay vì phải tải về máy rồi đặt tên thủ công.</div></li>
               <li><span class="li-ic"><svg class="ic ic-sm"><use href="#ic-cloud"/></svg></span><div><strong>Đồng bộ 1 chạm lên Google Drive:</strong> Tự tạo cây thư mục theo từng dự án, tra cứu tức thì khi cần đối chiếu nghiệm thu hoặc làm báo giá lặp lại.</div></li>
             </ul>
+            <div class="formula-box">
+              <strong>Quy trình số hoá tự động 3 bước:</strong>
+              <div class="spec-chips">
+                <span class="spec-chip">1. Quét lịch sử Zalo</span>
+                <span class="spec-chip">2. AI phân loại dự án</span>
+                <span class="spec-chip">3. Lưu Google Drive</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
