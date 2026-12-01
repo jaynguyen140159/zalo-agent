@@ -1279,44 +1279,6 @@ export function renderPortalHtml(): string {
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
                 </div>
               </div>
-              <div id="cost-creator-box" class="inset-panel" style="display:none; margin-bottom:12px;">
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end;">
-                  <div class="field" style="grid-column: span 2;">
-                    <label>Tên hạng mục &amp; Quy cách (*)</label>
-                    <input class="input" id="new-cost-name" placeholder="VD: In ấn hộp quà cứng + ép kim logo">
-                  </div>
-                  <div class="field">
-                    <label>Freelancer / NCC</label>
-                    <input class="input" id="new-cost-vendor" list="vendor-datalist" placeholder="Nhập hoặc chọn Freelancer / NCC có sẵn">
-                    <datalist id="vendor-datalist"></datalist>
-                  </div>
-                  <div class="field">
-                    <label>Chi phí (VND) (Đã gồm VAT/TNCN)</label>
-                    <input class="input" id="new-cost-amount" inputmode="numeric" placeholder="VD: 1.000.000" oninput="formatVndInputLive(this)">
-                  </div>
-                  <div class="field">
-                    <label>Số lượng</label>
-                    <input class="input" type="number" min="1" id="new-cost-qty" value="1">
-                  </div>
-                  <div class="field">
-                    <label>Số Hợp đồng / Hóa đơn</label>
-                    <input class="input" id="new-cost-contract" placeholder="VD: 01/2026/HĐKV">
-                  </div>
-                  <div class="field">
-                    <label>Chứng từ (.docx/.pdf/.xlsx)</label>
-                    <input class="input" type="file" id="new-cost-file" accept=".docx,.doc,.pdf,.xlsx,.xls" style="padding:5px;">
-                  </div>
-                  <div class="field">
-                    <label>Ảnh sản phẩm (Hiển thị trên Báo giá)</label>
-                    <input class="input" id="new-cost-image-url" placeholder="Dán link ảnh hoặc chọn file..." style="margin-bottom:4px;">
-                    <input class="input" type="file" id="new-cost-image-file" accept="image/*" style="padding:5px;">
-                  </div>
-                  <div style="display:flex; gap:6px;">
-                    <button class="btn btn-primary btn-sm" onclick="submitNewCostItem()">Lưu hạng mục</button>
-                    <button class="btn btn-sm" onclick="toggleCostCreator()">Đóng</button>
-                  </div>
-                </div>
-              </div>
               <div class="table-scroll">
                 <table>
                   <thead>
@@ -2824,7 +2786,13 @@ export function renderPortalHtml(): string {
 
     function toggleCostCreator() {
       var box = document.getElementById('cost-creator-box');
-      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      if (!box) return;
+      var willOpen = box.style.display === 'none' || !box.style.display;
+      box.style.display = willOpen ? 'flex' : 'none';
+      if (willOpen) {
+        var inp = document.getElementById('new-cost-name');
+        if (inp) setTimeout(function() { inp.focus(); }, 50);
+      }
     }
 
     async function submitNewCostItem() {
@@ -5284,6 +5252,53 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
+  <div id="cost-creator-box" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:640px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thêm khoản chi / Hạng mục mới</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Chi phí nhập đã bao gồm VAT / Thuế TNCN nếu có.</div>
+        </div>
+        <button class="btn btn-soft" onclick="toggleCostCreator()" style="height:32px; width:32px; padding:0; justify-content:center;" aria-label="Đóng">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-cost-name">Tên hạng mục &amp; Quy cách (*)</label>
+          <input class="input" id="new-cost-name" placeholder="VD: In ấn hộp quà cứng + ép kim logo">
+        </div>
+        <div class="field">
+          <label for="new-cost-vendor">Freelancer / NCC</label>
+          <input class="input" id="new-cost-vendor" list="vendor-datalist" placeholder="Nhập hoặc chọn Freelancer / NCC có sẵn">
+          <datalist id="vendor-datalist"></datalist>
+        </div>
+        <div class="field">
+          <label for="new-cost-contract">Số Hợp đồng / Hóa đơn</label>
+          <input class="input" id="new-cost-contract" placeholder="VD: 01/2026/HĐKV">
+        </div>
+        <div class="field">
+          <label for="new-cost-amount">Chi phí (VND)</label>
+          <input class="input" id="new-cost-amount" inputmode="numeric" placeholder="VD: 1.000.000" oninput="formatVndInputLive(this)">
+        </div>
+        <div class="field">
+          <label for="new-cost-qty">Số lượng</label>
+          <input class="input" type="number" min="1" id="new-cost-qty" value="1">
+        </div>
+        <div class="field">
+          <label for="new-cost-file">Chứng từ (.docx / .pdf / .xlsx)</label>
+          <input class="input" type="file" id="new-cost-file" accept=".docx,.doc,.pdf,.xlsx,.xls" style="padding:6px;">
+        </div>
+        <div class="field">
+          <label for="new-cost-image-url">Ảnh sản phẩm (Link hoặc tải lên)</label>
+          <input class="input" id="new-cost-image-url" placeholder="Dán link ảnh..." style="margin-bottom:6px;">
+          <input class="input" type="file" id="new-cost-image-file" accept="image/*" style="padding:6px;">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+        <button class="btn btn-soft" onclick="toggleCostCreator()">Đóng</button>
+        <button class="btn btn-primary" onclick="submitNewCostItem()">Lưu hạng mục</button>
+      </div>
+    </div>
+  </div>
   <div id="customer-quote-meta-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:860px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
