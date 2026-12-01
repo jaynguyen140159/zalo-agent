@@ -1259,9 +1259,16 @@ export const portalRoutes = new Hono()
 
   .get("/api/projects/:id/costs", (c) => {
     const projectId = Number(c.req.param("id"));
-    const proj = db.prepare("SELECT id, name, contract_code FROM pm_projects WHERE id = ?").get(projectId) as
-      | { id: number; name: string; contract_code?: string }
+    const proj = db.prepare("SELECT id, name, contract_code, customer_id FROM pm_projects WHERE id = ?").get(projectId) as
+      | { id: number; name: string; contract_code?: string; customer_id?: number | null }
       | undefined;
+    const linkedCust = proj?.customer_id
+      ? (db
+          .prepare("SELECT name, tax_code, contact_name, contact_phone FROM pm_customers WHERE id = ?")
+          .get(proj.customer_id) as
+          | { name: string; tax_code?: string; contact_name?: string; contact_phone?: string }
+          | undefined)
+      : undefined;
     const costs = db
       .prepare(
         `SELECT pc.id, pc.project_id, pc.stage_id, s.title as stage_title, pc.category, pc.item_name,
@@ -1302,11 +1309,14 @@ export const portalRoutes = new Hono()
       | undefined;
     const quotation = {
       project_id: projectId,
-      customer_name: String(rawQ?.customer_name || ""),
-      customer_tax_code: String(rawQ?.customer_tax_code || ""),
-      contact_name: String(rawQ?.contact_name || ""),
-      contact_phone: String(rawQ?.contact_phone || ""),
-      customer_rep: String(rawQ?.customer_rep || ""),
+      customer_name: String(rawQ?.customer_name || linkedCust?.name || ""),
+      customer_tax_code: String(rawQ?.customer_tax_code || linkedCust?.tax_code || ""),
+      contact_name: String(rawQ?.contact_name || linkedCust?.contact_name || ""),
+      contact_phone: String(rawQ?.contact_phone || linkedCust?.contact_phone || ""),
+      customer_rep: String(
+        rawQ?.customer_rep ||
+          [linkedCust?.contact_name || "", linkedCust?.contact_phone || ""].filter(Boolean).join(" - "),
+      ),
       quote_date: String(rawQ?.quote_date || new Date().toISOString().slice(0, 10)),
       title: String(rawQ?.title || "BÁO GIÁ SẢN PHẨM & DỊCH VỤ"),
       client_tier: String(rawQ?.client_tier || "Doanh nghiệp"),
@@ -1358,11 +1368,24 @@ export const portalRoutes = new Hono()
     const estimatedProfit = totalQuoteExclVat - vatAmount - totalCost;
     const profitMarginPct = totalQuoteExclVat > 0 ? Math.round((estimatedProfit / totalQuoteExclVat) * 100) : 0;
 
+    const knownCustomers = db
+      .prepare("SELECT id, name, tax_code, contact_name, contact_phone FROM pm_customers ORDER BY name ASC")
+      .all() as Array<{ id: number; name: string; tax_code?: string; contact_name?: string; contact_phone?: string }>;
+    const vendorRows = db
+      .prepare("SELECT DISTINCT trim(vendor_name) as v FROM pm_project_costs WHERE trim(vendor_name) != '' ORDER BY v ASC")
+      .all() as Array<{ v: string }>;
+    const memberNames = db
+      .prepare("SELECT DISTINCT trim(name) as v FROM pm_members WHERE trim(name) != '' ORDER BY v ASC")
+      .all() as Array<{ v: string }>;
+    const knownVendors = Array.from(new Set([...vendorRows.map((r) => r.v), ...memberNames.map((r) => r.v)]));
+
     return c.json({
       ok: true,
       contract_code: proj?.contract_code || "",
       costs: enriched,
       quotation,
+      knownCustomers,
+      knownVendors,
       summary: {
         totalCost,
         totalRevenue: totalQuoteExclVat,

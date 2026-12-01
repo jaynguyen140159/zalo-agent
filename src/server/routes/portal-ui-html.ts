@@ -1053,8 +1053,6 @@ export function renderPortalHtml(): string {
         <div class="topbar-actions" id="topbar-actions">
           <button class="btn btn-soft" id="btn-admin-auth" onclick="openPortalAccountModal()"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Tài khoản</button>
           <button class="btn btn-soft" id="btn-portal-logout" onclick="logoutAdminMode()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng xuất</button>
-          <a href="/zalo-agent/presentation/" onclick="window.open(location.hostname.indexOf('github.io') !== -1 ? '/zalo-agent/presentation/' : '/portal/pitch', '_blank'); return false;" class="btn btn-soft"><svg class="ic" aria-hidden="true"><use href="#ic-slides"/></svg> Xem Slide</a>
-          <button class="btn btn-primary" onclick="window.print()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> Xuất PDF / In</button>
         </div>
       </header>
 
@@ -1255,10 +1253,11 @@ export function renderPortalHtml(): string {
 
               <div class="inset-panel" style="margin-bottom:16px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                  <div style="font-size:14px; font-weight:700; color:var(--text-main);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá (Tự động lưu)</div>
-                  <div style="display:flex; gap:8px; flex-wrap:nowrap;">
-                    <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Lưu file Báo Giá (.doc)</button>
-                    <button class="btn btn-primary btn-sm" onclick="openPrintableQuotation()"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Xem &amp; In PDF Báo Giá</button>
+                  <div style="font-size:14px; font-weight:700; color:var(--text-main);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá (Nhập 1 lần — tự điền Báo giá, Hợp đồng, Nghiệm thu)</div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá (.doc)</button>
+                    <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng (.doc)</button>
+                    <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (.doc)</button>
                   </div>
                 </div>
                 <div class="quote-meta-grid">
@@ -1268,7 +1267,8 @@ export function renderPortalHtml(): string {
                   </div>
                   <div class="field">
                     <label>Tên doanh nghiệp (Khách hàng)</label>
-                    <input class="input" id="q-cust-name" placeholder="VD: Công ty TNHH ABC / ĐHQG" onchange="saveQuotationMeta(false)">
+                    <input class="input" id="q-cust-name" list="customer-datalist" placeholder="Nhập hoặc chọn khách hàng có sẵn" oninput="onCustomerNameAutofill()" onchange="saveQuotationMeta(false)">
+                    <datalist id="customer-datalist"></datalist>
                   </div>
                   <div class="field">
                     <label>Mã số thuế (MST)</label>
@@ -1352,7 +1352,8 @@ export function renderPortalHtml(): string {
                   </div>
                   <div class="field">
                     <label>Freelancer / NCC</label>
-                    <input class="input" id="new-cost-vendor" placeholder="VD: Xưởng in / Anh Huy">
+                    <input class="input" id="new-cost-vendor" list="vendor-datalist" placeholder="Nhập hoặc chọn Freelancer / NCC có sẵn">
+                    <datalist id="vendor-datalist"></datalist>
                   </div>
                   <div class="field">
                     <label>Chi phí (VND) (Đã gồm VAT/TNCN)</label>
@@ -2287,6 +2288,19 @@ export function renderPortalHtml(): string {
       document.getElementById('q-bank-info').value = q.bank_info || '';
       document.getElementById('q-bank-qr-url').value = q.bank_qr_url || '';
 
+      var custDl = document.getElementById('customer-datalist');
+      if (custDl) {
+        custDl.innerHTML = (projectCostsData.knownCustomers || []).map(function(cu) {
+          return '<option value="' + esc(cu.name) + '"></option>';
+        }).join('');
+      }
+      var vendorDl = document.getElementById('vendor-datalist');
+      if (vendorDl) {
+        vendorDl.innerHTML = (projectCostsData.knownVendors || []).map(function(v) {
+          return '<option value="' + esc(v) + '"></option>';
+        }).join('');
+      }
+
       var selCount = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; }).length;
       var selSum = costs
         .filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; })
@@ -3031,6 +3045,66 @@ export function renderPortalHtml(): string {
         '<table class="totals"><tr><td>Tổng doanh thu (Chưa VAT):</td><td style="text-align:right;font-weight:700;">' + fmtVnd(quoteSubTotal) + '</td></tr><tr><td>Thuế GTGT (' + vatPct + '%):</td><td style="text-align:right;">' + fmtVnd(quoteVatAmt) + '</td></tr><tr class="grand"><td>TỔNG THANH TOÁN:</td><td style="text-align:right;">' + fmtVnd(quoteGrandTotal) + '</td></tr></table>' +
         '<div class="pay-box"><div style="flex:1;"><div><strong>Điều khoản thanh toán:</strong><br>' + esc(payTerms).replace(/\\n/g, '<br>') + '</div><div style="margin-top:8px;"><strong>Thông tin STK &amp; Ngân hàng:</strong><br>' + esc(bankInfo).replace(/\\n/g, '<br>') + '</div></div>' + qrHtml + '</div>' +
         '</div></body></html>';
+    }
+
+    function onCustomerNameAutofill() {
+      var nameVal = (document.getElementById('q-cust-name').value || '').trim().toLowerCase();
+      if (!nameVal) return;
+      var matched = (projectCostsData.knownCustomers || []).find(function(cu) {
+        return String(cu.name || '').trim().toLowerCase() === nameVal;
+      });
+      if (!matched) return;
+      if (matched.tax_code) document.getElementById('q-cust-tax').value = matched.tax_code;
+      if (matched.contact_name) document.getElementById('q-contact-name').value = matched.contact_name;
+      if (matched.contact_phone) document.getElementById('q-contact-phone').value = matched.contact_phone;
+    }
+
+    function downloadProjectDoc(docType) {
+      if (!activeProjectId) return;
+      var q = projectCostsData.quotation || {};
+      var costs = projectCostsData.costs || [];
+      var ap = pmData.activeProject || {};
+      var vatPct = Number(document.getElementById('q-vat-percent').value || q.vat_percent || 8);
+      var custName = document.getElementById('q-cust-name').value.trim() || q.customer_name || 'Quý Khách hàng';
+      var custTax = document.getElementById('q-cust-tax').value.trim() || q.customer_tax_code || '....................';
+      var contactName = document.getElementById('q-contact-name').value.trim() || q.contact_name || '....................';
+      var contactPhone = document.getElementById('q-contact-phone').value.trim() || q.contact_phone || '....................';
+      var contractCode = document.getElementById('q-contract-code').value.trim() || projectCostsData.contract_code || ap.contract_code || '....../2026/HĐKT';
+      var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Thanh toán chuyển khoản theo tiến độ thỏa thuận.';
+      var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || '';
+      var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
+      var useItems = selItems.length > 0 ? selItems : costs;
+      var subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
+      var vatAmt = Math.round(subTotal * vatPct / 100);
+      var grandTotal = subTotal + vatAmt;
+      var isContract = docType === 'contract';
+      var docTitle = isContract ? 'HỢP ĐỒNG CUNG CẤP SẢN PHẨM & DỊCH VỤ' : 'BIÊN BẢN NGHIỆM THU & BÀN GIAO';
+      var rowsHtml = useItems.map(function(item, idx) {
+        return '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + esc(item.item_name) + '</td><td style="text-align:center;">' + esc(item.unit || 'gói') + '</td><td style="text-align:center;">' + (item.quantity || 1) + '</td><td style="text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-weight:700;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
+      }).join('');
+      var html = String.fromCharCode(0xFEFF) + '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + docTitle + '</title>' +
+        '<style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:24px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}</style></head><body>' +
+        '<div style="text-align:center;font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>-----o0o-----</div>' +
+        '<h1>' + docTitle + '</h1>' +
+        '<div style="text-align:center;margin-bottom:14px;">Số: <strong>' + esc(contractCode) + '</strong> — Dự án: <strong>' + esc(ap.name || '') + '</strong></div>' +
+        '<p><strong>BÊN A (KHÁCH HÀNG): ' + esc(custName) + '</strong><br>Mã số thuế: ' + esc(custTax) + '<br>Người đại diện: ' + esc(contactName) + ' — Điện thoại: ' + esc(contactPhone) + '</p>' +
+        '<p><strong>BÊN B (ĐƠN VỊ THỰC HIỆN): CÔNG TY CP TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội | Điện thoại: 079.338.1666' + (bankInfo ? '<br>Tài khoản: ' + esc(bankInfo) : '') + '</p>' +
+        '<p>' + (isContract ? 'Hai bên thống nhất ký kết hợp đồng với danh mục công việc/sản phẩm như sau:' : 'Hai bên tiến hành nghiệm thu và bàn giao các hạng mục sau:') + '</p>' +
+        '<table><thead><tr><th>STT</th><th>Hạng mục</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '<p style="text-align:right;"><strong>Giá trị trước VAT:</strong> ' + fmtVnd(subTotal) + '<br><strong>VAT (' + vatPct + '%):</strong> ' + fmtVnd(vatAmt) + '<br><strong>TỔNG CỘNG:</strong> ' + fmtVnd(grandTotal) + '</p>' +
+        (isContract ? '<p><strong>Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' : '<p>Bên A xác nhận Bên B đã bàn giao đúng số lượng và chất lượng theo thỏa thuận.</p>') +
+        '<table style="border:none;margin-top:28px;"><tr><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên)</em></td><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><br><em>(Ký, ghi rõ họ tên)</em></td></tr></table>' +
+        '</body></html>';
+      var blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = (isContract ? 'HopDong_' : 'BienBanNghiemThu_') + activeProjectId + '.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất ' + (isContract ? 'Hợp đồng' : 'Biên bản nghiệm thu') + ' tự động điền thông tin khách hàng!');
     }
 
     function ensureQuoteHasSelectionForSelectedMode() {
