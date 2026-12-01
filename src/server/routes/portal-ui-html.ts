@@ -1313,11 +1313,16 @@ export function renderPortalHtml(): string {
                   <div class="field span-2">
                     <label>Mã QR thanh toán (Link ảnh hoặc tải ảnh QR lên)</label>
                     <div style="display:flex; gap:6px; align-items:center;">
-                      <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc tải file..." onchange="saveQuotationMeta(false)">
-                      <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px;">
+                      <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc bấm Tạo VietQR..." onchange="renderVietQrPreview(); saveQuotationMeta(false)">
+                      <button type="button" class="btn btn-primary btn-sm" style="height:36px; white-space:nowrap;" onclick="generateVietQrByContract()" title="Tự động tạo mã VietQR kèm Mã Hợp đồng &amp; Tổng tiền">Tạo VietQR</button>
+                      <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px; white-space:nowrap;">
                         <svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Ảnh QR
                         <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
                       </label>
+                    </div>
+                    <div id="vietqr-preview-box" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+                      <img id="vietqr-preview-img" src="" alt="VietQR" style="width:76px; height:76px; object-fit:contain; border:1px solid var(--border); border-radius:8px; background:#fff; padding:3px;">
+                      <div id="vietqr-preview-meta" style="font-size:11.5px; color:var(--text-muted); line-height:1.45;"></div>
                     </div>
                   </div>
                 </div>
@@ -2287,6 +2292,7 @@ export function renderPortalHtml(): string {
       document.getElementById('q-payment-terms').value = q.payment_terms || '';
       document.getElementById('q-bank-info').value = q.bank_info || '';
       document.getElementById('q-bank-qr-url').value = q.bank_qr_url || '';
+      renderVietQrPreview();
 
       var custDl = document.getElementById('customer-datalist');
       if (custDl) {
@@ -3047,6 +3053,114 @@ export function renderPortalHtml(): string {
         '</div></body></html>';
     }
 
+    function renderVietQrPreview() {
+      var qrUrl = (document.getElementById('q-bank-qr-url') && document.getElementById('q-bank-qr-url').value || '').trim();
+      var box = document.getElementById('vietqr-preview-box');
+      var img = document.getElementById('vietqr-preview-img');
+      var meta = document.getElementById('vietqr-preview-meta');
+      if (!box || !img) return;
+      if (!qrUrl) {
+        box.style.display = 'none';
+        img.src = '';
+        return;
+      }
+      img.src = qrUrl;
+      box.style.display = 'flex';
+      if (meta) {
+        var cCode = (document.getElementById('q-contract-code') && document.getElementById('q-contract-code').value || '').trim();
+        meta.innerHTML = '<strong>QR Thanh toán sẵn sàng</strong>' + (cCode ? '<br>Nội dung CK: <code>' + esc(cCode) + '</code>' : '');
+      }
+    }
+
+    function detectVietQrBankCode(text) {
+      var norm = String(text || '').toLowerCase();
+      var map = [
+        ['vietcombank', 'VCB'], ['vcb', 'VCB'],
+        ['techcombank', 'TCB'], ['tcb', 'TCB'],
+        ['mb bank', 'MB'], ['mbbank', 'MB'], ['quan doi', 'MB'], ['mb', 'MB'],
+        ['acb', 'ACB'], ['a chau', 'ACB'],
+        ['bidv', 'BIDV'],
+        ['vietinbank', 'ICB'], ['ctg', 'ICB'],
+        ['vpbank', 'VPB'], ['vpb', 'VPB'],
+        ['tpbank', 'TPB'], ['tien phong', 'TPB'], ['tpb', 'TPB'],
+        ['sacombank', 'STB'], ['stb', 'STB'],
+        ['vib', 'VIB'],
+        ['hdbank', 'HDB'], ['hdb', 'HDB'],
+        ['msb', 'MSB'], ['maritime', 'MSB'],
+        ['ocb', 'OCB'], ['phuong dong', 'OCB'],
+        ['shb', 'SHB'],
+        ['seabank', 'SSB'], ['ssb', 'SSB'],
+        ['eximbank', 'EIB'], ['eib', 'EIB'],
+        ['lpbank', 'LPB'], ['lienviet', 'LPB']
+      ];
+      for (var i = 0; i < map.length; i++) {
+        if (norm.indexOf(map[i][0]) !== -1) return map[i][1];
+      }
+      return '';
+    }
+
+    function generateVietQrByContract() {
+      var bankInfoEl = document.getElementById('q-bank-info');
+      var bankInfoText = (bankInfoEl ? bankInfoEl.value : '').trim();
+      var savedBank = null;
+      try { savedBank = JSON.parse(localStorage.getItem('km_default_vietqr_bank') || 'null'); } catch (e) {}
+
+      var bankCode = detectVietQrBankCode(bankInfoText) || (savedBank && savedBank.bankCode) || '';
+      var accMatch = bankInfoText.match(/\\b(\\d{6,19})\\b/);
+      var accountNo = (accMatch && accMatch[1]) || (savedBank && savedBank.accountNo) || '';
+      var accountName = (savedBank && savedBank.accountName) || 'KHOI MINH CST';
+
+      if (!bankCode) {
+        bankCode = (window.prompt('Nhập mã viết tắt Ngân hàng (vd: VCB, TCB, MB, ACB, BIDV, VPB, TPB, ICB):', 'TCB') || '').trim().toUpperCase();
+        if (!bankCode) return;
+      }
+      if (!accountNo) {
+        accountNo = (window.prompt('Nhập Số tài khoản ngân hàng nhận tiền:', '') || '').replace(/\\s+/g, '').trim();
+        if (!accountNo) return;
+      }
+      if (!savedBank || !savedBank.accountName) {
+        var nameInput = window.prompt('Nhập Tên chủ tài khoản (không dấu):', accountName);
+        if (nameInput && nameInput.trim()) accountName = nameInput.trim().toUpperCase();
+      }
+
+      try {
+        localStorage.setItem('km_default_vietqr_bank', JSON.stringify({
+          bankCode: bankCode,
+          accountNo: accountNo,
+          accountName: accountName
+        }));
+      } catch (e) {}
+
+      if (!bankInfoText && bankInfoEl) {
+        bankInfoEl.value = accountName + ' - STK: ' + accountNo + ' - Ngân hàng ' + bankCode;
+      }
+
+      var sum = projectCostsData.summary || {};
+      var totalAmt = Math.max(0, Math.round(Number(sum.totalQuoteInclVat || 0)));
+      var contractCode = (document.getElementById('q-contract-code') && document.getElementById('q-contract-code').value || '').trim();
+      var addInfoRaw = contractCode ? ('TT HD ' + contractCode) : ('TT Du an ' + (activeProjectId || ''));
+      var addInfo = addInfoRaw
+        .normalize('NFD')
+        .replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[đĐ]/g, 'D')
+        .replace(/[^a-zA-Z0-9 _/-]/g, '')
+        .trim()
+        .slice(0, 50);
+
+      var qrUrl = 'https://img.vietqr.io/image/' +
+        encodeURIComponent(bankCode) + '-' +
+        encodeURIComponent(accountNo) + '-compact2.png?amount=' +
+        encodeURIComponent(String(totalAmt)) +
+        '&addInfo=' + encodeURIComponent(addInfo) +
+        '&accountName=' + encodeURIComponent(accountName);
+
+      var qrInp = document.getElementById('q-bank-qr-url');
+      if (qrInp) qrInp.value = qrUrl;
+      renderVietQrPreview();
+      saveQuotationMeta(false);
+      showToast('Đã tạo VietQR theo mã HĐ: ' + addInfo);
+    }
+
     function onCustomerNameAutofill() {
       var nameVal = (document.getElementById('q-cust-name').value || '').trim().toLowerCase();
       if (!nameVal) return;
@@ -3072,6 +3186,7 @@ export function renderPortalHtml(): string {
       var contractCode = document.getElementById('q-contract-code').value.trim() || projectCostsData.contract_code || ap.contract_code || '....../2026/HĐKT';
       var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Thanh toán chuyển khoản theo tiến độ thỏa thuận.';
       var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || '';
+      var bankQr = document.getElementById('q-bank-qr-url').value.trim() || q.bank_qr_url || '';
       var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
       var useItems = selItems.length > 0 ? selItems : costs;
       var subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
@@ -3082,6 +3197,7 @@ export function renderPortalHtml(): string {
       var rowsHtml = useItems.map(function(item, idx) {
         return '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + esc(item.item_name) + '</td><td style="text-align:center;">' + esc(item.unit || 'gói') + '</td><td style="text-align:center;">' + (item.quantity || 1) + '</td><td style="text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-weight:700;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
       }).join('');
+      var qrDocHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="VietQR" style="width:120px;height:120px;object-fit:contain;border:1px solid #cbd5e1;padding:4px;"></div>' : '';
       var html = String.fromCharCode(0xFEFF) + '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + docTitle + '</title>' +
         '<style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:24px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}</style></head><body>' +
         '<div style="text-align:center;font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>-----o0o-----</div>' +
@@ -3093,6 +3209,7 @@ export function renderPortalHtml(): string {
         '<table><thead><tr><th>STT</th><th>Hạng mục</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<p style="text-align:right;"><strong>Giá trị trước VAT:</strong> ' + fmtVnd(subTotal) + '<br><strong>VAT (' + vatPct + '%):</strong> ' + fmtVnd(vatAmt) + '<br><strong>TỔNG CỘNG:</strong> ' + fmtVnd(grandTotal) + '</p>' +
         (isContract ? '<p><strong>Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' : '<p>Bên A xác nhận Bên B đã bàn giao đúng số lượng và chất lượng theo thỏa thuận.</p>') +
+        qrDocHtml +
         '<table style="border:none;margin-top:28px;"><tr><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên)</em></td><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><br><em>(Ký, ghi rõ họ tên)</em></td></tr></table>' +
         '</body></html>';
       var blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
