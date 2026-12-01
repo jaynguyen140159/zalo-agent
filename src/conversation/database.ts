@@ -470,7 +470,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   }
 
   const hasMembers = database.prepare("SELECT count(*) as c FROM pm_work_tracker_members").get() as { c: number };
-  if (!hasMembers || hasMembers.c === 0) {
+  if (process.env.SEED_DEMO_DATA === "1" && (!hasMembers || hasMembers.c === 0)) {
     database.exec(`
       INSERT INTO pm_work_tracker_members (member_order, name, color_name, color_hex) VALUES
       (1, 'SA', 'Hồng', '#F472B6'),
@@ -483,7 +483,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   }
 
   const hasTasks = database.prepare("SELECT count(*) as c FROM pm_work_tracker_tasks").get() as { c: number };
-  if (!hasTasks || hasTasks.c === 0) {
+  if (process.env.SEED_DEMO_DATA === "1" && (!hasTasks || hasTasks.c === 0)) {
     database.exec(`
       INSERT INTO pm_work_tracker_tasks (task_order, title, assigned_member_id, start_date, end_date, duration_days, progress, status, notes) VALUES
       (1, 'Khảo sát hiện trạng & Chốt concept thiết kế', 1, '2026-11-09', '2026-11-13', 5, 1.0, 'completed', 'Đã chốt với khách'),
@@ -585,7 +585,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   const hasKmGiftSample = database
     .prepare("SELECT count(*) as c FROM pm_projects WHERE name LIKE '%KM Gift%'")
     .get() as { c: number };
-  if (!hasKmGiftSample || hasKmGiftSample.c === 0) {
+  if (process.env.SEED_DEMO_DATA === "1" && (!hasKmGiftSample || hasKmGiftSample.c === 0)) {
     const projRow = database
       .prepare(
         `INSERT INTO pm_projects (name, description, budget, status, business_unit, flow_type, deposit_date)
@@ -782,7 +782,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
     .prepare("SELECT count(*) as c FROM pm_projects WHERE name LIKE '%HALONG RUM%'")
     .get() as { c: number };
 
-  if (!hasRealPortfolio || hasRealPortfolio.c === 0) {
+  if (process.env.SEED_DEMO_DATA === "1" && (!hasRealPortfolio || hasRealPortfolio.c === 0)) {
     const oldDemoRows = database
       .prepare(
         "SELECT id FROM pm_projects WHERE name IN ('Dự Án Nâng Cấp Hệ Thống 2026', 'KM Gift - Bộ Quà Tết Doanh Nghiệp (Mẫu SLA)')",

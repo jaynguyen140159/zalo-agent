@@ -1,7 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { getCookie } from "hono/cookie";
 import { db } from "../../conversation/database.js";
+import {
+  checkPortalLoginRateLimit,
+  clearPortalSessionCookie,
+  createPortalSession,
+  ensurePortalAuthTables,
+  getPortalSessionUser,
+  hasPortalAdmin,
+  hashPortalPassword,
+  isValidUsername,
+  normalizeUsername,
+  PORTAL_SESSION_COOKIE,
+  renderPortalAuthHtml,
+  revokePortalSession,
+  setPortalSessionCookie,
+  verifyPortalPassword,
+} from "./portal-auth.js";
 import {
   createAccount,
   datBotToken,
@@ -302,17 +319,306 @@ function buildEnrichedProjectsAndCustomers() {
   return { allProjects, customers };
 }
 
-function checkPortalAdminPin(c: { req: { header: (k: string) => string | undefined; query: (k: string) => string | undefined } }): boolean {
-  const pin = (c.req.header("x-admin-pin") || c.req.query("adminPin") || "").trim();
-  if (!pin) return false;
-  const adminRow = db.prepare("SELECT pin FROM pm_members WHERE phone = 'admin'").get() as { pin?: string } | undefined;
-  const expected = (adminRow?.pin || "123456").trim();
-  return pin === expected || pin === "admin";
+function checkPortalAdminPin(c: Context): boolean {
+  if (isPortalAuthBypassed()) return true;
+  const sessionUser = getPortalSessionUser(c);
+  return Boolean(sessionUser && sessionUser.role === "admin");
 }
 
+const isPortalAuthBypassed = () =>
+  process.env.NODE_ENV === "test" && process.env.PORTAL_ENFORCE_AUTH !== "1";
+
 export const portalRoutes = new Hono()
-  // Trang Giao Diện Portal (Workspace Hiện Đại)
-  .get("/", (c) => c.html(renderPortalHtml()))
+  // Bảo vệ toàn bộ /portal/api/* (trừ /api/auth/*) bằng phiên đăng nhập Admin/Tài khoản con
+  .use("/api/*", async (c, next) => {
+    const reqPath = c.req.path;
+    if (
+      reqPath.endsWith("/api/auth/status") ||
+      reqPath.endsWith("/api/auth/setup-admin") ||
+      reqPath.endsWith("/api/auth/login") ||
+      reqPath.endsWith("/api/auth/logout")
+    ) {
+      return next();
+    }
+    if (isPortalAuthBypassed()) {
+      return next();
+    }
+    const user = getPortalSessionUser(c);
+    if (!user) {
+      return c.json({ ok: false, error: "Chưa đăng nhập" }, 401);
+    }
+    if (reqPath.includes("/api/users") && user.role !== "admin") {
+      return c.json({ ok: false, error: "Chỉ tài khoản Admin mới có quyền quản lý tài khoản" }, 403);
+    }
+    return next();
+  })
+
+  // Trang Giao Diện Portal (Workspace Hiện Đại) — yêu cầu đăng nhập hoặc thiết lập Admin lần đầu
+  .get("/", (c) => {
+    if (!isPortalAuthBypassed()) {
+      const user = getPortalSessionUser(c);
+      if (!user) {
+        return c.html(renderPortalAuthHtml(!hasPortalAdmin()));
+      }
+    }
+    return c.html(renderPortalHtml());
+  })
+
+  // Trạng thái xác thực Portal
+  .get("/api/auth/status", (c) => {
+    const user = getPortalSessionUser(c);
+    return c.json({
+      ok: true,
+      needsSetup: !hasPortalAdmin(),
+      authenticated: Boolean(user),
+      user,
+    });
+  })
+
+  // Thiết lập tài khoản Admin lần đầu (chỉ cho phép khi chưa có Admin nào trong DB)
+  .post("/api/auth/setup-admin", async (c) => {
+    ensurePortalAuthTables();
+    if (hasPortalAdmin()) {
+      return c.json({ ok: false, error: "Tài khoản Admin đã được thiết lập trước đó" }, 403);
+    }
+    const body = await c.req.json<{ username?: string; displayName?: string; password?: string }>();
+    const username = normalizeUsername(body.username || "");
+    const displayName = (body.displayName || "").trim() || username;
+    const password = String(body.password || "");
+    if (!isValidUsername(username)) {
+      return c.json({ ok: false, error: "Tên đăng nhập chỉ gồm chữ thường, số, ., _, - (3-32 ký tự)" }, 400);
+    }
+    if (password.length < 8) {
+      return c.json({ ok: false, error: "Mật khẩu Admin phải có ít nhất 8 ký tự" }, 400);
+    }
+    const passwordHash = hashPortalPassword(password);
+    const row = db
+      .prepare(
+        `INSERT INTO portal_users (username, display_name, password_hash, role, is_active)
+         VALUES (?, ?, ?, 'admin', 1) RETURNING id, username, display_name, role, is_active, created_at`,
+      )
+      .get(username, displayName, passwordHash) as {
+      id: number;
+      username: string;
+      display_name: string;
+      role: string;
+      is_active: number;
+      created_at: string;
+    };
+    const token = createPortalSession(row.id);
+    setPortalSessionCookie(c, token);
+    return c.json({
+      ok: true,
+      user: {
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name,
+        role: "admin",
+        isActive: true,
+        createdAt: row.created_at,
+      },
+    });
+  })
+
+  // Đăng nhập bằng tài khoản Admin hoặc tài khoản con do Admin tạo
+  .post("/api/auth/login", async (c) => {
+    ensurePortalAuthTables();
+    if (!checkPortalLoginRateLimit(c)) {
+      return c.json({ ok: false, error: "Thử đăng nhập quá nhiều lần, vui lòng đợi 1 phút" }, 429);
+    }
+    const body = await c.req.json<{ username?: string; password?: string }>();
+    const username = normalizeUsername(body.username || "");
+    const password = String(body.password || "");
+    if (!username || !password) {
+      return c.json({ ok: false, error: "Vui lòng nhập tên đăng nhập và mật khẩu" }, 400);
+    }
+    const row = db
+      .prepare(
+        "SELECT id, username, display_name, password_hash, role, is_active, created_at FROM portal_users WHERE username = ? LIMIT 1",
+      )
+      .get(username) as
+      | {
+          id: number;
+          username: string;
+          display_name: string;
+          password_hash: string;
+          role: string;
+          is_active: number;
+          created_at: string;
+        }
+      | undefined;
+
+    if (!row || row.is_active !== 1 || !verifyPortalPassword(password, row.password_hash)) {
+      return c.json({ ok: false, error: "Tên đăng nhập hoặc mật khẩu không đúng" }, 401);
+    }
+
+    const token = createPortalSession(row.id);
+    setPortalSessionCookie(c, token);
+    return c.json({
+      ok: true,
+      user: {
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name || row.username,
+        role: row.role === "admin" ? "admin" : "member",
+        isActive: true,
+        createdAt: row.created_at,
+      },
+    });
+  })
+
+  // Đăng xuất
+  .post("/api/auth/logout", (c) => {
+    revokePortalSession(getCookie(c, PORTAL_SESSION_COOKIE));
+    clearPortalSessionCookie(c);
+    return c.json({ ok: true });
+  })
+
+  // Đổi mật khẩu của chính mình
+  .post("/api/auth/change-password", async (c) => {
+    const user = getPortalSessionUser(c);
+    if (!user) return c.json({ ok: false, error: "Chưa đăng nhập" }, 401);
+    const body = await c.req.json<{ currentPassword?: string; newPassword?: string }>();
+    const currentPassword = String(body.currentPassword || "");
+    const newPassword = String(body.newPassword || "");
+    if (newPassword.length < 8) {
+      return c.json({ ok: false, error: "Mật khẩu mới phải có ít nhất 8 ký tự" }, 400);
+    }
+    const row = db.prepare("SELECT password_hash FROM portal_users WHERE id = ?").get(user.id) as
+      | { password_hash: string }
+      | undefined;
+    if (!row || !verifyPortalPassword(currentPassword, row.password_hash)) {
+      return c.json({ ok: false, error: "Mật khẩu hiện tại không đúng" }, 401);
+    }
+    db.prepare(
+      "UPDATE portal_users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+    ).run(hashPortalPassword(newPassword), user.id);
+    return c.json({ ok: true });
+  })
+
+  // Danh sách tài khoản (chỉ Admin)
+  .get("/api/users", (c) => {
+    ensurePortalAuthTables();
+    const rows = db
+      .prepare(
+        "SELECT id, username, display_name as displayName, role, is_active as isActive, created_at as createdAt FROM portal_users ORDER BY id ASC",
+      )
+      .all() as Array<{
+      id: number;
+      username: string;
+      displayName: string;
+      role: string;
+      isActive: number;
+      createdAt: string;
+    }>;
+    return c.json({
+      ok: true,
+      users: rows.map((r) => ({
+        ...r,
+        isActive: r.isActive === 1,
+      })),
+    });
+  })
+
+  // Tạo tài khoản con (chỉ Admin)
+  .post("/api/users", async (c) => {
+    ensurePortalAuthTables();
+    const body = await c.req.json<{
+      username?: string;
+      displayName?: string;
+      password?: string;
+      role?: string;
+    }>();
+    const username = normalizeUsername(body.username || "");
+    const displayName = (body.displayName || "").trim() || username;
+    const password = String(body.password || "");
+    const role = body.role === "admin" ? "admin" : "member";
+    if (!isValidUsername(username)) {
+      return c.json({ ok: false, error: "Tên đăng nhập chỉ gồm chữ thường, số, ., _, - (3-32 ký tự)" }, 400);
+    }
+    if (password.length < 8) {
+      return c.json({ ok: false, error: "Mật khẩu phải có ít nhất 8 ký tự" }, 400);
+    }
+    const exists = db.prepare("SELECT id FROM portal_users WHERE username = ?").get(username);
+    if (exists) {
+      return c.json({ ok: false, error: "Tên đăng nhập này đã tồn tại" }, 409);
+    }
+    const row = db
+      .prepare(
+        `INSERT INTO portal_users (username, display_name, password_hash, role, is_active)
+         VALUES (?, ?, ?, ?, 1) RETURNING id, username, display_name, role, is_active, created_at`,
+      )
+      .get(username, displayName, hashPortalPassword(password), role) as {
+      id: number;
+      username: string;
+      display_name: string;
+      role: string;
+      is_active: number;
+      created_at: string;
+    };
+    return c.json({
+      ok: true,
+      user: {
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name,
+        role: row.role,
+        isActive: row.is_active === 1,
+        createdAt: row.created_at,
+      },
+    });
+  })
+
+  // Cập nhật / Khóa / Đổi mật khẩu tài khoản con (chỉ Admin)
+  .patch("/api/users/:id", async (c) => {
+    const actor = getPortalSessionUser(c);
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ ok: false, error: "ID không hợp lệ" }, 400);
+    const body = await c.req.json<{ displayName?: string; password?: string; isActive?: boolean; role?: string }>();
+    const existing = db.prepare("SELECT id, role FROM portal_users WHERE id = ?").get(id) as
+      | { id: number; role: string }
+      | undefined;
+    if (!existing) return c.json({ ok: false, error: "Không tìm thấy tài khoản" }, 404);
+    if (actor && actor.id === id && body.isActive === false) {
+      return c.json({ ok: false, error: "Không thể tự khóa tài khoản đang đăng nhập" }, 400);
+    }
+    if (body.password !== undefined && body.password !== "") {
+      if (String(body.password).length < 8) {
+        return c.json({ ok: false, error: "Mật khẩu mới phải có ít nhất 8 ký tự" }, 400);
+      }
+      db.prepare("UPDATE portal_users SET password_hash = ? WHERE id = ?").run(
+        hashPortalPassword(String(body.password)),
+        id,
+      );
+    }
+    if (body.displayName !== undefined) {
+      db.prepare("UPDATE portal_users SET display_name = ? WHERE id = ?").run(body.displayName.trim(), id);
+    }
+    if (body.isActive !== undefined) {
+      db.prepare("UPDATE portal_users SET is_active = ? WHERE id = ?").run(body.isActive ? 1 : 0, id);
+      if (!body.isActive) {
+        db.prepare("DELETE FROM portal_sessions WHERE user_id = ?").run(id);
+      }
+    }
+    if (body.role !== undefined && (!actor || actor.id !== id)) {
+      const nextRole = body.role === "admin" ? "admin" : "member";
+      db.prepare("UPDATE portal_users SET role = ? WHERE id = ?").run(nextRole, id);
+    }
+    return c.json({ ok: true });
+  })
+
+  // Xoá tài khoản con (chỉ Admin)
+  .delete("/api/users/:id", (c) => {
+    const actor = getPortalSessionUser(c);
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ ok: false, error: "ID không hợp lệ" }, 400);
+    if (actor && actor.id === id) {
+      return c.json({ ok: false, error: "Không thể tự xoá tài khoản Admin đang đăng nhập" }, 400);
+    }
+    db.prepare("DELETE FROM portal_sessions WHERE user_id = ?").run(id);
+    db.prepare("DELETE FROM portal_users WHERE id = ?").run(id);
+    return c.json({ ok: true });
+  })
 
   // API Đăng nhập / Kiểm tra mã PIN bảo mật
   .post("/api/login", async (c) => {

@@ -1051,7 +1051,8 @@ export function renderPortalHtml(): string {
           <h1 class="page-title" id="topbar-title">Dự án Khởi Minh Gift</h1>
         </div>
         <div class="topbar-actions" id="topbar-actions">
-          <button class="btn btn-soft" id="btn-admin-auth" onclick="openAdminLoginModal()"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng nhập Admin</button>
+          <button class="btn btn-soft" id="btn-admin-auth" onclick="openPortalAccountModal()"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Tài khoản</button>
+          <button class="btn btn-soft" id="btn-portal-logout" onclick="logoutAdminMode()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng xuất</button>
           <a href="/zalo-agent/presentation/" onclick="window.open(location.hostname.indexOf('github.io') !== -1 ? '/zalo-agent/presentation/' : '/portal/pitch', '_blank'); return false;" class="btn btn-soft"><svg class="ic" aria-hidden="true"><use href="#ic-slides"/></svg> Xem Slide</a>
           <button class="btn btn-primary" onclick="window.print()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> Xuất PDF / In</button>
         </div>
@@ -4604,14 +4605,20 @@ export function renderPortalHtml(): string {
         el.style.display = isAdminMode ? (el.classList.contains('nav-item') ? 'flex' : 'block') : 'none';
       });
       var btn = document.getElementById('btn-admin-auth');
+      var logoutBtn = document.getElementById('btn-portal-logout');
+      var curUser = window.__KM_PORTAL_USER || null;
       if (btn) {
-        if (isAdminMode) {
-          btn.innerHTML = ic('shield') + ' Admin: Đang bật (Thoát)';
-          btn.onclick = logoutAdminMode;
+        if (curUser) {
+          var roleBadge = curUser.role === 'admin' ? 'Admin' : 'Thành viên';
+          btn.innerHTML = ic('shield') + ' ' + esc(curUser.displayName || curUser.username) + ' (' + roleBadge + ')';
+          btn.onclick = openPortalAccountModal;
         } else {
-          btn.innerHTML = ic('lock') + ' Đăng nhập Admin';
-          btn.onclick = function() { openAdminLoginModal('settings'); };
+          btn.innerHTML = ic('lock') + ' Tài khoản';
+          btn.onclick = openPortalAccountModal;
         }
+      }
+      if (logoutBtn) {
+        logoutBtn.style.display = curUser ? 'inline-flex' : 'none';
       }
       if (!isAdminMode) {
         var activePanel = document.querySelector('.panel.active');
@@ -4623,13 +4630,7 @@ export function renderPortalHtml(): string {
 
     function openAdminLoginModal(targetTab) {
       pendingAdminTab = targetTab || 'settings';
-      var m = document.getElementById('admin-login-modal');
-      var errEl = document.getElementById('admin-login-err');
-      var inp = document.getElementById('admin-pin-input');
-      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-      if (inp) inp.value = '';
-      if (m) m.style.display = 'flex';
-      if (inp) setTimeout(function() { inp.focus(); }, 60);
+      openPortalAccountModal();
     }
 
     function closeAdminLoginModal() {
@@ -4637,61 +4638,180 @@ export function renderPortalHtml(): string {
       if (m) m.style.display = 'none';
     }
 
-    async function submitAdminLogin() {
-      var inp = document.getElementById('admin-pin-input');
-      var errEl = document.getElementById('admin-login-err');
-      var pin = (inp ? inp.value : '').trim();
-      if (!pin) {
-        if (errEl) { errEl.textContent = 'Vui lòng nhập mã PIN Admin'; errEl.style.display = 'block'; }
-        return;
+    function openPortalAccountModal() {
+      var m = document.getElementById('portal-users-modal');
+      if (!m) return;
+      var curUser = window.__KM_PORTAL_USER || null;
+      var adminBox = document.getElementById('portal-users-admin-section');
+      var titleEl = document.getElementById('portal-users-modal-title');
+      if (adminBox) adminBox.style.display = (curUser && curUser.role === 'admin') ? 'block' : 'none';
+      if (titleEl) {
+        titleEl.textContent = (curUser && curUser.role === 'admin')
+          ? 'Quản lý Tài khoản Con & Bảo mật'
+          : 'Tài khoản & Đổi mật khẩu';
       }
+      m.style.display = 'flex';
+      if (curUser && curUser.role === 'admin') {
+        loadPortalUsers();
+      }
+    }
+
+    function closePortalAccountModal() {
+      var m = document.getElementById('portal-users-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function loadPortalUsers() {
+      var listEl = document.getElementById('portal-users-list');
+      if (!listEl) return;
+      listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted);">Đang tải danh sách tài khoản...</div>';
       try {
-        var res = await fetch('/portal/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: 'admin', pin: pin })
-        });
+        var res = await fetch('/portal/api/users');
         var data = await res.json();
-        if (!data.ok || !data.user || !data.user.isAdmin) {
-          if (errEl) { errEl.textContent = data.error || 'Mã PIN Admin không đúng'; errEl.style.display = 'block'; }
+        if (!res.ok || !data.ok) {
+          listEl.innerHTML = '<div style="font-size:12.5px; color:#dc2626;">' + esc(data.error || 'Không tải được danh sách') + '</div>';
           return;
         }
-        adminPin = pin;
-        isAdminMode = true;
-        try { localStorage.setItem('km_portal_admin_pin', pin); } catch (e) {}
-        closeAdminLoginModal();
-        syncAdminVisibility();
-        showToast('Đã đăng nhập quyền Admin!');
-        switchTab(pendingAdminTab || 'settings');
+        var users = data.users || [];
+        var curId = window.__KM_PORTAL_USER ? window.__KM_PORTAL_USER.id : 0;
+        listEl.innerHTML = users.map(function(u) {
+          var isSelf = u.id === curId;
+          var statusTag = u.isActive
+            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#ECFDF5; color:#047857; font-weight:600;">Đang hoạt động</span>'
+            : '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF2F2; color:#B91C1C; font-weight:600;">Đã khóa</span>';
+          var roleTag = u.role === 'admin'
+            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#EEF2FF; color:#4338CA; font-weight:600;">Admin</span>'
+            : '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Tài khoản con</span>';
+          var actions = isSelf
+            ? '<span style="font-size:11.5px; color:var(--text-muted);">(Đang đăng nhập)</span>'
+            : '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(' + u.id + ', \'' + esc(u.username) + '\')">Đổi MK</button>' +
+                '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px;" onclick="togglePortalUserActive(' + u.id + ', ' + (u.isActive ? 'false' : 'true') + ')">' + (u.isActive ? 'Khóa' : 'Mở') + '</button>' +
+                '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px; color:#dc2626;" onclick="deletePortalUser(' + u.id + ', \'' + esc(u.username) + '\')">Xoá</button>' +
+              '</div>';
+          return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#FAF9F6;">' +
+            '<div>' +
+              '<div style="font-weight:600; font-size:13px;">' + esc(u.displayName || u.username) + ' <span style="font-weight:400; color:var(--text-muted);">(@' + esc(u.username) + ')</span></div>' +
+              '<div style="display:flex; gap:6px; margin-top:4px;">' + roleTag + statusTag + '</div>' +
+            '</div>' +
+            actions +
+          '</div>';
+        }).join('');
+      } catch (e) {
+        listEl.innerHTML = '<div style="font-size:12.5px; color:#dc2626;">Lỗi kết nối máy chủ</div>';
+      }
+    }
+
+    async function createPortalSubAccount() {
+      var uInp = document.getElementById('new-sub-username');
+      var nInp = document.getElementById('new-sub-name');
+      var pInp = document.getElementById('new-sub-password');
+      var rInp = document.getElementById('new-sub-role');
+      var errEl = document.getElementById('new-sub-err');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+      var username = (uInp ? uInp.value : '').trim();
+      var displayName = (nInp ? nInp.value : '').trim();
+      var password = pInp ? pInp.value : '';
+      var role = rInp ? rInp.value : 'member';
+      try {
+        var res = await fetch('/portal/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, displayName: displayName, password: password, role: role })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (errEl) { errEl.textContent = data.error || 'Không tạo được tài khoản'; errEl.style.display = 'block'; }
+          return;
+        }
+        if (uInp) uInp.value = '';
+        if (nInp) nInp.value = '';
+        if (pInp) pInp.value = '';
+        showToast('Đã tạo tài khoản @' + data.user.username);
+        loadPortalUsers();
       } catch (e) {
         if (errEl) { errEl.textContent = 'Lỗi kết nối máy chủ'; errEl.style.display = 'block'; }
       }
     }
 
-    function logoutAdminMode() {
-      adminPin = '';
-      isAdminMode = false;
+    async function togglePortalUserActive(id, nextActive) {
+      var res = await fetch('/portal/api/users/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: nextActive })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.ok) { showToast(data.error || 'Thao tác thất bại'); return; }
+      showToast(nextActive ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản');
+      loadPortalUsers();
+    }
+
+    async function resetPortalUserPassword(id, username) {
+      var nextPw = window.prompt('Nhập mật khẩu mới cho @' + username + ' (tối thiểu 8 ký tự):');
+      if (!nextPw) return;
+      var res = await fetch('/portal/api/users/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: nextPw })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.ok) { showToast(data.error || 'Không đổi được mật khẩu'); return; }
+      showToast('Đã cập nhật mật khẩu cho @' + username);
+    }
+
+    async function deletePortalUser(id, username) {
+      if (!window.confirm('Xoá vĩnh viễn tài khoản @' + username + '?')) return;
+      var res = await fetch('/portal/api/users/' + id, { method: 'DELETE' });
+      var data = await res.json();
+      if (!res.ok || !data.ok) { showToast(data.error || 'Không xoá được tài khoản'); return; }
+      showToast('Đã xoá tài khoản @' + username);
+      loadPortalUsers();
+    }
+
+    async function submitSelfPasswordChange() {
+      var curInp = document.getElementById('self-cur-pw');
+      var newInp = document.getElementById('self-new-pw');
+      var errEl = document.getElementById('self-pw-err');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+      try {
+        var res = await fetch('/portal/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            currentPassword: curInp ? curInp.value : '',
+            newPassword: newInp ? newInp.value : ''
+          })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) {
+          if (errEl) { errEl.textContent = data.error || 'Không đổi được mật khẩu'; errEl.style.display = 'block'; }
+          return;
+        }
+        if (curInp) curInp.value = '';
+        if (newInp) newInp.value = '';
+        showToast('Đã đổi mật khẩu thành công!');
+      } catch (e) {
+        if (errEl) { errEl.textContent = 'Lỗi kết nối máy chủ'; errEl.style.display = 'block'; }
+      }
+    }
+
+    async function logoutAdminMode() {
+      try { await fetch('/portal/api/auth/logout', { method: 'POST' }); } catch (e) {}
       try { localStorage.removeItem('km_portal_admin_pin'); } catch (e) {}
-      syncAdminVisibility();
-      showToast('Đã thoát chế độ Admin');
+      window.location.href = '/portal';
     }
 
     async function initAdminMode() {
+      try { localStorage.removeItem('km_portal_admin_pin'); } catch (e) {}
       try {
-        var savedPin = localStorage.getItem('km_portal_admin_pin') || '';
-        if (savedPin) {
-          var res = await fetch('/portal/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone: 'admin', pin: savedPin })
-          });
-          var data = await res.json();
-          if (data.ok && data.user && data.user.isAdmin) {
-            adminPin = savedPin;
-            isAdminMode = true;
-          } else {
-            localStorage.removeItem('km_portal_admin_pin');
-          }
+        var res = await fetch('/portal/api/auth/status');
+        var data = await res.json();
+        if (data && data.authenticated && data.user) {
+          window.__KM_PORTAL_USER = data.user;
+          isAdminMode = data.user.role === 'admin';
+        } else {
+          window.__KM_PORTAL_USER = null;
+          isAdminMode = false;
         }
       } catch (e) {}
       syncAdminVisibility();
@@ -4897,6 +5017,44 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
+  <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(26,25,23,0.48); z-index:9999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:560px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.18);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="portal-users-modal-title" style="font-size:17px; font-weight:700; margin:0;">Quản lý Tài khoản Con &amp; Bảo mật</h3>
+        <button class="btn btn-soft" onclick="closePortalAccountModal()" style="padding:5px 10px;">✕</button>
+      </div>
+
+      <div id="portal-users-admin-section" style="display:none; margin-bottom:20px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo tài khoản con mới</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <input id="new-sub-username" class="form-input" placeholder="Tên đăng nhập (vd: nhanvien1)" />
+          <input id="new-sub-name" class="form-input" placeholder="Tên hiển thị (vd: Nguyễn Văn A)" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 140px auto; gap:8px; align-items:center;">
+          <input id="new-sub-password" type="password" class="form-input" placeholder="Mật khẩu (>= 8 ký tự)" />
+          <select id="new-sub-role" class="form-input">
+            <option value="member">Tài khoản con</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button class="btn btn-primary" onclick="createPortalSubAccount()">+ Tạo</button>
+        </div>
+        <div id="new-sub-err" style="display:none; color:#dc2626; font-size:12px; margin-top:6px;"></div>
+
+        <div style="font-size:13px; font-weight:700; margin:16px 0 8px;">Danh sách tài khoản</div>
+        <div id="portal-users-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:16px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Đổi mật khẩu của tôi</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
+          <input id="self-cur-pw" type="password" class="form-input" placeholder="Mật khẩu hiện tại" />
+          <input id="self-new-pw" type="password" class="form-input" placeholder="Mật khẩu mới (>= 8 ký tự)" />
+          <button class="btn btn-soft" onclick="submitSelfPasswordChange()">Lưu MK</button>
+        </div>
+        <div id="self-pw-err" style="display:none; color:#dc2626; font-size:12px; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>`;
 }

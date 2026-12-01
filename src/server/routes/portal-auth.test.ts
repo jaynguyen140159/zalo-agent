@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { Hono } from "hono";
+import { cleanupTestEnv, setupTestEnv } from "../../shared/test-env-setup.js";
+
+let dataDir: string;
+let app: Hono;
+let database: typeof import("../../conversation/database.js");
+const prevEnforce = process.env.PORTAL_ENFORCE_AUTH;
+
+before(async () => {
+  process.env.PORTAL_ENFORCE_AUTH = "1";
+  dataDir = setupTestEnv({ DASHBOARD_PASSWORD: "portal-auth-test-password-123" });
+  database = await import("../../conversation/database.js");
+  const { portalRoutes } = await import("./portal-routes.js");
+  app = new Hono();
+  app.route("/portal", portalRoutes);
+});
+
+after(() => {
+  if (prevEnforce === undefined) delete process.env.PORTAL_ENFORCE_AUTH;
+  else process.env.PORTAL_ENFORCE_AUTH = prevEnforce;
+  database.closeDatabase();
+  cleanupTestEnv(dataDir);
+});
+
+function extractCookie(setCookieHeader: string | null): string {
+  assert.ok(setCookieHeader, "Expected Set-Cookie header");
+  return setCookieHeader.split(";")[0]!;
+}
+
+describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
+  it("DB mới tinh là trang trơn (0 dự án, 0 khách hàng, 0 task mẫu)", () => {
+    const projectsCount = (database.db.prepare("SELECT count(*) as c FROM pm_projects").get() as { c: number }).c;
+    const customersCount = (database.db.prepare("SELECT count(*) as c FROM pm_customers").get() as { c: number }).c;
+    const trackerCount = (
+      database.db.prepare("SELECT count(*) as c FROM pm_work_tracker_tasks").get() as { c: number }
+    ).c;
+    assert.equal(projectsCount, 0);
+    assert.equal(customersCount, 0);
+    assert.equal(trackerCount, 0);
+  });
+
+  it("chặn truy cập khi chưa đăng nhập, cho phép thiết lập Admin lần đầu và tạo tài khoản con", async () => {
+    // 1. Chưa đăng nhập: /portal hiện trang thiết lập Admin, API trả 401
+    const unauthPage = await app.request("/portal");
+    assert.equal(unauthPage.status, 200);
+    const html = await unauthPage.text();
+    assert.match(html, /Tạo tài khoản Admin lần đầu/);
+
+    const unauthApi = await app.request("/portal/api/projects");
+    assert.equal(unauthApi.status, 401);
+
+    // 2. Tạo Admin lần đầu
+    const setupRes = await app.request("/portal/api/auth/setup-admin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "jayadmin",
+        displayName: "Jay Admin",
+        password: "SuperStrongPassword123",
+      }),
+    });
+    assert.equal(setupRes.status, 200);
+    const adminCookie = extractCookie(setupRes.headers.get("set-cookie"));
+
+    // 3. Không cho gọi setup-admin lần 2
+    const setupAgain = await app.request("/portal/api/auth/setup-admin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "hacker",
+        password: "Password123456",
+      }),
+    });
+    assert.equal(setupAgain.status, 403);
+
+    // 4. Admin truy cập được /portal và tạo tài khoản con
+    const adminPage = await app.request("/portal", {
+      headers: { cookie: adminCookie },
+    });
+    assert.equal(adminPage.status, 200);
+    const portalHtml = await adminPage.text();
+    assert.match(portalHtml, /Khởi Minh Workspace/);
+
+    const createSub = await app.request("/portal/api/users", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({
+        username: "nhanvien1",
+        displayName: "Nhân viên 1",
+        password: "SubUserPass123",
+        role: "member",
+      }),
+    });
+    assert.equal(createSub.status, 200);
+
+    // 5. Tài khoản con đăng nhập, xem được dự án nhưng bị 403 khi vào /api/users
+    const subLogin = await app.request("/portal/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "nhanvien1",
+        password: "SubUserPass123",
+      }),
+    });
+    assert.equal(subLogin.status, 200);
+    const subCookie = extractCookie(subLogin.headers.get("set-cookie"));
+
+    const subUsersRes = await app.request("/portal/api/users", {
+      headers: { cookie: subCookie },
+    });
+    assert.equal(subUsersRes.status, 403);
+  });
+});
