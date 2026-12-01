@@ -3858,34 +3858,114 @@ export function renderPortalHtml(): string {
       }
     }
 
-    async function createNewStage() {
-      var title = prompt('Nhập tên giai đoạn mới:');
-      if (!title || !title.trim()) return;
+    function createNewStage() {
+      var m = document.getElementById('stage-creator-modal');
+      if (!m) return;
+      document.getElementById('new-stage-title').value = '';
+      document.getElementById('new-stage-sla').value = '';
+      document.getElementById('new-stage-start').value = '';
+      document.getElementById('new-stage-end').value = '';
+      document.getElementById('new-stage-desc').value = '';
+      m.style.display = 'flex';
+      setTimeout(function() { document.getElementById('new-stage-title').focus(); }, 50);
+    }
+
+    function closeStageCreatorModal() {
+      var m = document.getElementById('stage-creator-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function submitNewStageModal() {
+      var title = (document.getElementById('new-stage-title').value || '').trim();
+      if (!title) { showToast('Vui lòng nhập tên giai đoạn', true); return; }
       var res = await fetch('/portal/api/stages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project_id: activeProjectId || 1, title: title.trim() })
+        body: JSON.stringify({
+          project_id: activeProjectId || 1,
+          title: title,
+          sla_days: Number(document.getElementById('new-stage-sla').value) || 0,
+          start_date: document.getElementById('new-stage-start').value || '',
+          end_date: document.getElementById('new-stage-end').value || '',
+          description: (document.getElementById('new-stage-desc').value || '').trim()
+        })
       });
       var data = await res.json();
       if (data.ok) {
+        closeStageCreatorModal();
         showToast('Đã thêm giai đoạn mới');
         loadProjectsData(activeProjectId);
+      } else {
+        showToast(data.error || 'Không thêm được giai đoạn', true);
       }
     }
 
-    async function createNewProjectTask() {
-      var title = prompt('Nhập tên đầu việc cần giao:');
-      if (!title || !title.trim()) return;
-      var stageId = (pmData.stages && pmData.stages[0]) ? pmData.stages[0].id : 1;
+    function createNewProjectTask() {
+      var m = document.getElementById('task-creator-modal');
+      if (!m) return;
+      document.getElementById('new-task-title').value = '';
+      document.getElementById('new-task-deadline').value = '';
+      document.getElementById('new-task-checklist').value = '';
+      document.getElementById('new-task-desc').value = '';
+
+      var stageSel = document.getElementById('new-task-stage');
+      if (stageSel) {
+        var stOpts = '<option value="">-- Chung / Chưa gắn giai đoạn --</option>' +
+          (pmData.stages || []).map(function(s) {
+            return '<option value="' + s.id + '">' + esc(s.title) + '</option>';
+          }).join('');
+        stageSel.innerHTML = stOpts;
+        if (pmData.stages && pmData.stages[0]) stageSel.value = String(pmData.stages[0].id);
+      }
+
+      var memSel = document.getElementById('new-task-assignee');
+      if (memSel) {
+        var memOpts = '<option value="">-- Chưa giao cho ai --</option>' +
+          (pmData.members || []).map(function(mem) {
+            return '<option value="' + esc(mem.phone) + '">' + esc(mem.name) + ' (' + esc(mem.phone) + ' - ' + esc(mem.role || '') + ')</option>';
+          }).join('');
+        memSel.innerHTML = memOpts;
+      }
+
+      m.style.display = 'flex';
+      setTimeout(function() { document.getElementById('new-task-title').focus(); }, 50);
+    }
+
+    function closeTaskCreatorModal() {
+      var m = document.getElementById('task-creator-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function submitNewTaskModal() {
+      var title = (document.getElementById('new-task-title').value || '').trim();
+      if (!title) { showToast('Vui lòng nhập tên đầu mục công việc', true); return; }
+      var stageVal = document.getElementById('new-task-stage').value;
+      var assignedPhone = document.getElementById('new-task-assignee').value;
+      var deadline = document.getElementById('new-task-deadline').value;
+      var rawChecklist = document.getElementById('new-task-checklist').value || '';
+      var checklistLines = rawChecklist.split('\\n').map(function(s) { return s.trim(); }).filter(Boolean);
+      var desc = (document.getElementById('new-task-desc').value || '').trim();
+
       var res = await fetch('/portal/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project_id: activeProjectId || 1, stage_id: stageId, title: title.trim() })
+        body: JSON.stringify({
+          project_id: activeProjectId || 1,
+          stage_id: stageVal ? Number(stageVal) : null,
+          title: title,
+          assigned_phone: assignedPhone || '',
+          deadline: deadline || '',
+          checklist: checklistLines,
+          description: desc
+        })
       });
       var data = await res.json();
       if (data.ok) {
-        showToast('Đã thêm công việc vào dự án');
+        closeTaskCreatorModal();
+        showToast('Đã tạo đầu mục công việc mới');
         loadProjectsData(activeProjectId);
+      } else {
+        showToast(data.error || 'Không tạo được công việc', true);
       }
     }
 
@@ -5252,6 +5332,84 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
+  <div id="stage-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thêm giai đoạn mới</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Tạo các bước triển khai &amp; mốc SLA cho dự án.</div>
+        </div>
+        <button class="btn btn-soft" onclick="closeStageCreatorModal()" style="height:32px; width:32px; padding:0; justify-content:center;" aria-label="Đóng">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-stage-title">Tên giai đoạn (*)</label>
+          <input class="input" id="new-stage-title" placeholder="VD: Bước 1: Thiết kế &amp; Chốt mẫu">
+        </div>
+        <div class="field">
+          <label for="new-stage-sla">SLA (số ngày)</label>
+          <input class="input" type="number" min="0" id="new-stage-sla" placeholder="VD: 5">
+        </div>
+        <div class="field">
+          <label for="new-stage-start">Ngày bắt đầu</label>
+          <input class="input" type="date" id="new-stage-start">
+        </div>
+        <div class="field">
+          <label for="new-stage-end">Ngày kết thúc</label>
+          <input class="input" type="date" id="new-stage-end">
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-stage-desc">Mô tả giai đoạn</label>
+          <textarea class="textarea" id="new-stage-desc" rows="2" placeholder="Ghi chú phạm vi công việc của giai đoạn..."></textarea>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+        <button class="btn btn-soft" onclick="closeStageCreatorModal()">Đóng</button>
+        <button class="btn btn-primary" onclick="submitNewStageModal()">Lưu giai đoạn</button>
+      </div>
+    </div>
+  </div>
+  <div id="task-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:580px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Tạo đầu mục công việc &amp; Giao việc</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Giao theo SĐT Zalo để nhân sự báo cáo tiến độ &amp; gửi file qua Bot.</div>
+        </div>
+        <button class="btn btn-soft" onclick="closeTaskCreatorModal()" style="height:32px; width:32px; padding:0; justify-content:center;" aria-label="Đóng">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-task-title">Tên đầu mục công việc (*)</label>
+          <input class="input" id="new-task-title" placeholder="VD: Thiết kế mockup bao bì hộp quà Tết">
+        </div>
+        <div class="field">
+          <label for="new-task-stage">Thuộc giai đoạn</label>
+          <select class="select" id="new-task-stage"></select>
+        </div>
+        <div class="field">
+          <label for="new-task-assignee">Giao cho (SĐT Zalo)</label>
+          <select class="select" id="new-task-assignee"></select>
+        </div>
+        <div class="field">
+          <label for="new-task-deadline">Deadline hoàn thành</label>
+          <input class="input" type="date" id="new-task-deadline">
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-task-checklist">Các đầu mục con / Checklist (mỗi dòng 1 ý)</label>
+          <textarea class="textarea" id="new-task-checklist" rows="3" placeholder="VD:&#10;Lên 2 phương án concept&#10;Gửi khách duyệt màu&#10;Xuất file in ấn chuẩn"></textarea>
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="new-task-desc">Mô tả / Yêu cầu chi tiết</label>
+          <textarea class="textarea" id="new-task-desc" rows="2" placeholder="Yêu cầu kỹ thuật, kích thước, lưu ý..."></textarea>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+        <button class="btn btn-soft" onclick="closeTaskCreatorModal()">Đóng</button>
+        <button class="btn btn-primary" onclick="submitNewTaskModal()">Tạo &amp; Giao việc</button>
+      </div>
+    </div>
+  </div>
   <div id="cost-creator-box" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:640px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">

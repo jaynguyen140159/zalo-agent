@@ -1035,11 +1035,6 @@ export const portalRoutes = new Hono()
     const proj = db.prepare("INSERT INTO pm_projects (name, description, budget, status) VALUES (?, ?, ?, ?) RETURNING id")
       .get(name.trim(), description || "", Number(budget) || 0, "active") as { id: number };
 
-    db.prepare("INSERT INTO pm_stages (project_id, step_order, title, description, status) VALUES (?, ?, ?, ?, ?)").run(proj.id, 1, "Bước 1: Khảo sát & Kế hoạch", "Khảo sát yêu cầu và lập kế hoạch", "in_progress");
-    db.prepare("INSERT INTO pm_stages (project_id, step_order, title, description, status) VALUES (?, ?, ?, ?, ?)").run(proj.id, 2, "Bước 2: Thiết kế & Chuẩn bị", "Thiết kế giải pháp và chuẩn bị vật tư", "todo");
-    db.prepare("INSERT INTO pm_stages (project_id, step_order, title, description, status) VALUES (?, ?, ?, ?, ?)").run(proj.id, 3, "Bước 3: Thi công & Triển khai", "Thực hiện lắp đặt và tích hợp", "todo");
-    db.prepare("INSERT INTO pm_stages (project_id, step_order, title, description, status) VALUES (?, ?, ?, ?, ?)").run(proj.id, 4, "Bước 4: Kiểm thử & Bàn giao", "Nghiệm thu và bàn giao", "todo");
-
     return c.json({ ok: true, id: proj.id });
   })
 
@@ -1053,6 +1048,7 @@ export const portalRoutes = new Hono()
       budget?: number;
       customerId?: number | null;
       customerName?: string;
+      useTemplate?: boolean;
     }>();
 
     if (!body.name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên dự án" }, 400);
@@ -1108,42 +1104,44 @@ export const portalRoutes = new Hono()
       }
     }
 
-    const schedule = calculateKmGiftSchedule({ flowType, depositDate });
-    const stageStmt = db.prepare(
-      `INSERT INTO pm_stages (project_id, step_order, title, description, sla_days, phase, start_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    );
-    const taskStmt = db.prepare(
-      `INSERT INTO pm_tasks (project_id, stage_id, title, description, deadline, progress, status, checklist)
-       VALUES (?, ?, ?, ?, ?, 0, 'pending', ?)`,
-    );
+    if (body.useTemplate === true) {
+      const schedule = calculateKmGiftSchedule({ flowType, depositDate });
+      const stageStmt = db.prepare(
+        `INSERT INTO pm_stages (project_id, step_order, title, description, sla_days, phase, start_date, end_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      );
+      const taskStmt = db.prepare(
+        `INSERT INTO pm_tasks (project_id, stage_id, title, description, deadline, progress, status, checklist)
+         VALUES (?, ?, ?, ?, ?, 0, 'pending', ?)`,
+      );
 
-    for (const st of schedule) {
-      const stageRow = stageStmt.get(
-        proj.id,
-        st.stepOrder,
-        st.title,
-        `SLA chuẩn: ${st.slaDays} ngày`,
-        st.slaDays,
-        st.phase,
-        st.startDate,
-        st.endDate,
-      ) as { id: number };
-      const checklistJson = JSON.stringify(
-        st.defaultChecklist.map((txt, idx) => ({
-          id: `${proj.id}_${st.stepOrder}_${idx + 1}`,
-          text: txt,
-          done: false,
-        })),
-      );
-      taskStmt.run(
-        proj.id,
-        stageRow.id,
-        st.defaultTaskTitle,
-        `Mốc SLA: ${st.startDate} → ${st.endDate} (${st.slaDays} ngày)`,
-        st.endDate,
-        checklistJson,
-      );
+      for (const st of schedule) {
+        const stageRow = stageStmt.get(
+          proj.id,
+          st.stepOrder,
+          st.title,
+          `SLA chuẩn: ${st.slaDays} ngày`,
+          st.slaDays,
+          st.phase,
+          st.startDate,
+          st.endDate,
+        ) as { id: number };
+        const checklistJson = JSON.stringify(
+          st.defaultChecklist.map((txt, idx) => ({
+            id: `${proj.id}_${st.stepOrder}_${idx + 1}`,
+            text: txt,
+            done: false,
+          })),
+        );
+        taskStmt.run(
+          proj.id,
+          stageRow.id,
+          st.defaultTaskTitle,
+          `Mốc SLA: ${st.startDate} → ${st.endDate} (${st.slaDays} ngày)`,
+          st.endDate,
+          checklistJson,
+        );
+      }
     }
 
     return c.json({ ok: true, id: proj.id });
@@ -1887,17 +1885,32 @@ export const portalRoutes = new Hono()
 
   // API Tạo công việc mới
   .post("/api/tasks", async (c) => {
-    const { project_id, stage_id, title, description, assigned_phone, deadline, progress } = await c.req.json<{
+    const { project_id, stage_id, title, description, assigned_phone, deadline, progress, checklist } = await c.req.json<{
       project_id: number;
-      stage_id: number;
+      stage_id?: number | null;
       title: string;
       description?: string;
       assigned_phone?: string;
       deadline?: string;
       progress?: number;
+      checklist?: Array<string | { id?: string; text: string; done?: boolean }>;
     }>();
 
     if (!title?.trim()) return c.json({ ok: false, error: "Thiếu tên công việc" }, 400);
+
+    const parsedChecklist = Array.isArray(checklist)
+      ? checklist
+          .map((item, idx) => {
+            const txt = typeof item === "string" ? item.trim() : String(item?.text || "").trim();
+            if (!txt) return null;
+            return {
+              id: typeof item === "object" && item?.id ? item.id : `ck_${Date.now()}_${idx + 1}`,
+              text: txt,
+              done: typeof item === "object" ? Boolean(item.done) : false,
+            };
+          })
+          .filter(Boolean)
+      : [];
 
     const res = db.prepare(`
       INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
@@ -1905,14 +1918,14 @@ export const portalRoutes = new Hono()
       RETURNING id
     `).get(
       Number(project_id) || 1,
-      Number(stage_id) || 1,
+      stage_id ? Number(stage_id) : null,
       title.trim(),
       description || "",
       assigned_phone || "",
       deadline || "",
       Number(progress) || 0,
-      (Number(progress) >= 100) ? "completed" : "in_progress",
-      "[]"
+      (Number(progress) >= 100) ? "completed" : "pending",
+      JSON.stringify(parsedChecklist),
     ) as { id: number };
 
     return c.json({ ok: true, id: res.id });
@@ -2103,10 +2116,13 @@ export const portalRoutes = new Hono()
 
   // API Tạo bước / giai đoạn mới
   .post("/api/stages", async (c) => {
-    const { project_id, title, description } = await c.req.json<{
+    const { project_id, title, description, sla_days, start_date, end_date } = await c.req.json<{
       project_id: number;
       title: string;
       description?: string;
+      sla_days?: number;
+      start_date?: string;
+      end_date?: string;
     }>();
 
     if (!title?.trim()) return c.json({ ok: false, error: "Thiếu tên bước" }, 400);
@@ -2114,10 +2130,18 @@ export const portalRoutes = new Hono()
     const maxOrder = (db.prepare("SELECT MAX(step_order) as m FROM pm_stages WHERE project_id = ?").get(Number(project_id) || 1) as { m: number | null })?.m || 0;
 
     const res = db.prepare(`
-      INSERT INTO pm_stages (project_id, step_order, title, description, status)
-      VALUES (?, ?, ?, ?, 'todo')
+      INSERT INTO pm_stages (project_id, step_order, title, description, sla_days, start_date, end_date, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'todo')
       RETURNING id
-    `).get(Number(project_id) || 1, maxOrder + 1, title.trim(), description || "") as { id: number };
+    `).get(
+      Number(project_id) || 1,
+      maxOrder + 1,
+      title.trim(),
+      description || "",
+      Number(sla_days) || 0,
+      start_date || "",
+      end_date || "",
+    ) as { id: number };
 
     return c.json({ ok: true, id: res.id });
   })
