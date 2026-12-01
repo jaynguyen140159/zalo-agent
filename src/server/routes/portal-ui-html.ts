@@ -4685,9 +4685,9 @@ export function renderPortalHtml(): string {
           var actions = isSelf
             ? '<span style="font-size:11.5px; color:var(--text-muted);">(Đang đăng nhập)</span>'
             : '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(' + u.id + ', \'' + esc(u.username) + '\')">Đổi MK</button>' +
+                '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.username) + '" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(Number(this.dataset.id), this.dataset.username)">Đổi MK</button>' +
                 '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px;" onclick="togglePortalUserActive(' + u.id + ', ' + (u.isActive ? 'false' : 'true') + ')">' + (u.isActive ? 'Khóa' : 'Mở') + '</button>' +
-                '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px; color:#dc2626;" onclick="deletePortalUser(' + u.id + ', \'' + esc(u.username) + '\')">Xoá</button>' +
+                '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.username) + '" style="padding:4px 9px; font-size:11.5px; color:#dc2626;" onclick="deletePortalUser(Number(this.dataset.id), this.dataset.username)">Xoá</button>' +
               '</div>';
           return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#FAF9F6;">' +
             '<div>' +

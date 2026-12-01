@@ -83,6 +83,13 @@ describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
     const portalHtml = await adminPage.text();
     assert.match(portalHtml, /Khởi Minh Workspace/);
 
+    // Đảm bảo tất cả inline <script> trong Portal HTML hợp lệ cú pháp JS
+    const inlineScripts = [...portalHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+    assert.ok(inlineScripts.length > 0);
+    for (const m of inlineScripts) {
+      assert.doesNotThrow(() => new Function(m[1]!), "Inline script syntax error in portal HTML");
+    }
+
     const createSub = await app.request("/portal/api/users", {
       method: "POST",
       headers: { "content-type": "application/json", cookie: adminCookie },
