@@ -1179,11 +1179,12 @@ export function renderPortalHtml(): string {
             </div>
 
             <div class="card">
-              <div class="card-header">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                 <div style="min-width:0; flex:1;">
                   <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
+                <button class="btn btn-soft btn-sm" id="btn-delete-active-project" style="color:#dc2626; border-color:#fecaca; background:#fef2f2; flex-shrink:0;" onclick="deleteActiveProject()">Xoá dự án</button>
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
@@ -1251,89 +1252,17 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
 
-              <div class="inset-panel" style="margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                  <div style="font-size:14px; font-weight:700; color:var(--text-main);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá (Nhập 1 lần — tự điền Báo giá, Hợp đồng, Nghiệm thu)</div>
+              <div class="inset-panel" style="margin-bottom:16px; padding:12px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:13.5px; font-weight:700; color:var(--text-main);">Khách hàng, Hợp đồng &amp; Chứng từ</div>
+                    <div id="quote-meta-summary-line" style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.</div>
+                  </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="openCustomerQuoteModal()"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg> Thông tin Khách hàng &amp; HĐ</button>
                     <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá (.doc)</button>
                     <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng (.doc)</button>
                     <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (.doc)</button>
-                  </div>
-                </div>
-                <div class="quote-meta-grid">
-                  <div class="field">
-                    <label>Mã Hợp đồng dự án</label>
-                    <input class="input" id="q-contract-code" placeholder="VD: 01/2026/HĐKT-KM" onchange="saveQuotationMeta(false)">
-                  </div>
-                  <div class="field">
-                    <label>Tên doanh nghiệp (Khách hàng)</label>
-                    <input class="input" id="q-cust-name" list="customer-datalist" placeholder="Nhập hoặc chọn khách hàng có sẵn" oninput="onCustomerNameAutofill()" onchange="saveQuotationMeta(false)">
-                    <datalist id="customer-datalist"></datalist>
-                  </div>
-                  <div class="field">
-                    <label>Mã số thuế (MST)</label>
-                    <input class="input" id="q-cust-tax" placeholder="VD: 0109xxxxxx" onchange="saveQuotationMeta(false)">
-                  </div>
-                  <div class="field">
-                    <label>Họ và tên đại diện</label>
-                    <input class="input" id="q-contact-name" placeholder="VD: Anh Long" onchange="saveQuotationMeta(false)">
-                  </div>
-                  <div class="field">
-                    <label>Số điện thoại (SĐT)</label>
-                    <input class="input" id="q-contact-phone" placeholder="VD: 0909xxxxxx" onchange="saveQuotationMeta(false)">
-                  </div>
-                  <div class="field">
-                    <label>Tệp khách hàng</label>
-                    <select class="select" id="q-client-tier" onchange="applyTierPreset(); saveQuotationMeta(false);">
-                      <option value="Khách lẻ">Khách lẻ (Hệ số x1.7)</option>
-                      <option value="Doanh nghiệp">Doanh nghiệp (Hệ số x1.5)</option>
-                      <option value="Đối tác / Đại lý">Đối tác / Đại lý (Hệ số x1.35)</option>
-                      <option value="VIP / Chuỗi">VIP / Chuỗi (Hệ số x1.6)</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Hệ số chung (Markup)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <input class="input" type="number" step="0.05" min="1" id="q-default-markup" value="1.5" style="width:74px; flex-shrink:0;" onchange="saveQuotationMeta(false)">
-                      <button class="btn btn-soft btn-sm" style="height:36px; flex:1;" onclick="saveQuotationMeta(true)">Áp dụng tất cả</button>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label>VAT (%)</label>
-                    <input class="input" type="number" step="1" min="0" max="20" id="q-vat-percent" value="8" onchange="saveQuotationMeta(false)">
-                  </div>
-                  <div class="field span-2">
-                    <label>Dạng hiển thị báo giá</label>
-                    <select class="select" id="q-display-mode" onchange="saveQuotationMeta(false)">
-                      <option value="selected">Chỉ báo giá các hạng mục đã chọn</option>
-                      <option value="all">Hiển thị tất cả các hạng mục</option>
-                      <option value="hidden">Báo giá ẩn chi tiết (Gộp gói)</option>
-                    </select>
-                  </div>
-                  <div class="field span-2">
-                    <label>Mã QR thanh toán (Link ảnh hoặc tải ảnh QR lên)</label>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                      <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc bấm Tạo VietQR..." onchange="renderVietQrPreview(); saveQuotationMeta(false)">
-                      <button type="button" class="btn btn-primary btn-sm" style="height:36px; white-space:nowrap;" onclick="generateVietQrByContract()" title="Tự động tạo mã VietQR kèm Mã Hợp đồng &amp; Tổng tiền">Tạo VietQR</button>
-                      <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px; white-space:nowrap;">
-                        <svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Ảnh QR
-                        <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
-                      </label>
-                    </div>
-                    <div id="vietqr-preview-box" style="display:none; margin-top:8px; align-items:center; gap:10px;">
-                      <img id="vietqr-preview-img" src="" alt="VietQR" style="width:76px; height:76px; object-fit:contain; border:1px solid var(--border); border-radius:8px; background:#fff; padding:3px;">
-                      <div id="vietqr-preview-meta" style="font-size:11.5px; color:var(--text-muted); line-height:1.45;"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="quote-pay-grid">
-                  <div class="field">
-                    <label>Điều khoản thanh toán (hiện trên Báo giá)</label>
-                    <textarea class="textarea" id="q-payment-terms" rows="2" placeholder="VD: Tạm ứng 50% sau khi ký HĐ, 50% sau bàn giao..." onchange="saveQuotationMeta(false)"></textarea>
-                  </div>
-                  <div class="field">
-                    <label>Thông tin STK &amp; Ngân hàng thanh toán</label>
-                    <textarea class="textarea" id="q-bank-info" rows="2" placeholder="Chủ TK / Số tài khoản / Ngân hàng..." onchange="saveQuotationMeta(false)"></textarea>
                   </div>
                 </div>
               </div>
@@ -2294,6 +2223,21 @@ export function renderPortalHtml(): string {
       document.getElementById('q-bank-qr-url').value = q.bank_qr_url || '';
       renderVietQrPreview();
 
+      var sumLine = document.getElementById('quote-meta-summary-line');
+      if (sumLine) {
+        var cCode = document.getElementById('q-contract-code').value.trim();
+        var cName = document.getElementById('q-cust-name').value.trim();
+        var cTax = document.getElementById('q-cust-tax').value.trim();
+        var cRep = document.getElementById('q-contact-name').value.trim();
+        var cPhone = document.getElementById('q-contact-phone').value.trim();
+        var parts = [];
+        if (cName) parts.push('<strong>' + esc(cName) + '</strong>');
+        if (cTax) parts.push('MST: ' + esc(cTax));
+        if (cRep || cPhone) parts.push('Đại diện: ' + esc([cRep, cPhone].filter(Boolean).join(' - ')));
+        if (cCode) parts.push('Mã HĐ: <code>' + esc(cCode) + '</code>');
+        sumLine.innerHTML = parts.length > 0 ? parts.join(' &nbsp;•&nbsp; ') : 'Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.';
+      }
+
       var custDl = document.getElementById('customer-datalist');
       if (custDl) {
         custDl.innerHTML = (projectCostsData.knownCustomers || []).map(function(cu) {
@@ -3161,6 +3105,44 @@ export function renderPortalHtml(): string {
       showToast('Đã tạo VietQR theo mã HĐ: ' + addInfo);
     }
 
+    function openCustomerQuoteModal() {
+      var m = document.getElementById('customer-quote-meta-modal');
+      if (m) m.style.display = 'flex';
+    }
+
+    function closeCustomerQuoteModal() {
+      var m = document.getElementById('customer-quote-meta-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function saveAndCloseCustomerQuoteModal() {
+      await saveQuotationMeta(false);
+      closeCustomerQuoteModal();
+    }
+
+    async function deleteProjectById(pid, name) {
+      if (!pid) return;
+      if (!window.confirm('Xoá vĩnh viễn dự án "' + (name || ('#' + pid)) + '" cùng toàn bộ giai đoạn, công việc, chi phí và báo giá?')) return;
+      var res = await fetch('/portal/api/projects/' + pid, { method: 'DELETE' });
+      var data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast((data && data.error) || 'Không xoá được dự án', true);
+        return;
+      }
+      showToast('Đã xoá dự án "' + (name || ('#' + pid)) + '"');
+      if (activeProjectId === pid) {
+        activeProjectId = null;
+        if (typeof closeProjectDetail === 'function') closeProjectDetail();
+      }
+      await loadProjectsData();
+    }
+
+    function deleteActiveProject() {
+      if (!activeProjectId) return;
+      var ap = pmData.activeProject || {};
+      deleteProjectById(activeProjectId, ap.name || ('#' + activeProjectId));
+    }
+
     function onCustomerNameAutofill() {
       var nameVal = (document.getElementById('q-cust-name').value || '').trim().toLowerCase();
       if (!nameVal) return;
@@ -3720,7 +3702,12 @@ export function renderPortalHtml(): string {
               '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
               '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:' + (profitVal >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
               '<td><span class="badge ' + ((p.overall_progress || 0) >= 100 ? 'done' : '') + '">' + (p.overall_progress || 0) + '%</span></td>' +
-              '<td><button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); openProjectDetail(' + p.id + ')">Chi tiết →</button></td>' +
+              '<td><div style="display:flex; gap:6px; flex-wrap:nowrap;">' +
+                '<button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
+                ((!window.__KM_PORTAL_USER || window.__KM_PORTAL_USER.role === 'admin' || window.__KM_PORTAL_USER.role === 'pm')
+                  ? '<button class="btn btn-soft btn-sm" data-id="' + p.id + '" data-name="' + esc(p.name) + '" style="color:#dc2626;" onclick="event.stopPropagation(); deleteProjectById(Number(this.dataset.id), this.dataset.name)">Xoá</button>'
+                  : '') +
+              '</div></td>' +
             '</tr>';
           }).join('');
         }
@@ -5239,6 +5226,97 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
+  <div id="customer-quote-meta-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:860px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Nhập 1 lần — tự động điền vào Báo giá, Hợp đồng và Biên bản nghiệm thu.</div>
+        </div>
+        <button class="btn btn-soft" onclick="closeCustomerQuoteModal()" style="height:32px; width:32px; padding:0; justify-content:center;" aria-label="Đóng">✕</button>
+      </div>
+      <div class="quote-meta-grid">
+        <div class="field">
+          <label>Mã Hợp đồng dự án</label>
+          <input class="input" id="q-contract-code" placeholder="VD: 01/2026/HĐKT-KM" onchange="saveQuotationMeta(false)">
+        </div>
+        <div class="field">
+          <label>Tên doanh nghiệp (Khách hàng)</label>
+          <input class="input" id="q-cust-name" list="customer-datalist" placeholder="Nhập hoặc chọn khách hàng có sẵn" oninput="onCustomerNameAutofill()" onchange="saveQuotationMeta(false)">
+          <datalist id="customer-datalist"></datalist>
+        </div>
+        <div class="field">
+          <label>Mã số thuế (MST)</label>
+          <input class="input" id="q-cust-tax" placeholder="VD: 0109xxxxxx" onchange="saveQuotationMeta(false)">
+        </div>
+        <div class="field">
+          <label>Họ và tên đại diện</label>
+          <input class="input" id="q-contact-name" placeholder="VD: Anh Long" onchange="saveQuotationMeta(false)">
+        </div>
+        <div class="field">
+          <label>Số điện thoại (SĐT)</label>
+          <input class="input" id="q-contact-phone" placeholder="VD: 0909xxxxxx" onchange="saveQuotationMeta(false)">
+        </div>
+        <div class="field">
+          <label>Tệp khách hàng</label>
+          <select class="select" id="q-client-tier" onchange="applyTierPreset(); saveQuotationMeta(false);">
+            <option value="Khách lẻ">Khách lẻ (Hệ số x1.7)</option>
+            <option value="Doanh nghiệp">Doanh nghiệp (Hệ số x1.5)</option>
+            <option value="Đối tác / Đại lý">Đối tác / Đại lý (Hệ số x1.35)</option>
+            <option value="VIP / Chuỗi">VIP / Chuỗi (Hệ số x1.6)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Hệ số chung (Markup)</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input class="input" type="number" step="0.05" min="1" id="q-default-markup" value="1.5" style="width:74px; flex-shrink:0;" onchange="saveQuotationMeta(false)">
+            <button class="btn btn-soft btn-sm" style="height:36px; flex:1;" onclick="saveQuotationMeta(true)">Áp dụng tất cả</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>VAT (%)</label>
+          <input class="input" type="number" step="1" min="0" max="20" id="q-vat-percent" value="8" onchange="saveQuotationMeta(false)">
+        </div>
+        <div class="field span-2">
+          <label>Dạng hiển thị báo giá</label>
+          <select class="select" id="q-display-mode" onchange="saveQuotationMeta(false)">
+            <option value="selected">Chỉ báo giá các hạng mục đã chọn</option>
+            <option value="all">Hiển thị tất cả các hạng mục</option>
+            <option value="hidden">Báo giá ẩn chi tiết (Gộp gói)</option>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label>Mã QR Ngân hàng (hiện trên Báo giá / Hợp đồng)</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input class="input" id="q-bank-qr-url" placeholder="Dán link ảnh QR hoặc bấm Tạo VietQR..." onchange="renderVietQrPreview(); saveQuotationMeta(false)">
+            <button type="button" class="btn btn-primary btn-sm" style="height:36px; white-space:nowrap;" onclick="generateVietQrByContract()" title="Tự động tạo mã VietQR kèm Mã Hợp đồng &amp; Tổng tiền">Tạo VietQR</button>
+            <label class="btn btn-soft btn-sm" style="cursor:pointer; margin:0; height:36px; white-space:nowrap;">
+              <svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Ảnh QR
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadBankQrFile(this)">
+            </label>
+          </div>
+          <div id="vietqr-preview-box" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+            <img id="vietqr-preview-img" src="" alt="VietQR" style="width:76px; height:76px; object-fit:contain; border:1px solid var(--border); border-radius:8px; background:#fff; padding:3px;">
+            <div id="vietqr-preview-meta" style="font-size:11.5px; color:var(--text-muted); line-height:1.45;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="quote-pay-grid" style="margin-top:12px;">
+        <div class="field">
+          <label>Điều khoản thanh toán</label>
+          <textarea class="textarea" id="q-payment-terms" rows="2" placeholder="VD: Tạm ứng 50% sau khi ký HĐ, 50% sau bàn giao..." onchange="saveQuotationMeta(false)"></textarea>
+        </div>
+        <div class="field">
+          <label>Thông tin STK &amp; Ngân hàng thanh toán</label>
+          <textarea class="textarea" id="q-bank-info" rows="2" placeholder="Chủ TK / Số tài khoản / Ngân hàng..." onchange="saveQuotationMeta(false)"></textarea>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+        <button class="btn btn-soft" onclick="closeCustomerQuoteModal()">Đóng</button>
+        <button class="btn btn-primary" onclick="saveAndCloseCustomerQuoteModal()">Lưu &amp; Đóng</button>
+      </div>
+    </div>
+  </div>
   <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:600px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">

@@ -1257,6 +1257,24 @@ export const portalRoutes = new Hono()
     return c.json({ ok: true });
   })
 
+  .delete("/api/projects/:id", (c) => {
+    const projectId = Number(c.req.param("id"));
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      return c.json({ ok: false, error: "ID dự án không hợp lệ" }, 400);
+    }
+    const exists = db.prepare("SELECT id FROM pm_projects WHERE id = ?").get(projectId);
+    if (!exists) {
+      return c.json({ ok: false, error: "Không tìm thấy dự án" }, 404);
+    }
+    db.prepare("DELETE FROM pm_expenses WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_project_costs WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_quotations WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_tasks WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_stages WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_projects WHERE id = ?").run(projectId);
+    return c.json({ ok: true });
+  })
+
   .get("/api/projects/:id/costs", (c) => {
     const projectId = Number(c.req.param("id"));
     const proj = db.prepare("SELECT id, name, contract_code, customer_id FROM pm_projects WHERE id = ?").get(projectId) as
