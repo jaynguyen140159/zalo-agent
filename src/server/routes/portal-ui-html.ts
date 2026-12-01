@@ -5017,41 +5017,64 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
-  <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(26,25,23,0.48); z-index:9999; align-items:center; justify-content:center; padding:18px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:560px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.18);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 id="portal-users-modal-title" style="font-size:17px; font-weight:700; margin:0;">Quản lý Tài khoản Con &amp; Bảo mật</h3>
-        <button class="btn btn-soft" onclick="closePortalAccountModal()" style="padding:5px 10px;">✕</button>
+  <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:600px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
+        <div>
+          <h3 id="portal-users-modal-title" style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Quản lý Tài khoản Con &amp; Bảo mật</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Chỉ Admin có quyền tạo, khóa hoặc đặt lại mật khẩu tài khoản con.</div>
+        </div>
+        <button class="btn btn-soft" onclick="closePortalAccountModal()" style="height:32px; width:32px; padding:0; justify-content:center;" aria-label="Đóng">✕</button>
       </div>
 
-      <div id="portal-users-admin-section" style="display:none; margin-bottom:20px;">
-        <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo tài khoản con mới</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <input id="new-sub-username" class="form-input" placeholder="Tên đăng nhập (vd: nhanvien1)" />
-          <input id="new-sub-name" class="form-input" placeholder="Tên hiển thị (vd: Nguyễn Văn A)" />
+      <div id="portal-users-admin-section" style="display:none; margin-bottom:18px;">
+        <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px;">
+          <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Tạo tài khoản con mới</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div class="field">
+              <label for="new-sub-username">Tên đăng nhập</label>
+              <input id="new-sub-username" class="input" placeholder="vd: nhanvien1" />
+            </div>
+            <div class="field">
+              <label for="new-sub-name">Tên hiển thị</label>
+              <input id="new-sub-name" class="input" placeholder="vd: Nguyễn Văn A" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 150px auto; gap:10px; align-items:end;">
+            <div class="field">
+              <label for="new-sub-password">Mật khẩu</label>
+              <input id="new-sub-password" type="password" class="input" placeholder="Tối thiểu 8 ký tự" />
+            </div>
+            <div class="field">
+              <label for="new-sub-role">Vai trò</label>
+              <select id="new-sub-role" class="select">
+                <option value="member">Tài khoản con</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" style="height:36px; padding:0 16px;" onclick="createPortalSubAccount()">+ Tạo tài khoản</button>
+          </div>
+          <div id="new-sub-err" style="display:none; color:#dc2626; font-size:12px; margin-top:8px;"></div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 140px auto; gap:8px; align-items:center;">
-          <input id="new-sub-password" type="password" class="form-input" placeholder="Mật khẩu (>= 8 ký tự)" />
-          <select id="new-sub-role" class="form-input">
-            <option value="member">Tài khoản con</option>
-            <option value="admin">Admin</option>
-          </select>
-          <button class="btn btn-primary" onclick="createPortalSubAccount()">+ Tạo</button>
-        </div>
-        <div id="new-sub-err" style="display:none; color:#dc2626; font-size:12px; margin-top:6px;"></div>
 
-        <div style="font-size:13px; font-weight:700; margin:16px 0 8px;">Danh sách tài khoản</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--text);">Danh sách tài khoản</div>
         <div id="portal-users-list" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 
-      <div style="border-top:1px solid var(--border); padding-top:16px;">
-        <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Đổi mật khẩu của tôi</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
-          <input id="self-cur-pw" type="password" class="form-input" placeholder="Mật khẩu hiện tại" />
-          <input id="self-new-pw" type="password" class="form-input" placeholder="Mật khẩu mới (>= 8 ký tự)" />
-          <button class="btn btn-soft" onclick="submitSelfPasswordChange()">Lưu MK</button>
+      <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px;">
+        <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Đổi mật khẩu của tôi</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
+          <div class="field">
+            <label for="self-cur-pw">Mật khẩu hiện tại</label>
+            <input id="self-cur-pw" type="password" class="input" placeholder="Nhập mật khẩu cũ" />
+          </div>
+          <div class="field">
+            <label for="self-new-pw">Mật khẩu mới</label>
+            <input id="self-new-pw" type="password" class="input" placeholder="Tối thiểu 8 ký tự" />
+          </div>
+          <button class="btn btn-soft" style="height:36px; padding:0 16px;" onclick="submitSelfPasswordChange()">Lưu MK</button>
         </div>
-        <div id="self-pw-err" style="display:none; color:#dc2626; font-size:12px; margin-top:6px;"></div>
+        <div id="self-pw-err" style="display:none; color:#dc2626; font-size:12px; margin-top:8px;"></div>
       </div>
     </div>
   </div>
