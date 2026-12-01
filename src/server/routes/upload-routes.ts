@@ -6,7 +6,9 @@ import { createLogger } from "../../shared/logger.js";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
 
 const log = createLogger("upload-routes");
-export const KHO_LUU_TRU_DIR = process.env.KHO_LUU_TRU_DIR || path.join(process.cwd(), "data", "kho-luu-tru");
+export const KHO_LUU_TRU_DIR =
+  process.env.KHO_LUU_TRU_DIR ||
+  path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "kho-luu-tru");
 
 // Đảm bảo thư mục lưu trữ luôn tồn tại
 if (!fs.existsSync(KHO_LUU_TRU_DIR)) {
