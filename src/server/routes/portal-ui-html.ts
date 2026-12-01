@@ -1257,12 +1257,13 @@ export function renderPortalHtml(): string {
                   <div style="min-width:0; flex:1;">
                     <div style="font-size:13.5px; font-weight:700; color:var(--text-main);">Khách hàng, Hợp đồng &amp; Chứng từ</div>
                     <div id="quote-meta-summary-line" style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.</div>
+                    <div id="doc-stage-hint" style="font-size:11.5px; color:var(--primary); margin-top:4px; font-weight:600;"></div>
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button class="btn btn-primary btn-sm" onclick="openCustomerQuoteModal()"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg> Thông tin Khách hàng &amp; HĐ</button>
-                    <button class="btn btn-soft btn-sm" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá (.doc)</button>
-                    <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng (.doc)</button>
-                    <button class="btn btn-soft btn-sm" onclick="downloadProjectDoc('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (.doc)</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá (.doc)</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="downloadProjectDoc('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng (.doc)</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="downloadProjectDoc('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (.doc)</button>
                   </div>
                 </div>
               </div>
@@ -2237,6 +2238,7 @@ export function renderPortalHtml(): string {
         if (cCode) parts.push('Mã HĐ: <code>' + esc(cCode) + '</code>');
         sumLine.innerHTML = parts.length > 0 ? parts.join(' &nbsp;•&nbsp; ') : 'Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.';
       }
+      syncDocVisibilityByProgress();
 
       var custDl = document.getElementById('customer-datalist');
       if (custDl) {
@@ -3103,6 +3105,62 @@ export function renderPortalHtml(): string {
       renderVietQrPreview();
       saveQuotationMeta(false);
       showToast('Đã tạo VietQR theo mã HĐ: ' + addInfo);
+    }
+
+    function syncDocVisibilityByProgress() {
+      var ap = pmData.activeProject || {};
+      var stages = pmData.stages || [];
+      var tasks = pmData.tasks || [];
+      var costs = projectCostsData.costs || [];
+      var cCode = (document.getElementById('q-contract-code') && document.getElementById('q-contract-code').value || projectCostsData.contract_code || ap.contract_code || '').trim();
+
+      var hasAnyPayment = costs.some(function(c) {
+        var st = String(c.payment_status || '');
+        return st.indexOf('tạm ứng') !== -1 || st.indexOf('100%') !== -1;
+      });
+      var allPaid = costs.length > 0 && costs.every(function(c) {
+        return String(c.payment_status || '').indexOf('100%') !== -1;
+      });
+
+      var hasSignedStage = stages.some(function(s) {
+        var t = String(s.title || '').toLowerCase();
+        return (s.status === 'completed') && (t.indexOf('hợp đồng') !== -1 || t.indexOf('tạm ứng') !== -1 || t.indexOf('chốt') !== -1);
+      }) || tasks.some(function(tk) {
+        var t = String(tk.title || '').toLowerCase();
+        return (tk.progress >= 100 || tk.status === 'completed') && (t.indexOf('hợp đồng') !== -1 || t.indexOf('tạm ứng') !== -1);
+      });
+
+      var overallPct = Number(ap.overall_progress || 0);
+      if (tasks.length > 0) {
+        var sumPct = tasks.reduce(function(s, t) { return s + (Number(t.progress) || 0); }, 0);
+        overallPct = Math.round(sumPct / tasks.length);
+      }
+      var hasAcceptanceStage = stages.some(function(s) {
+        var t = String(s.title || '').toLowerCase();
+        return (s.status === 'completed') && (t.indexOf('nghiệm thu') !== -1 || t.indexOf('bàn giao') !== -1);
+      }) || tasks.some(function(tk) {
+        var t = String(tk.title || '').toLowerCase();
+        return (tk.progress >= 100 || tk.status === 'completed') && (t.indexOf('nghiệm thu') !== -1 || t.indexOf('bàn giao') !== -1);
+      });
+
+      var canContract = Boolean(cCode) || hasAnyPayment || hasSignedStage || overallPct >= 100;
+      var canAcceptance = overallPct >= 100 || allPaid || hasAcceptanceStage;
+
+      var btnContract = document.getElementById('btn-doc-contract');
+      var btnAccept = document.getElementById('btn-doc-acceptance');
+      var hintEl = document.getElementById('doc-stage-hint');
+      if (btnContract) btnContract.style.display = canContract ? 'inline-flex' : 'none';
+      if (btnAccept) btnAccept.style.display = canAcceptance ? 'inline-flex' : 'none';
+
+      if (hintEl) {
+        if (canAcceptance) {
+          hintEl.textContent = 'Đã mở đủ chứng từ: Báo giá • Hợp đồng • Biên bản Nghiệm thu (Tiến độ ' + overallPct + '%)';
+        } else if (canContract) {
+          hintEl.textContent = 'Đã mở: Báo giá • Hợp đồng (Đạt 100% tiến độ hoặc hoàn tất TT 100% để mở Nghiệm thu — hiện ' + overallPct + '%)';
+        } else {
+          hintEl.textContent = 'Mốc hiện tại: Báo giá (Nhập Mã HĐ hoặc xác nhận Tạm ứng để mở Hợp đồng)';
+        }
+      }
     }
 
     function openCustomerQuoteModal() {
