@@ -94,20 +94,47 @@ describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie: adminCookie },
       body: JSON.stringify({
-        username: "nhanvien1",
-        displayName: "Nhân viên 1",
+        phone: "0912345678",
+        displayName: "PM Minh",
         password: "SubUserPass123",
-        role: "member",
+        role: "pm",
       }),
     });
     assert.equal(createSub.status, 200);
 
-    // 5. Tài khoản con đăng nhập, xem được dự án nhưng bị 403 khi vào /api/users
+    // Tạo Người thực hiện dự án (chỉ Zalo, không có mật khẩu và bị chặn đăng nhập web)
+    const createExec = await app.request("/portal/api/users", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({
+        phone: "0988777666",
+        displayName: "Thợ Thi Công A",
+        role: "executor",
+      }),
+    });
+    assert.equal(createExec.status, 200);
+
+    const execMember = database.db
+      .prepare("SELECT phone, name, role FROM pm_members WHERE phone = ?")
+      .get("0988777666") as { phone: string; name: string; role: string } | undefined;
+    assert.equal(execMember?.role, "executor");
+
+    const execLogin = await app.request("/portal/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "0988777666",
+        password: "any-password",
+      }),
+    });
+    assert.equal(execLogin.status, 403);
+
+    // 5. PM đăng nhập bằng số điện thoại, xem được dự án nhưng bị 403 khi vào /api/users
     const subLogin = await app.request("/portal/api/auth/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        username: "nhanvien1",
+        username: "0912345678",
         password: "SubUserPass123",
       }),
     });

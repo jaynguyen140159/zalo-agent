@@ -1,3 +1,5 @@
+import { db } from "../conversation/database.js";
+import { recordCollectedAssetsFromMessage } from "../drive/asset-collector-store.js";
 import { getAccount } from "../config/account-store.js";
 import { recordContactActivity } from "../conversation/contact-store.js";
 import { persistBatchImages } from "../conversation/media-store.js";
@@ -81,16 +83,26 @@ export function routeBotUpdate(accountId: string, kenh: KenhLuot, update: ZaloBo
     return;
   }
 
-  // Tự động nhận diện báo cáo tiến độ công việc gửi cho Bot -> tick checklist & cập nhật thanh tiến độ
+  // Tự động nhận diện báo cáo tiến độ công việc gửi cho Bot -> nhận diện theo SĐT Zalo, cập nhật tiến độ & lưu file lên web
   if (kiemTraLaTinBaoCaoTienDo(msg.text)) {
     log.info({ threadId: msg.threadId, sender: msg.senderName, text: msg.text }, "Nhận báo cáo tiến độ cho Bot");
     try {
       ghiTinDenVaoHistory(config.id, msg, { luuAnhNgay: true });
     } catch {}
+    const member = db
+      .prepare("SELECT phone, name, role FROM pm_members WHERE thread_id = ? OR thread_id = ? LIMIT 1")
+      .get(msg.threadId, msg.senderId || "") as { phone?: string; name?: string; role?: string } | undefined;
     const reportRes = applyBotProgressReport({
-      senderName: msg.senderName,
+      senderName: member?.name || msg.senderName,
+      senderPhone: member?.phone,
       reportText: msg.text,
     });
+    try {
+      recordCollectedAssetsFromMessage(config.id, msg, {
+        threadName: member?.name ? `${member.name} (${member.phone || ""})` : msg.senderName,
+        downloadFiles: true,
+      });
+    } catch {}
     void kenh.duongGui(msg.threadId, msg.threadType)({ text: reportRes.replyMessage }).catch(() => {});
     return;
   }

@@ -79,7 +79,7 @@ export async function xuLyDangKyThanhVien(
       log.info({ phone, name, threadId: targetUserThread, isGroup: msg.isGroup }, "Cập nhật thread_id cho thành viên đã có");
     } else {
       db.prepare(
-        "INSERT INTO pm_members (phone, name, role, thread_id) VALUES (?, ?, 'member', ?)",
+        "INSERT INTO pm_members (phone, name, role, thread_id) VALUES (?, ?, 'executor', ?)",
       ).run(phone, name, targetUserThread);
       log.info({ phone, name, threadId: targetUserThread, isGroup: msg.isGroup }, "Đăng ký thành viên mới kèm thread_id");
     }

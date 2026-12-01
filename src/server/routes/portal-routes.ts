@@ -4,6 +4,7 @@ import { Hono, type Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { db } from "../../conversation/database.js";
 import {
+  canPortalRoleLogin,
   checkPortalLoginRateLimit,
   clearPortalSessionCookie,
   createPortalSession,
@@ -11,12 +12,16 @@ import {
   getPortalSessionUser,
   hasPortalAdmin,
   hashPortalPassword,
+  isValidPhone,
   isValidUsername,
+  normalizePhone,
+  normalizePortalRole,
   normalizeUsername,
   PORTAL_SESSION_COOKIE,
   renderPortalAuthHtml,
   revokePortalSession,
   setPortalSessionCookie,
+  syncPortalUserToPmMember,
   verifyPortalPassword,
 } from "./portal-auth.js";
 import {
@@ -347,8 +352,17 @@ export const portalRoutes = new Hono()
     if (!user) {
       return c.json({ ok: false, error: "Chưa đăng nhập" }, 401);
     }
-    if (reqPath.includes("/api/users") && user.role !== "admin") {
-      return c.json({ ok: false, error: "Chỉ tài khoản Admin mới có quyền quản lý tài khoản" }, 403);
+    if (
+      (reqPath.includes("/api/users") ||
+        reqPath.includes("/api/admin/") ||
+        reqPath.includes("/api/personal-zalo") ||
+        reqPath.includes("/api/bot-forwarding")) &&
+      user.role !== "admin"
+    ) {
+      return c.json({ ok: false, error: "Chỉ tài khoản Admin mới có quyền này" }, 403);
+    }
+    if (c.req.method === "DELETE" && reqPath.includes("/api/projects/") && user.role !== "admin" && user.role !== "pm") {
+      return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá dự án" }, 403);
     }
     return next();
   })
@@ -420,26 +434,29 @@ export const portalRoutes = new Hono()
     });
   })
 
-  // Đăng nhập bằng tài khoản Admin hoặc tài khoản con do Admin tạo
+  // Đăng nhập bằng Số điện thoại hoặc Tên đăng nhập (chỉ Admin, PM, Người phụ trách dự án)
   .post("/api/auth/login", async (c) => {
     ensurePortalAuthTables();
     if (!checkPortalLoginRateLimit(c)) {
       return c.json({ ok: false, error: "Thử đăng nhập quá nhiều lần, vui lòng đợi 1 phút" }, 429);
     }
-    const body = await c.req.json<{ username?: string; password?: string }>();
-    const username = normalizeUsername(body.username || "");
+    const body = await c.req.json<{ username?: string; phone?: string; password?: string }>();
+    const rawLogin = (body.username || body.phone || "").trim();
+    const loginUser = normalizeUsername(rawLogin);
+    const loginPhone = normalizePhone(rawLogin);
     const password = String(body.password || "");
-    if (!username || !password) {
-      return c.json({ ok: false, error: "Vui lòng nhập tên đăng nhập và mật khẩu" }, 400);
+    if (!rawLogin || !password) {
+      return c.json({ ok: false, error: "Vui lòng nhập số điện thoại (hoặc tên đăng nhập) và mật khẩu" }, 400);
     }
     const row = db
       .prepare(
-        "SELECT id, username, display_name, password_hash, role, is_active, created_at FROM portal_users WHERE username = ? LIMIT 1",
+        "SELECT id, username, phone, display_name, password_hash, role, is_active, created_at FROM portal_users WHERE username = ? OR (phone != '' AND phone = ?) LIMIT 1",
       )
-      .get(username) as
+      .get(loginUser, loginPhone) as
       | {
           id: number;
           username: string;
+          phone: string;
           display_name: string;
           password_hash: string;
           role: string;
@@ -448,8 +465,23 @@ export const portalRoutes = new Hono()
         }
       | undefined;
 
-    if (!row || row.is_active !== 1 || !verifyPortalPassword(password, row.password_hash)) {
-      return c.json({ ok: false, error: "Tên đăng nhập hoặc mật khẩu không đúng" }, 401);
+    if (!row || row.is_active !== 1) {
+      return c.json({ ok: false, error: "Tài khoản hoặc mật khẩu không đúng" }, 401);
+    }
+
+    const role = normalizePortalRole(row.role);
+    if (!canPortalRoleLogin(role)) {
+      return c.json(
+        {
+          ok: false,
+          error: "Tài khoản Người thực hiện dự án không có quyền đăng nhập web — chỉ gửi báo cáo và file qua Zalo.",
+        },
+        403,
+      );
+    }
+
+    if (!row.password_hash || !verifyPortalPassword(password, row.password_hash)) {
+      return c.json({ ok: false, error: "Tài khoản hoặc mật khẩu không đúng" }, 401);
     }
 
     const token = createPortalSession(row.id);
@@ -459,8 +491,9 @@ export const portalRoutes = new Hono()
       user: {
         id: row.id,
         username: row.username,
+        phone: row.phone || "",
         displayName: row.display_name || row.username,
-        role: row.role === "admin" ? "admin" : "member",
+        role,
         isActive: true,
         createdAt: row.created_at,
       },
@@ -496,92 +529,145 @@ export const portalRoutes = new Hono()
     return c.json({ ok: true });
   })
 
-  // Danh sách tài khoản (chỉ Admin)
+  // Danh sách nhân sự & tài khoản theo SĐT (chỉ Admin)
   .get("/api/users", (c) => {
     ensurePortalAuthTables();
     const rows = db
       .prepare(
-        "SELECT id, username, display_name as displayName, role, is_active as isActive, created_at as createdAt FROM portal_users ORDER BY id ASC",
+        `SELECT u.id, u.username, u.phone, u.display_name as displayName, u.role, u.is_active as isActive, u.created_at as createdAt,
+                COALESCE(m.thread_id, '') as zaloThreadId
+         FROM portal_users u
+         LEFT JOIN pm_members m ON u.phone != '' AND m.phone = u.phone
+         ORDER BY CASE u.role WHEN 'admin' THEN 1 WHEN 'pm' THEN 2 WHEN 'lead' THEN 3 ELSE 4 END, u.id ASC`,
       )
       .all() as Array<{
       id: number;
       username: string;
+      phone: string;
       displayName: string;
       role: string;
       isActive: number;
       createdAt: string;
+      zaloThreadId: string;
     }>;
     return c.json({
       ok: true,
-      users: rows.map((r) => ({
-        ...r,
-        isActive: r.isActive === 1,
-      })),
+      users: rows.map((r) => {
+        const role = normalizePortalRole(r.role);
+        return {
+          ...r,
+          role,
+          canLogin: canPortalRoleLogin(role),
+          zaloConnected: Boolean(r.zaloThreadId),
+          isActive: r.isActive === 1,
+        };
+      }),
     });
   })
 
-  // Tạo tài khoản con (chỉ Admin)
+  // Tạo tài khoản / nhân sự theo SĐT Zalo (chỉ Admin)
   .post("/api/users", async (c) => {
     ensurePortalAuthTables();
     const body = await c.req.json<{
+      phone?: string;
       username?: string;
       displayName?: string;
       password?: string;
       role?: string;
     }>();
-    const username = normalizeUsername(body.username || "");
+    const phone = normalizePhone(body.phone || "");
+    const role = normalizePortalRole(body.role);
+    const canLogin = canPortalRoleLogin(role);
+    const username = normalizeUsername(body.username || "") || phone;
     const displayName = (body.displayName || "").trim() || username;
     const password = String(body.password || "");
-    const role = body.role === "admin" ? "admin" : "member";
+
+    if (phone && !isValidPhone(phone)) {
+      return c.json({ ok: false, error: "Số điện thoại Việt Nam không hợp lệ (vd: 0912345678)" }, 400);
+    }
+    if (!phone && role !== "admin") {
+      return c.json({ ok: false, error: "Vui lòng nhập Số điện thoại Zalo để quản lý nhân sự" }, 400);
+    }
     if (!isValidUsername(username)) {
-      return c.json({ ok: false, error: "Tên đăng nhập chỉ gồm chữ thường, số, ., _, - (3-32 ký tự)" }, 400);
+      return c.json({ ok: false, error: "Tên đăng nhập hoặc SĐT không hợp lệ" }, 400);
     }
-    if (password.length < 8) {
-      return c.json({ ok: false, error: "Mật khẩu phải có ít nhất 8 ký tự" }, 400);
+    if (canLogin && password.length < 8) {
+      return c.json({ ok: false, error: "Vai trò được vào web cần mật khẩu tối thiểu 8 ký tự" }, 400);
     }
-    const exists = db.prepare("SELECT id FROM portal_users WHERE username = ?").get(username);
+
+    const exists = db
+      .prepare("SELECT id FROM portal_users WHERE username = ? OR (? != '' AND phone = ?)")
+      .get(username, phone, phone);
     if (exists) {
-      return c.json({ ok: false, error: "Tên đăng nhập này đã tồn tại" }, 409);
+      return c.json({ ok: false, error: "Số điện thoại hoặc tên đăng nhập này đã tồn tại" }, 409);
     }
+
+    const passwordHash = canLogin ? hashPortalPassword(password) : "";
     const row = db
       .prepare(
-        `INSERT INTO portal_users (username, display_name, password_hash, role, is_active)
-         VALUES (?, ?, ?, ?, 1) RETURNING id, username, display_name, role, is_active, created_at`,
+        `INSERT INTO portal_users (username, phone, display_name, password_hash, role, is_active)
+         VALUES (?, ?, ?, ?, ?, 1) RETURNING id, username, phone, display_name, role, is_active, created_at`,
       )
-      .get(username, displayName, hashPortalPassword(password), role) as {
+      .get(username, phone, displayName, passwordHash, role) as {
       id: number;
       username: string;
+      phone: string;
       display_name: string;
       role: string;
       is_active: number;
       created_at: string;
     };
+
+    if (phone) {
+      syncPortalUserToPmMember({ phone, displayName, role });
+    }
+
     return c.json({
       ok: true,
       user: {
         id: row.id,
         username: row.username,
+        phone: row.phone,
         displayName: row.display_name,
-        role: row.role,
+        role,
+        canLogin,
         isActive: row.is_active === 1,
         createdAt: row.created_at,
       },
     });
   })
 
-  // Cập nhật / Khóa / Đổi mật khẩu tài khoản con (chỉ Admin)
+  // Cập nhật / Khóa / Đổi mật khẩu / Đổi vai trò nhân sự (chỉ Admin)
   .patch("/api/users/:id", async (c) => {
     const actor = getPortalSessionUser(c);
     const id = Number(c.req.param("id"));
     if (!Number.isInteger(id) || id <= 0) return c.json({ ok: false, error: "ID không hợp lệ" }, 400);
-    const body = await c.req.json<{ displayName?: string; password?: string; isActive?: boolean; role?: string }>();
-    const existing = db.prepare("SELECT id, role FROM portal_users WHERE id = ?").get(id) as
-      | { id: number; role: string }
+    const body = await c.req.json<{
+      phone?: string;
+      displayName?: string;
+      password?: string;
+      isActive?: boolean;
+      role?: string;
+    }>();
+    const existing = db
+      .prepare("SELECT id, phone, display_name, role, password_hash FROM portal_users WHERE id = ?")
+      .get(id) as
+      | { id: number; phone: string; display_name: string; role: string; password_hash: string }
       | undefined;
     if (!existing) return c.json({ ok: false, error: "Không tìm thấy tài khoản" }, 404);
     if (actor && actor.id === id && body.isActive === false) {
       return c.json({ ok: false, error: "Không thể tự khóa tài khoản đang đăng nhập" }, 400);
     }
+
+    const nextRole = body.role !== undefined && (!actor || actor.id !== id)
+      ? normalizePortalRole(body.role)
+      : normalizePortalRole(existing.role);
+    const nextPhone = body.phone !== undefined ? normalizePhone(body.phone) : existing.phone;
+    if (nextPhone && !isValidPhone(nextPhone)) {
+      return c.json({ ok: false, error: "Số điện thoại Việt Nam không hợp lệ" }, 400);
+    }
+    const nextName = body.displayName !== undefined ? body.displayName.trim() : existing.display_name;
+
     if (body.password !== undefined && body.password !== "") {
       if (String(body.password).length < 8) {
         return c.json({ ok: false, error: "Mật khẩu mới phải có ít nhất 8 ký tự" }, 400);
@@ -590,24 +676,37 @@ export const portalRoutes = new Hono()
         hashPortalPassword(String(body.password)),
         id,
       );
+    } else if (body.role !== undefined && canPortalRoleLogin(nextRole) && !existing.password_hash) {
+      return c.json({ ok: false, error: "Khi nâng quyền lên vai trò vào web cần đặt mật khẩu (>= 8 ký tự)" }, 400);
     }
-    if (body.displayName !== undefined) {
-      db.prepare("UPDATE portal_users SET display_name = ? WHERE id = ?").run(body.displayName.trim(), id);
+
+    db.prepare("UPDATE portal_users SET phone = ?, display_name = ?, role = ? WHERE id = ?").run(
+      nextPhone,
+      nextName,
+      nextRole,
+      id,
+    );
+    if (!canPortalRoleLogin(nextRole)) {
+      db.prepare("DELETE FROM portal_sessions WHERE user_id = ?").run(id);
     }
+
     if (body.isActive !== undefined) {
       db.prepare("UPDATE portal_users SET is_active = ? WHERE id = ?").run(body.isActive ? 1 : 0, id);
       if (!body.isActive) {
         db.prepare("DELETE FROM portal_sessions WHERE user_id = ?").run(id);
       }
     }
-    if (body.role !== undefined && (!actor || actor.id !== id)) {
-      const nextRole = body.role === "admin" ? "admin" : "member";
-      db.prepare("UPDATE portal_users SET role = ? WHERE id = ?").run(nextRole, id);
-    }
+
+    syncPortalUserToPmMember({
+      phone: nextPhone,
+      displayName: nextName,
+      role: nextRole,
+      previousPhone: existing.phone,
+    });
     return c.json({ ok: true });
   })
 
-  // Xoá tài khoản con (chỉ Admin)
+  // Xoá nhân sự / tài khoản (chỉ Admin)
   .delete("/api/users/:id", (c) => {
     const actor = getPortalSessionUser(c);
     const id = Number(c.req.param("id"));
@@ -615,8 +714,14 @@ export const portalRoutes = new Hono()
     if (actor && actor.id === id) {
       return c.json({ ok: false, error: "Không thể tự xoá tài khoản Admin đang đăng nhập" }, 400);
     }
+    const existing = db.prepare("SELECT phone FROM portal_users WHERE id = ?").get(id) as
+      | { phone?: string }
+      | undefined;
     db.prepare("DELETE FROM portal_sessions WHERE user_id = ?").run(id);
     db.prepare("DELETE FROM portal_users WHERE id = ?").run(id);
+    if (existing?.phone) {
+      db.prepare("DELETE FROM pm_members WHERE phone = ?").run(existing.phone);
+    }
     return c.json({ ok: true });
   })
 

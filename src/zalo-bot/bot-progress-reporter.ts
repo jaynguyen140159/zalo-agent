@@ -113,6 +113,7 @@ export function matchChecklistItemsFromReport(
 export type BotReportResult = {
   ok: boolean;
   taskId?: number;
+  projectId?: number;
   taskTitle?: string;
   newlyCompletedTexts: string[];
   checklist: ChecklistItem[];
@@ -123,13 +124,17 @@ export type BotReportResult = {
   error?: string;
 };
 
-function findBestTaskForReport(reportText: string, projectId?: number): { id: number; title: string; checklist?: string; progress: number; status: string } | undefined {
+function findBestTaskForReport(
+  reportText: string,
+  projectId?: number,
+  senderPhone?: string,
+): { id: number; project_id?: number; title: string; checklist?: string; progress: number; status: string } | undefined {
   const norm = normalizeVi(reportText);
   const rows = (
     projectId
       ? db
           .prepare(
-            `SELECT t.id, t.title, t.checklist, t.progress, t.status, s.title as stage_title, p.name as project_name
+            `SELECT t.id, t.project_id, t.title, t.checklist, t.progress, t.status, t.assigned_phone, s.title as stage_title, p.name as project_name
              FROM pm_tasks t
              LEFT JOIN pm_stages s ON t.stage_id = s.id
              LEFT JOIN pm_projects p ON t.project_id = p.id
@@ -138,7 +143,7 @@ function findBestTaskForReport(reportText: string, projectId?: number): { id: nu
           .all(projectId)
       : db
           .prepare(
-            `SELECT t.id, t.title, t.checklist, t.progress, t.status, s.title as stage_title, p.name as project_name
+            `SELECT t.id, t.project_id, t.title, t.checklist, t.progress, t.status, t.assigned_phone, s.title as stage_title, p.name as project_name
              FROM pm_tasks t
              LEFT JOIN pm_stages s ON t.stage_id = s.id
              LEFT JOIN pm_projects p ON t.project_id = p.id
@@ -147,10 +152,12 @@ function findBestTaskForReport(reportText: string, projectId?: number): { id: nu
           .all()
   ) as Array<{
     id: number;
+    project_id: number;
     title: string;
     checklist?: string;
     progress: number;
     status: string;
+    assigned_phone?: string;
     stage_title?: string;
     project_name?: string;
   }>;
@@ -170,6 +177,9 @@ function findBestTaskForReport(reportText: string, projectId?: number): { id: nu
       return it && !it.done;
     }).length;
     let score = clMatches * 5;
+    if (senderPhone && r.assigned_phone === senderPhone) {
+      score += 6;
+    }
 
     const hay = normalizeVi(`${r.project_name || ""} ${r.stage_title || ""} ${r.title || ""}`);
     const normProj = normalizeVi(r.project_name || "");
@@ -195,6 +205,7 @@ export function applyBotProgressReport(params: {
   taskId?: number;
   projectId?: number;
   senderName?: string;
+  senderPhone?: string;
   reportText: string;
 }): BotReportResult {
   const reportText = (params.reportText || "").trim();
@@ -213,11 +224,11 @@ export function applyBotProgressReport(params: {
 
   const task = params.taskId
     ? (db
-        .prepare("SELECT id, title, checklist, progress, status FROM pm_tasks WHERE id = ?")
+        .prepare("SELECT id, project_id, title, checklist, progress, status FROM pm_tasks WHERE id = ?")
         .get(params.taskId) as
-        | { id: number; title: string; checklist?: string; progress: number; status: string }
+        | { id: number; project_id?: number; title: string; checklist?: string; progress: number; status: string }
         | undefined)
-    : findBestTaskForReport(reportText, params.projectId);
+    : findBestTaskForReport(reportText, params.projectId, params.senderPhone);
 
   if (!task) {
     return {
@@ -292,6 +303,7 @@ export function applyBotProgressReport(params: {
   return {
     ok: true,
     taskId: task.id,
+    projectId: task.project_id,
     taskTitle: task.title,
     newlyCompletedTexts,
     checklist,

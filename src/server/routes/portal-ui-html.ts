@@ -4607,9 +4607,15 @@ export function renderPortalHtml(): string {
       var btn = document.getElementById('btn-admin-auth');
       var logoutBtn = document.getElementById('btn-portal-logout');
       var curUser = window.__KM_PORTAL_USER || null;
+      var roleLabelMap = {
+        admin: 'Admin',
+        pm: 'PM',
+        lead: 'Phụ trách',
+        executor: 'Thực hiện'
+      };
       if (btn) {
         if (curUser) {
-          var roleBadge = curUser.role === 'admin' ? 'Admin' : 'Thành viên';
+          var roleBadge = roleLabelMap[curUser.role] || 'Thành viên';
           btn.innerHTML = ic('shield') + ' ' + esc(curUser.displayName || curUser.username) + ' (' + roleBadge + ')';
           btn.onclick = openPortalAccountModal;
         } else {
@@ -4674,31 +4680,56 @@ export function renderPortalHtml(): string {
         }
         var users = data.users || [];
         var curId = window.__KM_PORTAL_USER ? window.__KM_PORTAL_USER.id : 0;
+        var roleTagMap = {
+          admin: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#EEF2FF; color:#4338CA; font-weight:600;">Admin (Cao nhất)</span>',
+          pm: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#DBEAFE; color:#1D4ED8; font-weight:600;">PM (Quản lý dự án)</span>',
+          lead: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; font-weight:600;">Phụ trách dự án</span>',
+          executor: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Người thực hiện (Chỉ Zalo)</span>'
+        };
         listEl.innerHTML = users.map(function(u) {
           var isSelf = u.id === curId;
           var statusTag = u.isActive
-            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#ECFDF5; color:#047857; font-weight:600;">Đang hoạt động</span>'
+            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#ECFDF5; color:#047857; font-weight:600;">Hoạt động</span>'
             : '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF2F2; color:#B91C1C; font-weight:600;">Đã khóa</span>';
-          var roleTag = u.role === 'admin'
-            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#EEF2FF; color:#4338CA; font-weight:600;">Admin</span>'
-            : '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Tài khoản con</span>';
+          var roleTag = roleTagMap[u.role] || roleTagMap.lead;
+          var zaloTag = u.zaloConnected
+            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#E0F2FE; color:#0369A1; font-weight:600;">Zalo đã kết nối</span>'
+            : '';
+          var pwBtn = u.canLogin
+            ? '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.phone || u.username) + '" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(Number(this.dataset.id), this.dataset.username)">Đổi MK</button>'
+            : '';
           var actions = isSelf
             ? '<span style="font-size:11.5px; color:var(--text-muted);">(Đang đăng nhập)</span>'
             : '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.username) + '" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(Number(this.dataset.id), this.dataset.username)">Đổi MK</button>' +
+                pwBtn +
                 '<button class="btn btn-soft" style="padding:4px 9px; font-size:11.5px;" onclick="togglePortalUserActive(' + u.id + ', ' + (u.isActive ? 'false' : 'true') + ')">' + (u.isActive ? 'Khóa' : 'Mở') + '</button>' +
-                '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.username) + '" style="padding:4px 9px; font-size:11.5px; color:#dc2626;" onclick="deletePortalUser(Number(this.dataset.id), this.dataset.username)">Xoá</button>' +
+                '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.phone || u.username) + '" style="padding:4px 9px; font-size:11.5px; color:#dc2626;" onclick="deletePortalUser(Number(this.dataset.id), this.dataset.username)">Xoá</button>' +
               '</div>';
+          var subLabel = u.phone ? esc(u.phone) : ('@' + esc(u.username));
           return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#FAF9F6;">' +
             '<div>' +
-              '<div style="font-weight:600; font-size:13px;">' + esc(u.displayName || u.username) + ' <span style="font-weight:400; color:var(--text-muted);">(@' + esc(u.username) + ')</span></div>' +
-              '<div style="display:flex; gap:6px; margin-top:4px;">' + roleTag + statusTag + '</div>' +
+              '<div style="font-weight:600; font-size:13px;">' + esc(u.displayName || u.username) + ' <span style="font-weight:400; color:var(--text-muted);">(' + subLabel + ')</span></div>' +
+              '<div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">' + roleTag + statusTag + zaloTag + '</div>' +
             '</div>' +
             actions +
           '</div>';
         }).join('');
       } catch (e) {
         listEl.innerHTML = '<div style="font-size:12.5px; color:#dc2626;">Lỗi kết nối máy chủ</div>';
+      }
+    }
+
+    function onSubRoleChange() {
+      var rInp = document.getElementById('new-sub-role');
+      var pInp = document.getElementById('new-sub-password');
+      if (!rInp || !pInp) return;
+      var isExec = rInp.value === 'executor';
+      pInp.disabled = isExec;
+      if (isExec) {
+        pInp.value = '';
+        pInp.placeholder = 'Không cần mật khẩu (chỉ báo cáo qua Zalo)';
+      } else {
+        pInp.placeholder = 'Tối thiểu 8 ký tự';
       }
     }
 
@@ -4709,25 +4740,25 @@ export function renderPortalHtml(): string {
       var rInp = document.getElementById('new-sub-role');
       var errEl = document.getElementById('new-sub-err');
       if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-      var username = (uInp ? uInp.value : '').trim();
+      var phone = (uInp ? uInp.value : '').trim();
       var displayName = (nInp ? nInp.value : '').trim();
       var password = pInp ? pInp.value : '';
-      var role = rInp ? rInp.value : 'member';
+      var role = rInp ? rInp.value : 'executor';
       try {
         var res = await fetch('/portal/api/users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username, displayName: displayName, password: password, role: role })
+          body: JSON.stringify({ phone: phone, displayName: displayName, password: password, role: role })
         });
         var data = await res.json();
         if (!res.ok || !data.ok) {
-          if (errEl) { errEl.textContent = data.error || 'Không tạo được tài khoản'; errEl.style.display = 'block'; }
+          if (errEl) { errEl.textContent = data.error || 'Không tạo được nhân sự'; errEl.style.display = 'block'; }
           return;
         }
         if (uInp) uInp.value = '';
         if (nInp) nInp.value = '';
         if (pInp) pInp.value = '';
-        showToast('Đã tạo tài khoản @' + data.user.username);
+        showToast('Đã thêm ' + (data.user.displayName || data.user.phone));
         loadPortalUsers();
       } catch (e) {
         if (errEl) { errEl.textContent = 'Lỗi kết nối máy chủ'; errEl.style.display = 'block'; }
@@ -5029,35 +5060,37 @@ export function renderPortalHtml(): string {
 
       <div id="portal-users-admin-section" style="display:none; margin-bottom:18px;">
         <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px;">
-          <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Tạo tài khoản con mới</div>
+          <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Thêm nhân sự / tài khoản theo SĐT Zalo</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
             <div class="field">
-              <label for="new-sub-username">Tên đăng nhập</label>
-              <input id="new-sub-username" class="input" placeholder="vd: nhanvien1" />
+              <label for="new-sub-username">Số điện thoại Zalo</label>
+              <input id="new-sub-username" class="input" placeholder="vd: 0912345678" />
             </div>
             <div class="field">
-              <label for="new-sub-name">Tên hiển thị</label>
+              <label for="new-sub-name">Họ và tên</label>
               <input id="new-sub-name" class="input" placeholder="vd: Nguyễn Văn A" />
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 150px auto; gap:10px; align-items:end;">
+          <div style="display:grid; grid-template-columns:190px 1fr auto; gap:10px; align-items:end;">
             <div class="field">
-              <label for="new-sub-password">Mật khẩu</label>
-              <input id="new-sub-password" type="password" class="input" placeholder="Tối thiểu 8 ký tự" />
-            </div>
-            <div class="field">
-              <label for="new-sub-role">Vai trò</label>
-              <select id="new-sub-role" class="select">
-                <option value="member">Tài khoản con</option>
-                <option value="admin">Admin</option>
+              <label for="new-sub-role">Phân quyền</label>
+              <select id="new-sub-role" class="select" onchange="onSubRoleChange()">
+                <option value="executor">Người thực hiện (Chỉ Zalo)</option>
+                <option value="lead">Phụ trách dự án (Vào web)</option>
+                <option value="pm">PM - Quản lý dự án (Vào web)</option>
+                <option value="admin">Admin (Toàn quyền)</option>
               </select>
             </div>
-            <button class="btn btn-primary" style="height:36px; padding:0 16px;" onclick="createPortalSubAccount()">+ Tạo tài khoản</button>
+            <div class="field">
+              <label for="new-sub-password">Mật khẩu đăng nhập web</label>
+              <input id="new-sub-password" type="password" class="input" placeholder="Không cần mật khẩu (chỉ báo cáo qua Zalo)" disabled />
+            </div>
+            <button class="btn btn-primary" style="height:36px; padding:0 16px;" onclick="createPortalSubAccount()">+ Thêm</button>
           </div>
           <div id="new-sub-err" style="display:none; color:#dc2626; font-size:12px; margin-top:8px;"></div>
         </div>
 
-        <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--text);">Danh sách tài khoản</div>
+        <div style="font-size:13px; font-weight:700; margin-bottom:10px; color:var(--text);">Danh sách nhân sự &amp; phân quyền</div>
         <div id="portal-users-list" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 

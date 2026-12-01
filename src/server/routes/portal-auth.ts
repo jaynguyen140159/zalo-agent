@@ -5,16 +5,40 @@ import { db } from "../../conversation/database.js";
 import { allowLoginAttempt } from "../dashboard-auth.js";
 import { resolveClientIp } from "../client-ip.js";
 
-export type PortalRole = "admin" | "member";
+export type PortalRole = "admin" | "pm" | "lead" | "executor";
 
 export type PortalUserPublic = {
   id: number;
   username: string;
+  phone: string;
   displayName: string;
   role: PortalRole;
   isActive: boolean;
   createdAt: string;
 };
+
+export function normalizePortalRole(raw?: string): PortalRole {
+  const val = String(raw || "").trim().toLowerCase();
+  if (val === "admin") return "admin";
+  if (val === "pm") return "pm";
+  if (val === "executor" || val === "worker") return "executor";
+  return "lead";
+}
+
+export function canPortalRoleLogin(role: PortalRole): boolean {
+  return role === "admin" || role === "pm" || role === "lead";
+}
+
+export function normalizePhone(raw?: string): string {
+  let digits = String(raw || "").replace(/[^\d+]/g, "");
+  if (digits.startsWith("+84")) digits = "0" + digits.slice(3);
+  else if (digits.startsWith("84") && digits.length >= 10) digits = "0" + digits.slice(2);
+  return digits;
+}
+
+export function isValidPhone(phone: string): boolean {
+  return /^0[35789]\d{8}$/.test(phone);
+}
 
 export const PORTAL_SESSION_COOKIE = "km_portal_session";
 const PORTAL_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 ngày
@@ -27,9 +51,10 @@ export function ensurePortalAuthTables(): void {
     CREATE TABLE IF NOT EXISTS portal_users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL UNIQUE,
+      phone TEXT NOT NULL DEFAULT '',
       display_name TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'member',
+      role TEXT NOT NULL DEFAULT 'lead',
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
       updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -44,7 +69,43 @@ export function ensurePortalAuthTables(): void {
       FOREIGN KEY (user_id) REFERENCES portal_users(id) ON DELETE CASCADE
     );
   `);
+  const cols = new Set(
+    (db.prepare("PRAGMA table_info(portal_users)").all() as Array<{ name: string }>).map((c) => c.name),
+  );
+  if (!cols.has("phone")) {
+    db.exec("ALTER TABLE portal_users ADD COLUMN phone TEXT NOT NULL DEFAULT ''");
+  }
   tablesInitialized = true;
+}
+
+export function syncPortalUserToPmMember(opts: {
+  phone: string;
+  displayName: string;
+  role: PortalRole;
+  previousPhone?: string;
+}): void {
+  const cleanPhone = normalizePhone(opts.phone);
+  const prevPhone = normalizePhone(opts.previousPhone);
+  if (prevPhone && prevPhone !== cleanPhone) {
+    db.prepare("DELETE FROM pm_members WHERE phone = ?").run(prevPhone);
+  }
+  if (!cleanPhone) return;
+  const existing = db.prepare("SELECT id FROM pm_members WHERE phone = ?").get(cleanPhone) as
+    | { id: number }
+    | undefined;
+  if (existing) {
+    db.prepare("UPDATE pm_members SET name = ?, role = ? WHERE phone = ?").run(
+      opts.displayName,
+      opts.role,
+      cleanPhone,
+    );
+  } else {
+    db.prepare("INSERT INTO pm_members (phone, name, role, pin) VALUES (?, ?, ?, '')").run(
+      cleanPhone,
+      opts.displayName,
+      opts.role,
+    );
+  }
 }
 
 function sha256Hex(value: string): string {
@@ -115,7 +176,7 @@ export function getPortalSessionUser(c: Context, nowMs = Date.now()): PortalUser
 
   const row = db
     .prepare(
-      `SELECT s.secret_hash, s.expires_at, u.id as user_id, u.username, u.display_name, u.role, u.is_active, u.created_at
+      `SELECT s.secret_hash, s.expires_at, u.id as user_id, u.username, u.phone, u.display_name, u.role, u.is_active, u.created_at
        FROM portal_sessions s
        JOIN portal_users u ON u.id = s.user_id
        WHERE s.id = ?
@@ -127,6 +188,7 @@ export function getPortalSessionUser(c: Context, nowMs = Date.now()): PortalUser
         expires_at: number;
         user_id: number;
         username: string;
+        phone: string;
         display_name: string;
         role: string;
         is_active: number;
@@ -135,7 +197,8 @@ export function getPortalSessionUser(c: Context, nowMs = Date.now()): PortalUser
     | undefined;
 
   if (!row) return null;
-  if (row.expires_at <= nowMs || row.is_active !== 1) {
+  const role = normalizePortalRole(row.role);
+  if (row.expires_at <= nowMs || row.is_active !== 1 || !canPortalRoleLogin(role)) {
     db.prepare("DELETE FROM portal_sessions WHERE id = ?").run(id);
     return null;
   }
@@ -149,8 +212,9 @@ export function getPortalSessionUser(c: Context, nowMs = Date.now()): PortalUser
   return {
     id: row.user_id,
     username: row.username,
+    phone: row.phone || "",
     displayName: row.display_name || row.username,
-    role: row.role === "admin" ? "admin" : "member",
+    role,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
   };
@@ -289,8 +353,8 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
     <p class="sub">${subtitle}</p>
     <form id="auth-form">
       <div class="field">
-        <label for="username">Tên đăng nhập</label>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="${needsSetup ? "vd: admin" : "Nhập tên đăng nhập"}" required />
+        <label for="username">${needsSetup ? "Tên đăng nhập Admin" : "Số điện thoại hoặc tên đăng nhập"}</label>
+        <input id="username" name="username" type="text" autocomplete="username" placeholder="${needsSetup ? "vd: admin" : "vd: 0912345678 hoặc admin"}" required />
         ${needsSetup ? '<div class="hint">Chữ thường, số, dấu chấm hoặc gạch dưới (3–32 ký tự)</div>' : ""}
       </div>
       ${
