@@ -1166,15 +1166,10 @@ export function renderPortalHtml(): string {
           <div id="project-detail-view" style="display:none;">
             <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
               <button class="btn btn-sm" onclick="backToMasterProjects()">← Quay lại Bảng Tổng Hợp Dự Án</button>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <select class="select" id="detail-customer-select" style="height:32px; font-size:12px;" title="Khách hàng sở hữu dự án này" onchange="changeProjectCustomer(activeProjectId, this.value)">
-                  <option value="">-- Chưa gắn Khách hàng --</option>
-                </select>
-                <select class="select" id="detail-bu-select" style="height:32px; font-size:12px; font-weight:700;" title="Đổi mảng dự án (KM Gift ↔ KM Brand ↔ Homeplanner)" onchange="changeProjectBusinessUnit(activeProjectId, this.value)">
-                  <option value="KM Gift">Khởi Minh Gift</option>
-                  <option value="KM Brand">KM Brand</option>
-                  <option value="Homeplanner">Homeplanner</option>
-                </select>
+              <div id="detail-customer-switcher" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span id="detail-customer-badge" style="font-size:12.5px; font-weight:700; color:var(--text-main);"></span>
+                <div id="detail-customer-bu-pills" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"></div>
+                <select class="select" id="detail-bu-project-select" style="display:none; height:32px; font-size:12px;" onchange="if(this.value) openProjectDetail(Number(this.value))"></select>
               </div>
             </div>
 
@@ -3822,6 +3817,73 @@ export function renderPortalHtml(): string {
       '</div>';
     }
 
+    function getCustomerProjectsForActive(ap, allProjs) {
+      var list = Array.isArray(allProjs) ? allProjs : (pmData.allProjects || pmData.projects || []);
+      if (!ap) return [];
+      var cid = ap.customer_id ? Number(ap.customer_id) : 0;
+      var cname = String(ap.customer_name || '').trim().toLowerCase();
+      if (!cid && !cname) return [ap];
+      return list.filter(function(p) {
+        if (cid && Number(p.customer_id) === cid) return true;
+        if (cname && String(p.customer_name || '').trim().toLowerCase() === cname) return true;
+        return false;
+      });
+    }
+
+    function switchCustomerBu(buKey) {
+      var ap = pmData.activeProject;
+      var allProjs = pmData.allProjects || pmData.projects || [];
+      var custProjs = getCustomerProjectsForActive(ap, allProjs);
+      var matches = custProjs.filter(function(p) { return (p.business_unit || 'KM Gift') === buKey; });
+      if (matches.length === 0) {
+        showToast('Khách hàng này chưa có dự án nào ở mảng ' + buDisplayName(buKey), true);
+        return;
+      }
+      var target = matches.find(function(p) { return Number(p.id) === Number(activeProjectId); }) || matches[0];
+      if (target && Number(target.id) !== Number(activeProjectId)) {
+        openProjectDetail(target.id);
+      }
+    }
+
+    function renderCustomerBuSwitcher(ap, allProjs) {
+      var badgeEl = document.getElementById('detail-customer-badge');
+      var pillsEl = document.getElementById('detail-customer-bu-pills');
+      var projSel = document.getElementById('detail-bu-project-select');
+      if (!pillsEl) return;
+      var custProjs = getCustomerProjectsForActive(ap, allProjs);
+      var activeBuKey = ap.business_unit || 'KM Gift';
+      if (badgeEl) {
+        badgeEl.textContent = ap.customer_name ? ('Khách: ' + ap.customer_name) : 'Mảng triển khai:';
+      }
+      var bus = [
+        { key: 'KM Gift', label: 'Khởi Minh Gift' },
+        { key: 'KM Brand', label: 'KM Brand' },
+        { key: 'Homeplanner', label: 'Homeplanner' }
+      ];
+      pillsEl.innerHTML = bus.map(function(b) {
+        var cnt = custProjs.filter(function(p) { return (p.business_unit || 'KM Gift') === b.key; }).length;
+        var isCurrent = b.key === activeBuKey;
+        var cls = isCurrent ? 'btn btn-primary btn-sm' : 'btn btn-soft btn-sm';
+        var dimStyle = cnt === 0 && !isCurrent ? 'opacity:0.48;' : '';
+        return '<button type="button" class="' + cls + '" style="height:30px; font-size:12px; ' + dimStyle + '" data-bu="' + esc(b.key) + '" onclick="switchCustomerBu(this.dataset.bu)">' +
+          esc(b.label) + ' (' + cnt + ')' +
+        '</button>';
+      }).join('');
+
+      if (projSel) {
+        var sameBu = custProjs.filter(function(p) { return (p.business_unit || 'KM Gift') === activeBuKey; });
+        if (sameBu.length > 1) {
+          projSel.style.display = 'inline-block';
+          projSel.innerHTML = sameBu.map(function(p) {
+            return '<option value="' + p.id + '"' + (Number(p.id) === Number(ap.id) ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+          }).join('');
+        } else {
+          projSel.style.display = 'none';
+          projSel.innerHTML = '';
+        }
+      }
+    }
+
     function renderProjectsTab() {
       var buName = buDisplayName(activeBu);
       var rawList = pmData.projects || pmData.allProjects || [];
@@ -3890,15 +3952,7 @@ export function renderPortalHtml(): string {
       if (ap) {
         var apRev = Number(ap.total_revenue !== undefined ? ap.total_revenue : ap.total_quote) || 0;
         var apProfit = ap.estimated_profit !== undefined ? Number(ap.estimated_profit) : (apRev - Math.round(apRev * 0.08) - Number(ap.total_cost || 0));
-        var detBuSel = document.getElementById('detail-bu-select');
-        if (detBuSel) detBuSel.value = ap.business_unit || 'KM Gift';
-        var detCustSel = document.getElementById('detail-customer-select');
-        if (detCustSel) {
-          detCustSel.innerHTML = '<option value="">-- Chưa gắn Khách hàng --</option>' + custList.map(function(c) {
-            return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
-          }).join('');
-          detCustSel.value = ap.customer_id ? String(ap.customer_id) : '';
-        }
+        renderCustomerBuSwitcher(ap, rawList);
         document.getElementById('active-project-title').textContent = ap.name;
         document.getElementById('active-project-meta').textContent =
           (ap.customer_name ? 'Khách hàng: ' + ap.customer_name + '  •  ' : '') +
