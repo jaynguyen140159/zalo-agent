@@ -1137,6 +1137,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_quotations", "bank_info", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "bank_qr_url", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "display_mode", "TEXT DEFAULT 'selected'");
+  ensureColumn("pm_collected_assets", "project_id", "INTEGER DEFAULT NULL");
+  ensureColumn("pm_collected_assets", "task_id", "INTEGER DEFAULT NULL");
 
   // Backfill pm_customers và gán customer_id cho các dự án chưa có liên kết khách hàng
   const unlinkedProjects = database

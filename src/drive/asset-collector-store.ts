@@ -133,7 +133,7 @@ function resolveThreadDisplayName(accountId: string, threadId: string): string {
 export function recordCollectedAssetsFromMessage(
   accountId: string,
   msg: ParsedMessage,
-  options: { threadName?: string; downloadFiles?: boolean } = {},
+  options: { threadName?: string; downloadFiles?: boolean; projectId?: number | null; taskId?: number | null } = {},
 ): void {
   const hasImages = msg.images && msg.images.length > 0;
   const hasFiles = msg.files && msg.files.length > 0;
@@ -141,10 +141,12 @@ export function recordCollectedAssetsFromMessage(
   if (!hasImages && !hasFiles && !hasLinks) return;
 
   const threadName = options.threadName || resolveThreadDisplayName(accountId, msg.threadId);
+  const projectId = options.projectId ?? null;
+  const taskId = options.taskId ?? null;
   const insertStmt = db.prepare(`
     INSERT OR IGNORE INTO pm_collected_assets
-      (account_id, thread_id, thread_name, msg_id, sender_id, sender_name, asset_type, title, original_url, local_path, mime_type, context_text, sent_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (account_id, thread_id, thread_name, msg_id, sender_id, sender_name, asset_type, title, original_url, local_path, mime_type, context_text, sent_at, project_id, task_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   for (const [idx, img] of (msg.images ?? []).entries()) {
@@ -165,6 +167,8 @@ export function recordCollectedAssetsFromMessage(
       "image/jpeg",
       msg.text || "",
       msg.sentAt,
+      projectId,
+      taskId,
     );
   }
 
@@ -184,6 +188,8 @@ export function recordCollectedAssetsFromMessage(
       guessMimeFromExt(ext),
       msg.text || "",
       msg.sentAt,
+      projectId,
+      taskId,
     );
   }
 

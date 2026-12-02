@@ -893,6 +893,34 @@ export const portalRoutes = new Hono()
     const stagesMap = new Map<number, string>();
     stages.forEach(s => stagesMap.set(s.id, s.title));
 
+    const assetRows = db
+      .prepare(
+        `SELECT id, task_id, project_id, asset_type, title, original_url, local_path, mime_type, sender_name, sent_at
+         FROM pm_collected_assets
+         WHERE task_id IS NOT NULL OR project_id = ?
+         ORDER BY id DESC`,
+      )
+      .all(activeProjectId) as Array<{
+      id: number;
+      task_id: number | null;
+      project_id: number | null;
+      asset_type: string;
+      title: string;
+      original_url: string;
+      local_path: string;
+      mime_type: string;
+      sender_name: string;
+      sent_at: string;
+    }>;
+    const taskAssetsMap = new Map<number, typeof assetRows>();
+    for (const a of assetRows) {
+      if (a.task_id) {
+        const list = taskAssetsMap.get(a.task_id) || [];
+        list.push(a);
+        taskAssetsMap.set(a.task_id, list);
+      }
+    }
+
     const tasks = rawTasks.map(t => {
       let checklistArr: PortalChecklistItem[] = [];
       try {
@@ -901,11 +929,21 @@ export const portalRoutes = new Hono()
         checklistArr = [];
       }
 
+      const taskAssets = (taskAssetsMap.get(t.id) || []).map((a) => ({
+        id: a.id,
+        asset_type: a.asset_type,
+        title: a.title,
+        sender_name: a.sender_name,
+        sent_at: a.sent_at,
+        view_url: `/portal/api/assets/${a.id}/view`,
+      }));
+
       return {
         ...t,
         assigned_name: t.assigned_phone ? (membersMap.get(t.assigned_phone) || t.assigned_phone) : "",
         stage_title: stagesMap.get(t.stage_id) || `Bước ${t.stage_id}`,
         checklist: checklistArr,
+        zalo_assets: taskAssets,
         expenses_sum: taskExpensesMap.get(t.id) || 0,
         gcal_link: taoLinkGoogleCalendarWeb({
           title: t.title,
@@ -1208,6 +1246,28 @@ export const portalRoutes = new Hono()
     }
 
     return c.json({ ok: true, depositDate: nextDeposit, stages: updates });
+  })
+
+  // Xem / tải file & ảnh đính kèm từ Zalo theo ID asset
+  .get("/api/assets/:assetId/view", (c) => {
+    const assetId = Number(c.req.param("assetId"));
+    if (!Number.isInteger(assetId) || assetId <= 0) return c.text("Invalid asset", 400);
+    const row = db
+      .prepare("SELECT local_path, original_url, mime_type, title FROM pm_collected_assets WHERE id = ?")
+      .get(assetId) as
+      | { local_path?: string; original_url?: string; mime_type?: string; title?: string }
+      | undefined;
+    if (!row) return c.text("Not found", 404);
+    if (row.local_path && fs.existsSync(row.local_path)) {
+      const buf = fs.readFileSync(row.local_path);
+      return c.body(buf, 200, {
+        "Content-Type": row.mime_type || "application/octet-stream",
+      });
+    }
+    if (row.original_url) {
+      return c.redirect(row.original_url);
+    }
+    return c.text("File unavailable", 404);
   })
 
   // --- API CHI PHÍ HẠNG MỤC & TẠO BÁO GIÁ TỰ ĐỘNG (COST x HỆ SỐ) ---

@@ -101,6 +101,8 @@ export function routeBotUpdate(accountId: string, kenh: KenhLuot, update: ZaloBo
       recordCollectedAssetsFromMessage(config.id, msg, {
         threadName: member?.name ? `${member.name} (${member.phone || ""})` : msg.senderName,
         downloadFiles: true,
+        projectId: reportRes.projectId ?? null,
+        taskId: reportRes.taskId ?? null,
       });
     } catch {}
     void kenh.duongGui(msg.threadId, msg.threadType)({ text: reportRes.replyMessage }).catch(() => {});

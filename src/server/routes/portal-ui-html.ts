@@ -1199,10 +1199,13 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
             <div id="project-sla-bar" class="sla-bar" style="display:none;">
-              <div class="sla-controls">
-                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu / Mốc tính SLA (Tính xuôi):</span>
-                  <input type="date" class="input" id="sla-deposit-date" style="height:34px; width:150px;" onchange="recalculateProjectSla()">
+              <div class="sla-controls" style="flex-wrap:wrap; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu:</span>
+                  <input type="date" class="input" id="sla-deposit-date" style="height:34px; width:146px;" onchange="recalculateProjectSla()">
+                  <span style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-left:4px;">Tổng số ngày:</span>
+                  <input type="number" min="1" max="365" class="input" id="sla-total-days" placeholder="VD: 30" style="height:34px; width:84px;">
+                  <button type="button" class="btn btn-soft btn-sm" style="height:34px;" onclick="autoDistributeSlaDays()" title="Chia đều tổng số ngày vào từng bước để chỉnh sửa tiếp">Chia đều &amp; điền SLA</button>
                   <span id="sla-flow-badge" class="badge"></span>
                 </div>
                 <button class="btn btn-primary btn-sm" onclick="recalculateProjectSla()"><svg class="ic" aria-hidden="true"><use href="#ic-zap"/></svg> Tính lại SLA xuôi về sau</button>
@@ -3558,6 +3561,28 @@ export function renderPortalHtml(): string {
       }
     }
 
+    async function autoDistributeSlaDays() {
+      var totalInp = document.getElementById('sla-total-days');
+      var totalDays = Math.max(1, Math.round(Number(totalInp ? totalInp.value : 0) || 0));
+      if (!totalDays) {
+        showToast('Vui lòng nhập Tổng số ngày dự kiến (VD: 30)', true);
+        return;
+      }
+      var inputs = document.querySelectorAll('.sla-days-input');
+      if (!inputs || inputs.length === 0) {
+        showToast('Hãy thêm ít nhất 1 giai đoạn trước khi chia ngày SLA', true);
+        return;
+      }
+      var n = inputs.length;
+      var base = Math.floor(totalDays / n);
+      var rem = totalDays % n;
+      inputs.forEach(function(inp, idx) {
+        inp.value = String(base + (idx < rem ? 1 : 0));
+      });
+      await recalculateProjectSla();
+      showToast('Đã tự chia ' + totalDays + ' ngày cho ' + n + ' giai đoạn (bạn có thể chỉnh từng bước)');
+    }
+
     async function recalculateProjectSla() {
       if (!activeProjectId) return;
       var depositDate = document.getElementById('sla-deposit-date').value;
@@ -3629,6 +3654,25 @@ export function renderPortalHtml(): string {
       }
     }
 
+    function renderTaskZaloAssetsHtml(t) {
+      var assets = Array.isArray(t.zalo_assets) ? t.zalo_assets : [];
+      if (assets.length === 0) return '';
+      var itemsHtml = assets.map(function(a) {
+        if (a.asset_type === 'image') {
+          return '<a href="' + esc(a.view_url) + '" target="_blank" title="' + esc(a.title || 'Ảnh Zalo') + ' - ' + esc(a.sender_name || '') + '" style="display:inline-block; border:1px solid var(--border); border-radius:6px; overflow:hidden; width:44px; height:44px; background:#fff;">' +
+            '<img src="' + esc(a.view_url) + '" alt="' + esc(a.title || 'Ảnh') + '" style="width:100%; height:100%; object-fit:cover; display:block;">' +
+          '</a>';
+        }
+        return '<a href="' + esc(a.view_url) + '" target="_blank" style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px; border:1px solid var(--border); background:#F8FAFC; font-size:11px; color:var(--primary); text-decoration:none;">' +
+          '<svg class="ic" style="width:12px;height:12px;"><use href="#ic-file"/></svg> ' + esc(a.title || 'File Zalo') +
+        '</a>';
+      }).join('');
+      return '<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">' +
+        '<div style="font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:5px;">Báo cáo File / Ảnh từ Zalo (' + assets.length + ')</div>' +
+        '<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">' + itemsHtml + '</div>' +
+      '</div>';
+    }
+
     function renderKanbanCard(t, showStageBadge) {
       var stKey = deriveTaskKanbanStatus(t);
       var isDone = stKey === 'done';
@@ -3667,6 +3711,7 @@ export function renderPortalHtml(): string {
           '<button class="btn btn-sm" style="height:24px; font-size:11px; align-self:flex-start; margin-top:2px;" onclick="addChecklistItem(' + t.id + ')">+ Thêm đầu mục</button>' +
         '</div>' +
         (t.last_report ? '<div class="cl-report"><svg class="ic"><use href="#ic-bot"/></svg> ' + esc(t.last_report) + '</div>' : '') +
+        renderTaskZaloAssetsHtml(t) +
         '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">' +
           '<span class="badge ' + pillClass + '" style="font-size:10.5px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; display:block;" title="' + esc(pillText) + '">' + esc(pillText) + '</span>' +
           '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" onclick="promptBotReport(' + t.id + ')"><svg class="ic"><use href="#ic-bot"/></svg> Báo Bot</button>' +
@@ -3830,7 +3875,7 @@ export function renderPortalHtml(): string {
           ? '<span class="badge done">Hoàn thành</span>'
           : (stKey === 'in_progress' ? '<span class="badge">Đang làm</span>' : '<span class="badge muted">Chờ làm</span>');
         return '<tr>' +
-          '<td style="font-weight:600;">' + esc(t.title) + '</td>' +
+          '<td style="font-weight:600;"><div>' + esc(t.title) + '</div>' + renderTaskZaloAssetsHtml(t) + '</td>' +
           '<td><span class="badge muted">' + esc(t.stage_title || '-') + '</span></td>' +
           '<td>' + esc(t.assigned_name || t.assigned_phone || 'Chưa gán') + '</td>' +
           '<td>' + esc(t.deadline ? t.deadline.slice(0, 10) : '-') + '</td>' +
