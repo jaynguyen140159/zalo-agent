@@ -1122,8 +1122,8 @@ export function renderPortalHtml(): string {
                   <div class="field">
                     <label>Loại sản phẩm (Nhánh quy trình)</label>
                     <select class="select" id="new-km-flow">
-                      <option value="customised">Không có sẵn / Customised (9 bước)</option>
-                      <option value="ready_stock">Hàng có sẵn (5 bước)</option>
+                      <option value="customised">Không có sẵn</option>
+                      <option value="ready_stock">Hàng có sẵn</option>
                     </select>
                   </div>
                   <div class="field">
@@ -1264,9 +1264,9 @@ export function renderPortalHtml(): string {
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button class="btn btn-primary btn-sm" onclick="openCustomerQuoteModal()"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg> Thông tin Khách hàng &amp; HĐ</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="downloadQuotationDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá (.doc)</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="downloadProjectDoc('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng (.doc)</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="downloadProjectDoc('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (.doc)</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng</button>
+                    <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu</button>
                   </div>
                 </div>
               </div>
@@ -1519,8 +1519,8 @@ export function renderPortalHtml(): string {
                   <div class="field">
                     <label>Loại quy trình</label>
                     <select class="select" id="cust-new-proj-flow">
-                      <option value="customised">Customised (9 bước)</option>
-                      <option value="ready_stock">Hàng có sẵn (5 bước)</option>
+                      <option value="customised">Không có sẵn</option>
+                      <option value="ready_stock">Hàng có sẵn</option>
                     </select>
                   </div>
                   <div class="field">
@@ -3184,6 +3184,108 @@ export function renderPortalHtml(): string {
       if (matched.contact_phone) document.getElementById('q-contact-phone').value = matched.contact_phone;
     }
 
+    var activePreviewDocType = 'quote';
+
+    function buildContractOrAcceptanceInnerHtml(docType) {
+      var q = projectCostsData.quotation || {};
+      var costs = projectCostsData.costs || [];
+      var ap = pmData.activeProject || {};
+      var vatPct = Number(document.getElementById('q-vat-percent').value || q.vat_percent || 8);
+      var custName = document.getElementById('q-cust-name').value.trim() || q.customer_name || 'Quý Khách hàng';
+      var custTax = document.getElementById('q-cust-tax').value.trim() || q.customer_tax_code || '....................';
+      var contactName = document.getElementById('q-contact-name').value.trim() || q.contact_name || '....................';
+      var contactPhone = document.getElementById('q-contact-phone').value.trim() || q.contact_phone || '....................';
+      var contractCode = document.getElementById('q-contract-code').value.trim() || projectCostsData.contract_code || ap.contract_code || '....../2026/HĐKT';
+      var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Thanh toán chuyển khoản theo tiến độ thỏa thuận.';
+      var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || '';
+      var bankQr = document.getElementById('q-bank-qr-url').value.trim() || q.bank_qr_url || '';
+      var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
+      var useItems = selItems.length > 0 ? selItems : costs;
+      var subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
+      var vatAmt = Math.round(subTotal * vatPct / 100);
+      var grandTotal = subTotal + vatAmt;
+      var isContract = docType === 'contract';
+      var docTitle = isContract ? 'HỢP ĐỒNG CUNG CẤP SẢN PHẨM & DỊCH VỤ' : 'BIÊN BẢN NGHIỆM THU & BÀN GIAO';
+      var rowsHtml = useItems.map(function(item, idx) {
+        return '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + esc(item.item_name) + '</td><td style="text-align:center;">' + esc(item.unit || 'gói') + '</td><td style="text-align:center;">' + (item.quantity || 1) + '</td><td style="text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-weight:700;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
+      }).join('');
+      var qrDocHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="VietQR" style="width:120px;height:120px;object-fit:contain;border:1px solid #cbd5e1;padding:4px;"></div>' : '';
+      return '<div style="text-align:center;font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>-----o0o-----</div>' +
+        '<h1 style="text-align:center;font-size:18px;margin:12px 0 6px;">' + docTitle + '</h1>' +
+        '<div style="text-align:center;margin-bottom:14px;">Số: <strong>' + esc(contractCode) + '</strong> — Dự án: <strong>' + esc(ap.name || '') + '</strong></div>' +
+        '<p><strong>BÊN A (KHÁCH HÀNG): ' + esc(custName) + '</strong><br>Mã số thuế: ' + esc(custTax) + '<br>Người đại diện: ' + esc(contactName) + ' — Điện thoại: ' + esc(contactPhone) + '</p>' +
+        '<p><strong>BÊN B (ĐƠN VỊ THỰC HIỆN): CÔNG TY CP TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội | Điện thoại: 079.338.1666' + (bankInfo ? '<br>Tài khoản: ' + esc(bankInfo) : '') + '</p>' +
+        '<p>' + (isContract ? 'Hai bên thống nhất ký kết hợp đồng với danh mục công việc/sản phẩm như sau:' : 'Hai bên tiến hành nghiệm thu và bàn giao các hạng mục sau:') + '</p>' +
+        '<table style="width:100%;border-collapse:collapse;margin:12px 0;" border="1" cellpadding="6"><thead><tr style="background:#f1f5f9;"><th>STT</th><th>Hạng mục</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '<p style="text-align:right;"><strong>Giá trị trước VAT:</strong> ' + fmtVnd(subTotal) + '<br><strong>VAT (' + vatPct + '%):</strong> ' + fmtVnd(vatAmt) + '<br><strong>TỔNG CỘNG:</strong> ' + fmtVnd(grandTotal) + '</p>' +
+        (isContract ? '<p><strong>Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' : '<p>Bên A xác nhận Bên B đã bàn giao đúng số lượng và chất lượng theo thỏa thuận.</p>') +
+        qrDocHtml +
+        '<table style="width:100%;border:none;margin-top:28px;"><tr><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên)</em></td><td style="border:none;text-align:center;width:50%;"><strong>ĐẠI DIỆN BÊN B</strong><br><em>(Ký, ghi rõ họ tên)</em></td></tr></table>';
+    }
+
+    function openDocPreviewModal(docType) {
+      if (!activeProjectId) return;
+      if (docType === 'quote' && !ensureQuoteHasSelectionForSelectedMode()) return;
+      activePreviewDocType = docType;
+      var modal = document.getElementById('doc-preview-modal');
+      var titleEl = document.getElementById('doc-preview-modal-title');
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!modal || !sheet) return;
+      if (docType === 'quote') {
+        if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Báo Giá';
+        var fullHtml = buildQuotationDocumentHtml(true);
+        var bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\\/body>/i);
+        sheet.innerHTML = bodyMatch ? bodyMatch[1] : fullHtml;
+      } else if (docType === 'contract') {
+        if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Hợp Đồng';
+        sheet.innerHTML = buildContractOrAcceptanceInnerHtml('contract');
+      } else {
+        if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Biên bản Nghiệm Thu';
+        sheet.innerHTML = buildContractOrAcceptanceInnerHtml('acceptance');
+      }
+      modal.style.display = 'flex';
+    }
+
+    function closeDocPreviewModal() {
+      var modal = document.getElementById('doc-preview-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function getEditedPreviewDocumentHtml() {
+      var sheet = document.getElementById('doc-preview-sheet');
+      var content = sheet ? sheet.innerHTML : '';
+      var isQuote = activePreviewDocType === 'quote';
+      var styleCss = isQuote
+        ? '@page{size:A4 portrait;margin:14mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:16px;background:#fff;}.sheet{max-width:860px;margin:0 auto;}.header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #2563EB;padding-bottom:16px;margin-bottom:20px;}.co-name{font-size:15px;font-weight:800;color:#2563EB;margin-bottom:6px;}.co-meta,.cust-box{font-size:12.5px;color:#475569;line-height:1.6;}h1{text-align:center;font-size:19px;font-weight:800;margin:10px 0 6px;}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}th{background:#EFF6FF;border:1px solid #CBD5E1;padding:9px;text-align:left;}td{border:1px solid #CBD5E1;padding:9px;}.totals{width:340px;margin-left:auto;font-size:13.5px;}.totals td{border:none;padding:5px 8px;}.totals tr.grand td{border-top:2px solid #2563EB;font-weight:800;color:#2563EB;}.pay-box{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:12.5px;background:#F8FAFC;padding:14px;border:1px solid #E2E8F0;border-radius:6px;line-height:1.6;}'
+        : '@page{size:A4 portrait;margin:16mm;}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:16px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}';
+      return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
+    }
+
+    function printPreviewDoc() {
+      var html = getEditedPreviewDocumentHtml();
+      var w = window.open('', '_blank', 'width=960,height=780');
+      if (!w) { showToast('Trình duyệt đang chặn cửa sổ in', true); return; }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      setTimeout(function() { w.focus(); w.print(); }, 250);
+    }
+
+    function downloadPreviewDoc() {
+      var html = String.fromCharCode(0xFEFF) + getEditedPreviewDocumentHtml();
+      var prefix = activePreviewDocType === 'quote' ? 'BaoGia_' : (activePreviewDocType === 'contract' ? 'HopDong_' : 'BienBanNghiemThu_');
+      var blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = prefix + (activeProjectId || 'du-an') + '.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Đã tải file Word (.doc) theo nội dung bạn vừa chỉnh!');
+    }
+
     function downloadProjectDoc(docType) {
       if (!activeProjectId) return;
       var q = projectCostsData.quotation || {};
@@ -3757,7 +3859,7 @@ export function renderPortalHtml(): string {
           masterTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:var(--text-muted); padding:28px;">Chưa có dự án nào trong mảng ' + esc(buName) + '. Bấm "+ Tạo Dự án mới (Auto SLA)" hoặc chuyển mảng từ dự án khác.</td></tr>';
         } else {
           masterTbody.innerHTML = list.map(function(p, idx) {
-            var flowLbl = p.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Customised';
+            var flowLbl = p.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn';
             var rev = Number(p.total_revenue !== undefined ? p.total_revenue : p.total_quote) || 0;
             var vatAmt = p.vat_amount !== undefined ? Number(p.vat_amount) : Math.round(rev * 0.08);
             var profitVal = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - vatAmt - Number(p.total_cost || 0));
@@ -3815,7 +3917,7 @@ export function renderPortalHtml(): string {
         slaBar.style.display = 'flex';
         document.getElementById('sla-deposit-date').value = ap.deposit_date || '';
         document.getElementById('sla-flow-badge').textContent =
-          ap.flow_type === 'ready_stock' ? 'Luồng: Hàng có sẵn (Tính xuôi)' : 'Luồng: Customised (Tính xuôi)';
+          ap.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn';
         document.getElementById('sla-strip').innerHTML = stages.map(function(st) {
           var isAnchor = st.step_order === 1;
           return '<div class="sla-node' + (isAnchor ? ' anchor' : '') + '">' +
@@ -5377,6 +5479,24 @@ export function renderPortalHtml(): string {
     loadProjectsData();
     loadWorkTracker();
   </script>
+  <div id="doc-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:960px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
+      <div style="background:#fff; padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 id="doc-preview-modal-title" style="font-size:16px; font-weight:700; margin:0; color:var(--text);">Xem trước &amp; Chỉnh sửa</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Bấm trực tiếp vào nội dung trên tờ giấy để chỉnh sửa chữ, số liệu hoặc điều khoản trước khi In / Tải Word.</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" onclick="downloadPreviewDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Tải Word (.doc)</button>
+          <button class="btn btn-primary btn-sm" onclick="printPreviewDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In / Lưu PDF</button>
+          <button class="btn btn-soft btn-sm" onclick="closeDocPreviewModal()" aria-label="Đóng">✕</button>
+        </div>
+      </div>
+      <div style="padding:20px; overflow:auto; flex:1;">
+        <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #CBD5E1; border-radius:8px; box-shadow:0 4px 16px rgba(15,23,42,0.06); outline:none; min-height:500px; color:#0F172A;"></div>
+      </div>
+    </div>
+  </div>
   <div id="stage-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
