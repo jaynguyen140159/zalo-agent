@@ -231,6 +231,8 @@ export function renderPortalHtml(): string {
       flex: 1;
       margin-left: 252px;
       min-width: 0;
+      max-width: 100%;
+      overflow-x: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -344,9 +346,8 @@ export function renderPortalHtml(): string {
       color: var(--text-muted);
       margin-top: 6px;
       font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.4;
+      white-space: normal;
     }
 
     .card {
@@ -355,6 +356,8 @@ export function renderPortalHtml(): string {
       border-radius: var(--radius-lg);
       overflow: hidden;
       margin-bottom: 18px;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .card-header {
@@ -899,6 +902,7 @@ export function renderPortalHtml(): string {
     @media (max-width: 1180px) {
       .quote-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .quote-meta-grid .span-2 { grid-column: span 2; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 960px) {
@@ -1188,7 +1192,7 @@ export function renderPortalHtml(): string {
                   <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg> Theo Trạng thái</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:nowrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button class="btn btn-soft btn-sm" onclick="createNewStage()">+ Thêm giai đoạn</button>
                   <button class="btn btn-primary btn-sm" onclick="createNewProjectTask()">+ Giao việc mới</button>
                 </div>
