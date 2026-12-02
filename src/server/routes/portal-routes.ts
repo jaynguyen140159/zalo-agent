@@ -1958,50 +1958,54 @@ export const portalRoutes = new Hono()
 
   // API Tạo công việc mới
   .post("/api/tasks", async (c) => {
-    const { project_id, stage_id, title, description, assigned_phone, deadline, progress, checklist } = await c.req.json<{
-      project_id: number;
-      stage_id?: number | null;
-      title: string;
-      description?: string;
-      assigned_phone?: string;
-      deadline?: string;
-      progress?: number;
-      checklist?: Array<string | { id?: string; text: string; done?: boolean }>;
-    }>();
+    try {
+      const { project_id, stage_id, title, description, assigned_phone, deadline, progress, checklist } = await c.req.json<{
+        project_id: number;
+        stage_id?: number | null;
+        title: string;
+        description?: string;
+        assigned_phone?: string;
+        deadline?: string;
+        progress?: number;
+        checklist?: Array<string | { id?: string; text: string; done?: boolean }>;
+      }>();
 
-    if (!title?.trim()) return c.json({ ok: false, error: "Thiếu tên công việc" }, 400);
+      if (!title?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên đầu mục công việc" }, 400);
 
-    const parsedChecklist = Array.isArray(checklist)
-      ? checklist
-          .map((item, idx) => {
-            const txt = typeof item === "string" ? item.trim() : String(item?.text || "").trim();
-            if (!txt) return null;
-            return {
-              id: typeof item === "object" && item?.id ? item.id : `ck_${Date.now()}_${idx + 1}`,
-              text: txt,
-              done: typeof item === "object" ? Boolean(item.done) : false,
-            };
-          })
-          .filter(Boolean)
-      : [];
+      const parsedChecklist = Array.isArray(checklist)
+        ? checklist
+            .map((item, idx) => {
+              const txt = typeof item === "string" ? item.trim() : String(item?.text || "").trim();
+              if (!txt) return null;
+              return {
+                id: typeof item === "object" && item?.id ? item.id : `ck_${Date.now()}_${idx + 1}`,
+                text: txt,
+                done: typeof item === "object" ? Boolean(item.done) : false,
+              };
+            })
+            .filter(Boolean)
+        : [];
 
-    const res = db.prepare(`
-      INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      RETURNING id
-    `).get(
-      Number(project_id) || 1,
-      stage_id ? Number(stage_id) : null,
-      title.trim(),
-      description || "",
-      assigned_phone || "",
-      deadline || "",
-      Number(progress) || 0,
-      (Number(progress) >= 100) ? "completed" : "pending",
-      JSON.stringify(parsedChecklist),
-    ) as { id: number };
+      const res = db.prepare(`
+        INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id
+      `).get(
+        Number(project_id) || 1,
+        stage_id ? Number(stage_id) : 0,
+        title.trim(),
+        description || "",
+        assigned_phone || "",
+        deadline || "",
+        Number(progress) || 0,
+        (Number(progress) >= 100) ? "completed" : "pending",
+        JSON.stringify(parsedChecklist),
+      ) as { id: number };
 
-    return c.json({ ok: true, id: res.id });
+      return c.json({ ok: true, id: res.id });
+    } catch (err) {
+      return c.json({ ok: false, error: err instanceof Error ? err.message : "Lỗi lưu đầu việc" }, 500);
+    }
   })
 
   // API Cập nhật công việc (kéo thả Kanban, đổi hạn, sửa tên...)

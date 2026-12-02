@@ -948,6 +948,22 @@ export function renderPortalHtml(): string {
       gap: 7px;
     }
 
+    .mobile-project-cards { display: none; flex-direction: column; gap: 10px; }
+    .mobile-proj-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (max-width: 768px) {
+      .master-table-desktop { display: none; }
+      .mobile-project-cards { display: flex; }
+    }
+
     @media (max-width: 640px) {
       .topbar { padding: 0 14px; }
       .content-wrap { padding: 16px 14px 36px; }
@@ -1132,7 +1148,7 @@ export function renderPortalHtml(): string {
                   </div>
                   <div class="field">
                     <label>Ngày bắt đầu / Mốc tính SLA</label>
-                    <input class="input" type="date" id="new-km-deposit" value="2026-11-10">
+                    <input class="input" type="date" id="new-km-deposit">
                   </div>
                   <div style="display:flex; gap:8px;">
                     <button class="btn btn-primary" onclick="createKmGiftProject()">Tạo &amp; Tính SLA</button>
@@ -1140,7 +1156,12 @@ export function renderPortalHtml(): string {
                   </div>
                 </div>
               </div>
-              <div class="table-scroll">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <input class="input" id="master-projects-search" style="max-width:360px; flex:1;" placeholder="Tìm theo tên dự án, khách hàng hoặc mã hợp đồng..." oninput="renderProjectsTab()">
+                <div id="master-projects-count" style="font-size:12px; color:var(--text-muted);"></div>
+              </div>
+              <div id="master-projects-mobile-cards" class="mobile-project-cards"></div>
+              <div class="table-scroll master-table-desktop">
                 <table>
                   <thead>
                     <tr>
@@ -1183,7 +1204,10 @@ export function renderPortalHtml(): string {
                   <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
-                <button class="btn btn-soft btn-sm" id="btn-delete-active-project" style="color:#dc2626; border-color:#fecaca; background:#fef2f2; flex-shrink:0;" onclick="deleteActiveProject()">Xoá dự án</button>
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                  <span id="save-status-pill" class="badge muted" style="display:none; font-size:11.5px;"></span>
+                  <button class="btn btn-soft btn-sm" id="btn-delete-active-project" style="color:#dc2626; border-color:#fecaca; background:#fef2f2;" onclick="deleteActiveProject()">Xoá dự án</button>
+                </div>
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
@@ -1238,19 +1262,19 @@ export function renderPortalHtml(): string {
                   <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
                 </div>
                 <div class="kpi-card">
-                  <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
+                  <div class="kpi-label">Giá trị Báo giá (Chưa VAT)</div>
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
-                  <div class="kpi-sub">Tổng thành tiền báo khách</div>
+                  <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
                 </div>
                 <div class="kpi-card">
-                  <div class="kpi-label">Thuế GTGT &amp; Tổng thu</div>
+                  <div class="kpi-label">Tổng thu khách (Gồm VAT)</div>
                   <div class="kpi-val" id="cost-kpi-vat">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
                 <div class="kpi-card">
-                  <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
+                  <div class="kpi-label">Lợi nhuận ròng tạm tính</div>
                   <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
-                  <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu - VAT - Chi phí</div>
+                  <div class="kpi-sub" id="cost-kpi-margin">= Giá trị chưa VAT - VAT dự phòng - Chi phí (đối chiếu kế toán trước khi chốt)</div>
                 </div>
               </div>
 
@@ -1524,7 +1548,7 @@ export function renderPortalHtml(): string {
                   </div>
                   <div class="field">
                     <label>Ngày bắt đầu / Mốc SLA</label>
-                    <input class="input" type="date" id="cust-new-proj-deposit" value="2026-11-26">
+                    <input class="input" type="date" id="cust-new-proj-deposit">
                   </div>
                   <div style="display:flex; gap:6px;">
                     <button class="btn btn-primary" onclick="createProjectForCustomer()">Tạo dự án</button>
@@ -2732,18 +2756,43 @@ export function renderPortalHtml(): string {
       }).join('');
     }
 
+    function setSaveStatus(state, customMsg) {
+      var pill = document.getElementById('save-status-pill');
+      if (!pill) return;
+      pill.style.display = 'inline-flex';
+      if (state === 'saving') {
+        pill.className = 'badge';
+        pill.textContent = customMsg || 'Đang lưu...';
+      } else if (state === 'error') {
+        pill.className = 'badge err';
+        pill.textContent = customMsg || 'Lưu lỗi';
+      } else {
+        pill.className = 'badge done';
+        var nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        pill.textContent = customMsg || ('Đã lưu ' + nowStr);
+      }
+    }
+
     async function updateCostRow(costId, patch) {
       var item = (projectCostsData.costs || []).find(function(x) { return x.id === costId; });
       if (!item) return;
-      var payload = Object.assign({}, item, patch, { id: costId });
-      await fetch('/portal/api/projects/' + activeProjectId + '/costs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      showToast('Đã cập nhật chi phí & tính lại doanh thu/lợi nhuận');
-      await loadProjectCosts();
-      loadProjectsData(activeProjectId);
+      setSaveStatus('saving');
+      try {
+        var payload = Object.assign({}, item, patch, { id: costId });
+        var res = await fetch('/portal/api/projects/' + activeProjectId + '/costs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSaveStatus('saved');
+        showToast('Đã lưu thay đổi & tính lại báo giá');
+        await loadProjectCosts();
+        loadProjectsData(activeProjectId);
+      } catch (e) {
+        setSaveStatus('error', 'Lưu lỗi');
+        showToast('Không lưu được thay đổi, vui lòng thử lại', true);
+      }
     }
 
     async function toggleCostInQuote(costId, checked) {
@@ -3892,7 +3941,41 @@ export function renderPortalHtml(): string {
       var buName = buDisplayName(activeBu);
       var rawList = pmData.projects || pmData.allProjects || [];
       var custList = pmData.customers || [];
-      var list = rawList.filter(function(p) { return (p.business_unit || 'KM Gift') === activeBu; });
+      var searchInp = document.getElementById('master-projects-search');
+      var qStr = (searchInp ? searchInp.value : '').trim().toLowerCase();
+      var list = rawList.filter(function(p) {
+        if ((p.business_unit || 'KM Gift') !== activeBu) return false;
+        if (!qStr) return true;
+        var hay = [p.name, p.customer_name, p.contract_code].join(' ').toLowerCase();
+        return hay.indexOf(qStr) !== -1;
+      });
+      var countEl = document.getElementById('master-projects-count');
+      if (countEl) countEl.textContent = 'Hiển thị ' + list.length + ' dự án';
+      var mobileCards = document.getElementById('master-projects-mobile-cards');
+      if (mobileCards) {
+        if (list.length === 0) {
+          mobileCards.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px; background:#fff; border:1px solid var(--border); border-radius:12px;">Không có dự án phù hợp trong mảng ' + esc(buName) + '.</div>';
+        } else {
+          mobileCards.innerHTML = list.map(function(p) {
+            var canDel = !window.__KM_PORTAL_USER || window.__KM_PORTAL_USER.role === 'admin' || window.__KM_PORTAL_USER.role === 'pm';
+            return '<div class="mobile-proj-card">' +
+              '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+                '<div style="font-weight:700; font-size:14px; color:var(--text-main); flex:1;">' + esc(p.name) + '</div>' +
+                '<span class="badge ' + ((p.overall_progress || 0) >= 100 ? 'done' : '') + '">' + (p.overall_progress || 0) + '%</span>' +
+              '</div>' +
+              '<div style="font-size:12px; color:var(--text-muted);">' +
+                (p.customer_name ? esc(p.customer_name) + ' • ' : '') +
+                'Mốc: ' + fmtShortDate(p.deposit_date) +
+                (p.contract_code ? ' • HĐ: ' + esc(p.contract_code) : '') +
+              '</div>' +
+              '<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">' +
+                (canDel ? '<button class="btn btn-soft btn-sm" data-id="' + p.id + '" data-name="' + esc(p.name) + '" style="color:#dc2626;" onclick="deleteProjectById(Number(this.dataset.id), this.dataset.name)">Xoá</button>' : '') +
+                '<button class="btn btn-primary btn-sm" onclick="openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
 
       var newCustSel = document.getElementById('new-km-customer');
       if (newCustSel) {
@@ -4112,6 +4195,8 @@ export function renderPortalHtml(): string {
       document.getElementById('new-task-deadline').value = '';
       document.getElementById('new-task-checklist').value = '';
       document.getElementById('new-task-desc').value = '';
+      var errEl = document.getElementById('new-task-err');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
 
       var stageSel = document.getElementById('new-task-stage');
       if (stageSel) {
@@ -4125,7 +4210,7 @@ export function renderPortalHtml(): string {
 
       var memSel = document.getElementById('new-task-assignee');
       if (memSel) {
-        var memOpts = '<option value="">-- Chưa giao cho ai --</option>' +
+        var memOpts = '<option value="">-- Chưa giao cho ai (Lưu trước, giao sau) --</option>' +
           (pmData.members || []).map(function(mem) {
             return '<option value="' + esc(mem.phone) + '">' + esc(mem.name) + ' (' + esc(mem.phone) + ' - ' + esc(mem.role || '') + ')</option>';
           }).join('');
@@ -4142,8 +4227,13 @@ export function renderPortalHtml(): string {
     }
 
     async function submitNewTaskModal() {
+      var errEl = document.getElementById('new-task-err');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       var title = (document.getElementById('new-task-title').value || '').trim();
-      if (!title) { showToast('Vui lòng nhập tên đầu mục công việc', true); return; }
+      if (!title) {
+        if (errEl) { errEl.textContent = 'Vui lòng nhập tên đầu mục công việc.'; errEl.style.display = 'block'; }
+        return;
+      }
       var stageVal = document.getElementById('new-task-stage').value;
       var assignedPhone = document.getElementById('new-task-assignee').value;
       var deadline = document.getElementById('new-task-deadline').value;
@@ -4151,26 +4241,36 @@ export function renderPortalHtml(): string {
       var checklistLines = rawChecklist.split('\\n').map(function(s) { return s.trim(); }).filter(Boolean);
       var desc = (document.getElementById('new-task-desc').value || '').trim();
 
-      var res = await fetch('/portal/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_id: activeProjectId || 1,
-          stage_id: stageVal ? Number(stageVal) : null,
-          title: title,
-          assigned_phone: assignedPhone || '',
-          deadline: deadline || '',
-          checklist: checklistLines,
-          description: desc
-        })
-      });
-      var data = await res.json();
-      if (data.ok) {
+      setSaveStatus('saving', 'Đang lưu đầu việc...');
+      try {
+        var res = await fetch('/portal/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            project_id: activeProjectId || 1,
+            stage_id: stageVal ? Number(stageVal) : 0,
+            title: title,
+            assigned_phone: assignedPhone || '',
+            deadline: deadline || '',
+            checklist: checklistLines,
+            description: desc
+          })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) {
+          var msg = (data && data.error) || ('Lỗi máy chủ (' + res.status + ')');
+          if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+          setSaveStatus('error', 'Lưu lỗi');
+          return;
+        }
         closeTaskCreatorModal();
-        showToast('Đã tạo đầu mục công việc mới');
+        setSaveStatus('saved');
+        showToast(assignedPhone ? 'Đã lưu đầu việc & gán người thực hiện' : 'Đã lưu đầu việc (chưa gán người nhận)');
         loadProjectsData(activeProjectId);
-      } else {
-        showToast(data.error || 'Không tạo được công việc', true);
+      } catch (e) {
+        var netMsg = 'Không lưu được đầu việc: ' + (e && e.message ? e.message : 'Lỗi kết nối');
+        if (errEl) { errEl.textContent = netMsg; errEl.style.display = 'block'; }
+        setSaveStatus('error', 'Lưu lỗi');
       }
     }
 
@@ -5322,6 +5422,11 @@ export function renderPortalHtml(): string {
     }
 
     async function initAdminMode() {
+      var todayIso = new Date().toISOString().slice(0, 10);
+      var dep1 = document.getElementById('new-km-deposit');
+      if (dep1 && !dep1.value) dep1.value = todayIso;
+      var dep2 = document.getElementById('cust-new-proj-deposit');
+      if (dep2 && !dep2.value) dep2.value = todayIso;
       try { localStorage.removeItem('km_portal_admin_pin'); } catch (e) {}
       try {
         var res = await fetch('/portal/api/auth/status');
@@ -5611,7 +5716,7 @@ export function renderPortalHtml(): string {
           <select class="select" id="new-task-stage"></select>
         </div>
         <div class="field">
-          <label for="new-task-assignee">Giao cho (SĐT Zalo)</label>
+          <label for="new-task-assignee">Giao cho (tùy chọn — SĐT Zalo)</label>
           <select class="select" id="new-task-assignee"></select>
         </div>
         <div class="field">
@@ -5627,9 +5732,10 @@ export function renderPortalHtml(): string {
           <textarea class="textarea" id="new-task-desc" rows="2" placeholder="Yêu cầu kỹ thuật, kích thước, lưu ý..."></textarea>
         </div>
       </div>
+      <div id="new-task-err" style="display:none; margin-top:10px; padding:9px 12px; border-radius:8px; background:#FEF2F2; border:1px solid #FECACA; color:#B91C1C; font-size:12.5px;"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
         <button class="btn btn-soft" onclick="closeTaskCreatorModal()">Đóng</button>
-        <button class="btn btn-primary" onclick="submitNewTaskModal()">Tạo &amp; Giao việc</button>
+        <button class="btn btn-primary" onclick="submitNewTaskModal()">Lưu đầu việc</button>
       </div>
     </div>
   </div>

@@ -145,5 +145,29 @@ describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
       headers: { cookie: subCookie },
     });
     assert.equal(subUsersRes.status, 403);
+
+    // 6. PM tạo dự án trống rồi tạo đầu việc chưa gán người nhận (stage_id=0, assigned_phone='') không bị lỗi
+    const createProjRes = await app.request("/portal/api/projects/km-gift-template", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: subCookie },
+      body: JSON.stringify({ name: "Dự án Test Task Trống" }),
+    });
+    assert.equal(createProjRes.status, 200);
+    const createdProj = (await createProjRes.json()) as { ok: boolean; id: number };
+
+    const createTaskRes = await app.request("/portal/api/tasks", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: subCookie },
+      body: JSON.stringify({
+        project_id: createdProj.id,
+        stage_id: 0,
+        title: "Đầu việc chưa giao",
+        assigned_phone: "",
+        deadline: "2026-12-10",
+      }),
+    });
+    assert.equal(createTaskRes.status, 200);
+    const taskJson = (await createTaskRes.json()) as { ok: boolean; id: number };
+    assert.equal(taskJson.ok, true);
   });
 });
