@@ -1578,6 +1578,19 @@ export const portalRoutes = new Hono()
       | Record<string, any>
       | undefined;
 
+    const custNameToSync = String(body.customer_name ?? existing?.customer_name ?? "").trim();
+    if (custNameToSync) {
+      const cid = findOrCreateCustomerId({
+        name: custNameToSync,
+        taxCode: String(body.customer_tax_code ?? existing?.customer_tax_code ?? ""),
+        contactName: String(body.contact_name ?? existing?.contact_name ?? ""),
+        contactPhone: String(body.contact_phone ?? existing?.contact_phone ?? ""),
+      });
+      if (cid) {
+        db.prepare("UPDATE pm_projects SET customer_id = ? WHERE id = ?").run(cid, projectId);
+      }
+    }
+
     const defaultMarkup = Number(body.default_markup) || Number(existing?.default_markup) || 1.5;
     const customerRepCombined =
       body.customer_rep !== undefined
