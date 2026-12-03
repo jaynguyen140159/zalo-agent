@@ -1125,6 +1125,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
       name TEXT NOT NULL DEFAULT '',
       code TEXT DEFAULT '',
       description TEXT DEFAULT '',
+      image_url TEXT DEFAULT '',
       default_flow_type TEXT DEFAULT 'customised',
       custom_stages_json TEXT DEFAULT '[]',
       ready_stages_json TEXT DEFAULT '[]',
@@ -1184,6 +1185,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   };
 
   ensureColumn("pm_customers", "customer_type", "TEXT DEFAULT 'enterprise'");
+  ensureColumn("pm_products", "image_url", "TEXT DEFAULT ''");
   ensureColumn("pm_stages", "project_product_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_projects", "contract_code", "TEXT DEFAULT ''");
   ensureColumn("pm_projects", "customer_id", "INTEGER DEFAULT NULL");

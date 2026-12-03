@@ -981,6 +981,7 @@ export const portalRoutes = new Hono()
         name: string;
         code?: string;
         description?: string;
+        image_url?: string;
         default_flow_type?: string;
         custom_stages_json?: string;
         ready_stages_json?: string;
@@ -1010,6 +1011,7 @@ export const portalRoutes = new Hono()
         name: pr.name,
         code: pr.code || "",
         description: pr.description || "",
+        image_url: pr.image_url || "",
         default_flow_type: pr.default_flow_type === "ready_stock" ? "ready_stock" : "customised",
         custom_stages,
         ready_stages,
@@ -1173,6 +1175,7 @@ export const portalRoutes = new Hono()
       name: string;
       code?: string;
       description?: string;
+      image_url?: string;
       default_flow_type?: string;
       custom_stages_json?: string;
       ready_stages_json?: string;
@@ -1202,6 +1205,7 @@ export const portalRoutes = new Hono()
         name: pr.name,
         code: pr.code || "",
         description: pr.description || "",
+        image_url: pr.image_url || "",
         default_flow_type: pr.default_flow_type === "ready_stock" ? "ready_stock" : "customised",
         custom_stages,
         ready_stages,
@@ -1216,6 +1220,7 @@ export const portalRoutes = new Hono()
       name?: string;
       code?: string;
       description?: string;
+      image_url?: string;
       default_flow_type?: KmGiftFlowType;
       custom_stages?: ProductStageDef[];
       ready_stages?: ProductStageDef[];
@@ -1237,13 +1242,14 @@ export const portalRoutes = new Hono()
     };
     const row = db
       .prepare(
-        `INSERT INTO pm_products (name, code, description, default_flow_type, custom_stages_json, ready_stages_json, options_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO pm_products (name, code, description, image_url, default_flow_type, custom_stages_json, ready_stages_json, options_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         body.name.trim(),
         (body.code || "").trim(),
         (body.description || "").trim(),
+        (body.image_url || "").trim(),
         defaultFlow,
         JSON.stringify(customStages),
         JSON.stringify(readyStages),
@@ -1260,6 +1266,7 @@ export const portalRoutes = new Hono()
           name: string;
           code?: string;
           description?: string;
+          image_url?: string;
           default_flow_type?: string;
           custom_stages_json?: string;
           ready_stages_json?: string;
@@ -1271,6 +1278,7 @@ export const portalRoutes = new Hono()
       name?: string;
       code?: string;
       description?: string;
+      image_url?: string;
       default_flow_type?: KmGiftFlowType;
       custom_stages?: ProductStageDef[];
       ready_stages?: ProductStageDef[];
@@ -1279,6 +1287,7 @@ export const portalRoutes = new Hono()
     const nextName = body.name !== undefined ? body.name.trim() || existing.name : existing.name;
     const nextCode = body.code !== undefined ? body.code.trim() : existing.code || "";
     const nextDesc = body.description !== undefined ? body.description.trim() : existing.description || "";
+    const nextImg = body.image_url !== undefined ? body.image_url.trim() : existing.image_url || "";
     const nextFlow =
       body.default_flow_type !== undefined
         ? body.default_flow_type === "ready_stock"
@@ -1295,11 +1304,11 @@ export const portalRoutes = new Hono()
 
     db.prepare(
       `UPDATE pm_products
-       SET name = ?, code = ?, description = ?, default_flow_type = ?,
+       SET name = ?, code = ?, description = ?, image_url = ?, default_flow_type = ?,
            custom_stages_json = ?, ready_stages_json = ?, options_json = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
-    ).run(nextName, nextCode, nextDesc, nextFlow, nextCustomJson, nextReadyJson, nextOptsJson, id);
+    ).run(nextName, nextCode, nextDesc, nextImg, nextFlow, nextCustomJson, nextReadyJson, nextOptsJson, id);
     return c.json({ ok: true });
   })
 

@@ -1219,6 +1219,7 @@ export function renderPortalHtml(): string {
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-primary btn-sm" onclick="toggleProjectProductPicker()">+ Chọn sản phẩm</button>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="openProductCreatorModal()">+ Tạo sản phẩm mới</button>
                   <button type="button" class="btn btn-soft btn-sm" onclick="switchTab('products')">Quản lý Danh mục SP</button>
                 </div>
               </div>
@@ -1651,36 +1652,7 @@ export function renderPortalHtml(): string {
                   Tạo mới hoặc tùy chỉnh sản phẩm (đã tạo sẵn <strong>Bookmark</strong>). Khi vào <em>Khách hàng → Dự án → Chọn sản phẩm</em>, hệ thống sẽ tự sinh bộ SLA &amp; Giai đoạn theo cấu hình này và cho phép sửa từng bước.
                 </div>
               </div>
-              <button class="btn btn-primary btn-sm" onclick="toggleProductCreator()">+ Tạo sản phẩm mới</button>
-            </div>
-
-            <div id="product-creator-box" style="display:none; padding:16px 20px; background:var(--aux-tint); border-bottom:1px solid var(--border);">
-              <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo sản phẩm mới</div>
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
-                <div class="field">
-                  <label>Tên sản phẩm (*)</label>
-                  <input class="input" id="new-prod-name" placeholder="VD: Sổ tay bìa da, Bình giữ nhiệt...">
-                </div>
-                <div class="field">
-                  <label>Mã sản phẩm</label>
-                  <input class="input" id="new-prod-code" placeholder="VD: KMG-ST01">
-                </div>
-                <div class="field">
-                  <label>Luồng mặc định</label>
-                  <select class="select" id="new-prod-flow">
-                    <option value="customised">Thiết kế riêng</option>
-                    <option value="ready_stock">Có sẵn</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Mô tả ngắn</label>
-                  <input class="input" id="new-prod-desc" placeholder="Mô tả chất liệu, quy cách...">
-                </div>
-                <div style="display:flex; gap:6px;">
-                  <button class="btn btn-primary" onclick="createCatalogProduct()">Lưu sản phẩm</button>
-                  <button class="btn" onclick="toggleProductCreator(false)">Đóng</button>
-                </div>
-              </div>
+              <button class="btn btn-primary btn-sm" onclick="openProductCreatorModal()">+ Tạo sản phẩm mới</button>
             </div>
 
             <div class="card-body" style="display:grid; grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); gap:16px; align-items:start;">
@@ -3900,36 +3872,130 @@ export function renderPortalHtml(): string {
       }
     }
 
-    function toggleProductCreator(forceState) {
-      var box = document.getElementById('product-creator-box');
-      if (!box) return;
-      if (typeof forceState === 'boolean') box.style.display = forceState ? 'block' : 'none';
-      else box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    var modalProdImageData = '';
+
+    function openProductCreatorModal() {
+      var m = document.getElementById('product-creator-modal');
+      if (!m) return;
+      modalProdImageData = '';
+      document.getElementById('modal-prod-name').value = '';
+      document.getElementById('modal-prod-code').value = '';
+      document.getElementById('modal-prod-flow').value = 'customised';
+      document.getElementById('modal-prod-desc').value = '';
+      document.getElementById('modal-prod-image-url').value = '';
+      var fInp = document.getElementById('modal-prod-image-file');
+      if (fInp) fInp.value = '';
+      renderModalProductImagePreview();
+      m.style.display = 'flex';
+      setTimeout(function() {
+        var nameInp = document.getElementById('modal-prod-name');
+        if (nameInp) nameInp.focus();
+      }, 60);
     }
 
-    async function createCatalogProduct() {
-      var name = (document.getElementById('new-prod-name').value || '').trim();
-      if (!name) { showToast('Vui lòng nhập tên sản phẩm', true); return; }
-      var code = (document.getElementById('new-prod-code').value || '').trim();
-      var flow = document.getElementById('new-prod-flow').value || 'customised';
-      var desc = (document.getElementById('new-prod-desc').value || '').trim();
+    function closeProductCreatorModal() {
+      var m = document.getElementById('product-creator-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    function renderModalProductImagePreview() {
+      var box = document.getElementById('modal-prod-image-preview');
+      if (!box) return;
+      var url = modalProdImageData || (document.getElementById('modal-prod-image-url').value || '').trim();
+      if (url) {
+        box.innerHTML = '<div style="display:flex; align-items:center; gap:10px;">' +
+          '<img src="' + esc(url) + '" alt="Ảnh sản phẩm" style="width:72px; height:72px; object-fit:cover; border-radius:8px; border:1px solid var(--border); background:#fff;">' +
+          '<button type="button" class="btn btn-sm" style="color:#dc2626;" onclick="clearModalProductImage()">Xoá ảnh</button>' +
+        '</div>';
+      } else {
+        box.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Chưa có ảnh — tải ảnh từ máy hoặc dán link ảnh bên trên.</div>';
+      }
+    }
+
+    async function onModalProductImageFileChange(inp) {
+      var file = inp && inp.files && inp.files[0];
+      if (!file) return;
+      if (file.size > 6 * 1024 * 1024) {
+        showToast('Ảnh sản phẩm tối đa 6MB', true);
+        inp.value = '';
+        return;
+      }
+      modalProdImageData = await readProductImageAsDataUrl(file, 640);
+      document.getElementById('modal-prod-image-url').value = '';
+      renderModalProductImagePreview();
+    }
+
+    function clearModalProductImage() {
+      modalProdImageData = '';
+      document.getElementById('modal-prod-image-url').value = '';
+      var fInp = document.getElementById('modal-prod-image-file');
+      if (fInp) fInp.value = '';
+      renderModalProductImagePreview();
+    }
+
+    async function submitProductCreatorModal() {
+      var name = (document.getElementById('modal-prod-name').value || '').trim();
+      if (!name) {
+        showToast('Vui lòng nhập tên sản phẩm', true);
+        var nameInp = document.getElementById('modal-prod-name');
+        if (nameInp) nameInp.focus();
+        return;
+      }
+      var code = (document.getElementById('modal-prod-code').value || '').trim();
+      var flow = document.getElementById('modal-prod-flow').value || 'customised';
+      var desc = (document.getElementById('modal-prod-desc').value || '').trim();
+      var imageUrl = modalProdImageData || (document.getElementById('modal-prod-image-url').value || '').trim();
       var res = await fetch('/portal/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, code: code, default_flow_type: flow, description: desc })
+        body: JSON.stringify({
+          name: name,
+          code: code,
+          default_flow_type: flow,
+          description: desc,
+          image_url: imageUrl
+        })
       });
       var data = await res.json();
       if (data.ok) {
-        ['new-prod-name', 'new-prod-code', 'new-prod-desc'].forEach(function(id) {
-          var el = document.getElementById(id); if (el) el.value = '';
-        });
-        toggleProductCreator(false);
-        showToast('Đã tạo sản phẩm mới!');
+        closeProductCreatorModal();
+        showToast('Đã tạo sản phẩm "' + name + '"!');
         activeCatalogProductId = data.id;
         await loadProductsTab();
+        if (activeProjectId) {
+          await loadProjectsData(activeProjectId);
+          var pickerBox = document.getElementById('project-product-picker');
+          if (pickerBox && pickerBox.style.display !== 'none') {
+            toggleProjectProductPicker(true);
+            var sel = document.getElementById('pick-prod-id');
+            if (sel) { sel.value = String(data.id); updateProjectProductPickerPreview(); }
+          }
+        }
       } else {
         showToast(data.error || 'Lỗi tạo sản phẩm', true);
       }
+    }
+
+    async function uploadInspectorProductImage(inp) {
+      var prod = getActiveCatalogProductObj();
+      var file = inp && inp.files && inp.files[0];
+      if (!prod || !file) return;
+      if (file.size > 6 * 1024 * 1024) {
+        showToast('Ảnh sản phẩm tối đa 6MB', true);
+        inp.value = '';
+        return;
+      }
+      prod.image_url = await readProductImageAsDataUrl(file, 640);
+      renderProductsCatalog();
+      await saveActiveCatalogProduct();
+    }
+
+    async function clearInspectorProductImage() {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      prod.image_url = '';
+      renderProductsCatalog();
+      await saveActiveCatalogProduct();
     }
 
     async function deleteCatalogProduct(prodId) {
@@ -3963,12 +4029,18 @@ export function renderPortalHtml(): string {
       }
       listEl.innerHTML = prods.map(function(p) {
         var isAct = Number(p.id) === Number(activeCatalogProductId);
-        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#EFF6FF' : '#fff') + ';">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
-            '<strong style="font-size:13.5px; color:var(--text-main);">' + esc(p.name) + '</strong>' +
-            (p.code ? '<span class="badge muted" style="font-size:10.5px;">' + esc(p.code) + '</span>' : '') +
+        var thumb = p.image_url
+          ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border); flex-shrink:0; background:#fff;">'
+          : '<div style="width:42px; height:42px; border-radius:8px; border:1px dashed var(--border); background:#f8fafc; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Ảnh</div>';
+        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#EFF6FF' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
+          thumb +
+          '<div style="min-width:0; flex:1;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+              '<strong style="font-size:13.5px; color:var(--text-main);">' + esc(p.name) + '</strong>' +
+              (p.code ? '<span class="badge muted" style="font-size:10.5px;">' + esc(p.code) + '</span>' : '') +
+            '</div>' +
+            (p.description ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px; line-height:1.35;">' + esc(p.description) + '</div>' : '') +
           '</div>' +
-          (p.description ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.4;">' + esc(p.description) + '</div>' : '') +
         '</div>';
       }).join('');
 
@@ -4021,11 +4093,25 @@ export function renderPortalHtml(): string {
         '</tr>';
       }).join('');
 
+      var inspImgHtml = prod.image_url
+        ? '<div style="position:relative; width:68px; height:68px; flex-shrink:0;">' +
+            '<img src="' + esc(prod.image_url) + '" alt="' + esc(prod.name) + '" style="width:68px; height:68px; object-fit:cover; border-radius:10px; border:1px solid var(--border); background:#fff;">' +
+            '<button type="button" onclick="clearInspectorProductImage()" title="Xoá ảnh" style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:999px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>' +
+          '</div>'
+        : '<div style="width:68px; height:68px; border-radius:10px; border:1px dashed var(--border); background:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Chưa ảnh</div>';
+
       inspEl.innerHTML =
-        '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
-          '<div>' +
-            '<div style="font-size:15px; font-weight:800; color:var(--text-main);">' + esc(prod.name) + (prod.code ? ' <span class="badge muted">' + esc(prod.code) + '</span>' : '') + '</div>' +
-            '<div style="font-size:12px; color:var(--text-muted); margin-top:2px;">' + esc(prod.description || 'Cấu hình timeline SLA mẫu & tự tính ngày hoàn thành dự kiến.') + '</div>' +
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:12px;">' +
+          '<div style="display:flex; gap:12px; align-items:flex-start; flex:1; min-width:220px;">' +
+            inspImgHtml +
+            '<div style="flex:1; min-width:0;">' +
+              '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
+                '<input class="input" style="height:32px; font-weight:700; font-size:14px; max-width:220px;" value="' + esc(prod.name || '') + '" placeholder="Tên sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.name=this.value.trim()||p.name;}">' +
+                '<input class="input" style="height:32px; font-size:12px; max-width:120px;" value="' + esc(prod.code || '') + '" placeholder="Mã SP..." onchange="var p=getActiveCatalogProductObj(); if(p){p.code=this.value.trim();}">' +
+                '<label class="btn btn-soft btn-sm" style="height:32px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><svg class="ic"><use href="#ic-camera"/></svg> Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadInspectorProductImage(this)"></label>' +
+              '</div>' +
+              '<input class="input" style="height:30px; font-size:12px; width:100%;" value="' + esc(prod.description || '') + '" placeholder="Mô tả sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.description=this.value.trim();}">' +
+            '</div>' +
           '</div>' +
           '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="saveActiveCatalogProduct()">Lưu cấu hình SP</button>' +
@@ -4116,6 +4202,7 @@ export function renderPortalHtml(): string {
           name: prod.name,
           code: prod.code,
           description: prod.description,
+          image_url: prod.image_url || '',
           default_flow_type: prod.default_flow_type,
           custom_stages: prod.custom_stages,
           ready_stages: prod.ready_stages,
@@ -6261,6 +6348,55 @@ export function renderPortalHtml(): string {
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
         <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #CBD5E1; border-radius:8px; box-shadow:0 4px 16px rgba(15,23,42,0.06); outline:none; min-height:500px; color:#0F172A;"></div>
+      </div>
+    </div>
+  </div>
+  <div id="product-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; padding:22px 24px; box-shadow:0 24px 60px rgba(15,23,42,0.25);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:800; margin:0; color:var(--text-main);">Tạo sản phẩm mới</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Nhập tên, ảnh sản phẩm &amp; luồng mặc định (có thể chỉnh timeline SLA ngay sau khi tạo).</div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="closeProductCreatorModal()" aria-label="Đóng">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label>Tên sản phẩm (*)</label>
+          <input class="input" id="modal-prod-name" placeholder="VD: Bookmark đồng, Sổ tay bìa da, Bình giữ nhiệt...">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field">
+            <label>Mã sản phẩm</label>
+            <input class="input" id="modal-prod-code" placeholder="VD: KMG-ST01">
+          </div>
+          <div class="field">
+            <label>Luồng mặc định</label>
+            <select class="select" id="modal-prod-flow">
+              <option value="customised">Thiết kế riêng</option>
+              <option value="ready_stock">Có sẵn</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Ảnh sản phẩm</label>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label class="btn btn-soft btn-sm" style="height:36px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg> Tải ảnh từ máy
+              <input type="file" id="modal-prod-image-file" accept="image/*" style="display:none;" onchange="onModalProductImageFileChange(this)">
+            </label>
+            <input class="input" id="modal-prod-image-url" style="flex:1; min-width:180px;" placeholder="Hoặc dán link ảnh (https://...)" oninput="modalProdImageData=''; renderModalProductImagePreview()">
+          </div>
+          <div id="modal-prod-image-preview" style="margin-top:8px;"></div>
+        </div>
+        <div class="field">
+          <label>Mô tả ngắn / Quy cách</label>
+          <textarea class="input" id="modal-prod-desc" rows="2" style="height:auto; padding:8px 10px;" placeholder="Chất liệu, kích thước, đóng gói..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="btn" onclick="closeProductCreatorModal()">Huỷ</button>
+          <button type="button" class="btn btn-primary" onclick="submitProductCreatorModal()">Tạo sản phẩm</button>
+        </div>
       </div>
     </div>
   </div>
