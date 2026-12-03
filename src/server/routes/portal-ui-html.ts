@@ -1038,6 +1038,9 @@ export function renderPortalHtml(): string {
         <button class="nav-item" data-tab="customers" onclick="switchTab('customers')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> Khách hàng &amp; Lợi Nhuận
         </button>
+        <button class="nav-item" data-tab="products" onclick="switchTab('products')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Sản phẩm &amp; SLA chuẩn
+        </button>
         <button class="nav-item" data-tab="tracker" onclick="switchTab('tracker')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span> Theo dõi tiến độ chung
         </button>
@@ -1102,7 +1105,7 @@ export function renderPortalHtml(): string {
               <div class="kpi-card">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
                 <div class="kpi-val" id="bu-kpi-profit" style="color:var(--success);">0 ₫</div>
-                <div class="kpi-sub">= Doanh thu - Thuế GTGT (8%) - Chi phí</div>
+                <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
               </div>
             </div>
 
@@ -1167,20 +1170,17 @@ export function renderPortalHtml(): string {
                     <tr>
                       <th style="width:40px; text-align:center;">STT</th>
                       <th style="min-width:105px;">Mã Hợp đồng</th>
-                      <th style="min-width:175px;">Khách hàng / Dự án</th>
+                      <th style="min-width:190px;">Khách hàng / Dự án</th>
                       <th style="min-width:120px;">Mảng KD</th>
-                      <th style="min-width:190px;">Hạng mục triển khai</th>
-                      <th style="min-width:130px;">Freelancer / NCC</th>
-                      <th style="min-width:110px;">Mốc SLA &amp; Luồng</th>
                       <th style="text-align:right;">Tổng Chi phí</th>
                       <th style="text-align:right;">Tổng Doanh thu</th>
-                      <th style="text-align:right;">Lợi nhuận (Sau VAT)</th>
+                      <th style="text-align:right;">Lợi nhuận ròng</th>
                       <th>Tiến độ</th>
                       <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody id="master-projects-tbody">
-                    <tr><td colspan="12" style="text-align:center; color:var(--text-muted); padding:28px;">Đang tải bảng tổng hợp dự án...</td></tr>
+                    <tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:28px;">Đang tải bảng tổng hợp dự án...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1221,7 +1221,75 @@ export function renderPortalHtml(): string {
                   <button class="btn btn-primary btn-sm" onclick="createNewProjectTask()">+ Giao việc mới</button>
                 </div>
               </div>
-            <div id="project-sla-bar" class="sla-bar" style="display:none;">
+            <div id="project-sla-bar" class="sla-bar" style="display:none; flex-direction:column; gap:12px;">
+              <!-- Bước 3 trong luồng: Chọn sản phẩm trong dự án -> SLA & Giai đoạn nằm trong từng sản phẩm -->
+              <div id="project-product-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size:12.5px; font-weight:700; color:var(--text-main);">Sản phẩm trong dự án:</span>
+                  <div id="project-product-pills" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="toggleProjectProductPicker()">+ Chọn sản phẩm</button>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="switchTab('products')">Quản lý Danh mục SP</button>
+                </div>
+              </div>
+
+              <div id="project-product-picker" style="display:none; padding:12px 14px; background:#fff; border:1px solid var(--border); border-radius:10px;">
+                <div style="font-size:13px; font-weight:700; margin-bottom:8px; color:var(--text-main);">Chọn sản phẩm &amp; tự tính Timeline SLA</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; align-items:end;">
+                  <div class="field">
+                    <label>Sản phẩm</label>
+                    <select class="select" id="pick-prod-id" onchange="updateProjectProductPickerPreview()"></select>
+                  </div>
+                  <div class="field">
+                    <label>Hình thức triển khai</label>
+                    <select class="select" id="pick-prod-flow" onchange="updateProjectProductPickerPreview()">
+                      <option value="customised">Thiết kế riêng</option>
+                      <option value="ready_stock">Có sẵn</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Ngày bắt đầu</label>
+                    <input class="input" type="date" id="pick-prod-start" onchange="updateProjectProductPickerPreview()">
+                  </div>
+                  <div class="field" id="pick-opt-gold-wrap">
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                      <input type="checkbox" id="pick-opt-gold" onchange="updateProjectProductPickerPreview()"> Mạ vàng (đồng/vàng)
+                    </label>
+                    <input class="input" type="number" min="1" max="30" id="pick-opt-gold-days" value="5" placeholder="4-5 ngày" onchange="updateProjectProductPickerPreview()">
+                  </div>
+                  <div class="field" id="pick-opt-ship-wrap">
+                    <label>Ship từ Trung Quốc về</label>
+                    <select class="select" id="pick-opt-ship" onchange="onPickShipMethodChange()">
+                      <option value="official">Chính ngạch (~18 ngày)</option>
+                      <option value="unofficial">Tiểu ngạch (3 ngày)</option>
+                    </select>
+                  </div>
+                  <div class="field" id="pick-opt-ship-days-wrap">
+                    <label>Số ngày vận chuyển</label>
+                    <input class="input" type="number" min="1" max="60" id="pick-opt-ship-days" value="18" onchange="updateProjectProductPickerPreview()">
+                  </div>
+                  <div class="field" id="pick-opt-engrave-wrap" style="display:none;">
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                      <input type="checkbox" id="pick-opt-engrave" onchange="updateProjectProductPickerPreview()"> Khắc tên đế gỗ
+                    </label>
+                    <input class="input" type="number" min="0" max="60" id="pick-opt-engrave-days" value="2" placeholder="Số ngày khắc tên" onchange="updateProjectProductPickerPreview()">
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
+                  <div id="pick-prod-estimate" style="font-size:12.5px; font-weight:700; color:var(--primary);"></div>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="addProductToActiveProject()">Thêm vào dự án &amp; tạo SLA</button>
+                    <button type="button" class="btn btn-sm" onclick="toggleProjectProductPicker(false)">Đóng</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="active-product-sla-opts" style="display:none; padding:10px 12px; background:#fff; border:1px solid var(--border); border-radius:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;" id="active-product-opts-controls"></div>
+                <div id="active-product-estimate-badge" class="badge done" style="font-size:12px;"></div>
+              </div>
+
               <div class="sla-controls" style="flex-wrap:wrap; gap:8px;">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu:</span>
@@ -1274,7 +1342,7 @@ export function renderPortalHtml(): string {
                 <div class="kpi-card">
                   <div class="kpi-label">Lợi nhuận ròng tạm tính</div>
                   <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
-                  <div class="kpi-sub" id="cost-kpi-margin">= Giá trị chưa VAT - VAT dự phòng - Chi phí (đối chiếu kế toán trước khi chốt)</div>
+                  <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu (chưa VAT) - Tổng chi phí</div>
                 </div>
               </div>
 
@@ -1357,7 +1425,7 @@ export function renderPortalHtml(): string {
               <div class="kpi-card">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
                 <div class="kpi-val" id="cust-kpi-profit" style="font-size:20px; color:#059669;">0 ₫</div>
-                <div class="kpi-sub">= Doanh thu - Thuế VAT - Chi phí</div>
+                <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
               </div>
             </div>
 
@@ -1366,7 +1434,7 @@ export function renderPortalHtml(): string {
                 <div>
                   <div class="card-title">Tổng hợp Lợi nhuận theo Khách hàng (Gồm nhiều dự án KM Gift / KM Brand)</div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                    Bấm vào một Khách hàng để xem &amp; tính lợi nhuận riêng lẻ từng dự án, thêm dự án mới hoặc đổi mảng giữa <strong>KM Gift</strong> và <strong>KM Brand</strong>.
+                    Bấm vào một Khách hàng để xem &amp; tính lợi nhuận riêng lẻ từng dự án hoặc thêm dự án mới theo từng mảng.
                   </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -1386,6 +1454,13 @@ export function renderPortalHtml(): string {
                   <div class="field">
                     <label>Tên khách hàng / Doanh nghiệp (*)</label>
                     <input class="input" id="new-cust-name" placeholder="VD: Tập đoàn ABC">
+                  </div>
+                  <div class="field">
+                    <label>Loại khách hàng</label>
+                    <select class="select" id="new-cust-type">
+                      <option value="enterprise">Doanh nghiệp</option>
+                      <option value="retail">Khách hàng lẻ</option>
+                    </select>
                   </div>
                   <div class="field">
                     <label>Mã số thuế (MST)</label>
@@ -1465,6 +1540,13 @@ export function renderPortalHtml(): string {
                     <input class="input" id="cust-edit-name" onchange="saveActiveCustomerMeta()">
                   </div>
                   <div class="field">
+                    <label>Loại khách hàng</label>
+                    <select class="select" id="cust-edit-type" onchange="saveActiveCustomerMeta()">
+                      <option value="enterprise">Doanh nghiệp</option>
+                      <option value="retail">Khách hàng lẻ</option>
+                    </select>
+                  </div>
+                  <div class="field">
                     <label>Mã số thuế (MST)</label>
                     <input class="input" id="cust-edit-tax" onchange="saveActiveCustomerMeta()">
                   </div>
@@ -1512,7 +1594,7 @@ export function renderPortalHtml(): string {
                 <div>
                   <div class="card-title">Bảng Tính Lợi Nhuận Từng Dự Án Riêng Lẻ</div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                    Công thức: <strong>Lợi nhuận = Doanh thu (Chưa VAT) − Thuế VAT − Chi phí (Gồm VAT/TNCN)</strong>. Có thể đổi trực tiếp Mảng dự án giữa <strong>KM Gift ↔ KM Brand</strong> ngay tại bảng.
+                    Công thức: <strong>Lợi nhuận ròng = Doanh thu (Chưa VAT) − Tổng Chi phí (Gồm VAT/TNCN)</strong>. Bấm vào từng dự án để chọn sản phẩm &amp; tính SLA.
                   </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -1564,7 +1646,7 @@ export function renderPortalHtml(): string {
                       <th style="width:42px;">STT</th>
                       <th style="min-width:200px;">Tên Dự án</th>
                       <th style="min-width:125px;">Mã Hợp đồng</th>
-                      <th style="min-width:145px;">Mảng KD (Đổi mảng)</th>
+                      <th style="min-width:125px;">Mảng KD</th>
                       <th style="text-align:right;">Doanh thu (Chưa VAT)</th>
                       <th style="text-align:center; width:78px;">VAT (%)</th>
                       <th style="text-align:right;">Tiền thuế VAT</th>
@@ -1579,6 +1661,60 @@ export function renderPortalHtml(): string {
                   </tbody>
                   <tfoot id="cust-projects-tfoot"></tfoot>
                 </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB SẢN PHẨM & TIMELINE SLA CHUẨN -->
+        <section class="panel" id="panel-products">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Danh mục Sản phẩm &amp; Timeline SLA chuẩn</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                  Tạo mới hoặc tùy chỉnh sản phẩm (đã tạo sẵn <strong>Bookmark</strong>). Khi vào <em>Khách hàng → Dự án → Chọn sản phẩm</em>, hệ thống sẽ tự sinh bộ SLA &amp; Giai đoạn theo cấu hình này và cho phép sửa từng bước.
+                </div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="toggleProductCreator()">+ Tạo sản phẩm mới</button>
+            </div>
+
+            <div id="product-creator-box" style="display:none; padding:16px 20px; background:var(--aux-tint); border-bottom:1px solid var(--border);">
+              <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo sản phẩm mới</div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
+                <div class="field">
+                  <label>Tên sản phẩm (*)</label>
+                  <input class="input" id="new-prod-name" placeholder="VD: Sổ tay bìa da, Bình giữ nhiệt...">
+                </div>
+                <div class="field">
+                  <label>Mã sản phẩm</label>
+                  <input class="input" id="new-prod-code" placeholder="VD: KMG-ST01">
+                </div>
+                <div class="field">
+                  <label>Luồng mặc định</label>
+                  <select class="select" id="new-prod-flow">
+                    <option value="customised">Thiết kế riêng</option>
+                    <option value="ready_stock">Có sẵn</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Mô tả ngắn</label>
+                  <input class="input" id="new-prod-desc" placeholder="Mô tả chất liệu, quy cách...">
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-primary" onclick="createCatalogProduct()">Lưu sản phẩm</button>
+                  <button class="btn" onclick="toggleProductCreator(false)">Đóng</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body" style="display:grid; grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); gap:16px; align-items:start;">
+              <div>
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase;">Danh sách sản phẩm</div>
+                <div id="products-catalog-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+              <div id="product-sla-inspector" style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:16px;">
+                <div style="color:var(--text-muted); font-size:13px;">Chọn một sản phẩm bên trái để xem, dự tính thử &amp; chỉnh sửa timeline SLA.</div>
               </div>
             </div>
           </div>
@@ -2108,6 +2244,7 @@ export function renderPortalHtml(): string {
       var titles = {
         projects: 'Dự án ' + buDisplayName(activeBu),
         customers: 'Khách hàng & Tính Lợi Nhuận Dự Án',
+        products: 'Danh mục Sản phẩm & SLA chuẩn',
         tracker: 'Theo dõi tiến độ công việc',
         drive: 'Kho tài liệu & Google Drive AI',
         mention: 'Nhắc việc & Gửi tin qua Zalo Bot (Admin)',
@@ -2129,6 +2266,7 @@ export function renderPortalHtml(): string {
       document.getElementById('sidebar').classList.remove('open');
       if (tab === 'projects') loadProjectsData(activeProjectId);
       if (tab === 'customers') loadCustomersTab();
+      if (tab === 'products') loadProductsTab();
       if (tab === 'drive') loadAssets();
       if (tab === 'mention') {
         loadBotForwarding();
@@ -2196,15 +2334,15 @@ export function renderPortalHtml(): string {
       document.getElementById('cost-kpi-vat').textContent = fmtVnd(sum.totalQuoteInclVat);
       document.getElementById('cost-kpi-vat-sub').textContent = 'VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount);
       document.getElementById('cost-kpi-profit').textContent = fmtVnd(sum.estimatedProfit);
-      document.getElementById('cost-kpi-margin').textContent = '= Doanh thu - VAT (' + vatPct + '%) - Chi phí (Biên ' + (sum.profitMarginPct || 0) + '%)';
+      document.getElementById('cost-kpi-margin').textContent = '= Doanh thu (chưa VAT) - Tổng chi phí (Biên ' + (sum.profitMarginPct || 0) + '%)';
 
       document.getElementById('q-contract-code').value = projectCostsData.contract_code || (pmData.activeProject && pmData.activeProject.contract_code) || '';
       document.getElementById('q-cust-name').value = q.customer_name || '';
       document.getElementById('q-cust-tax').value = q.customer_tax_code || '';
       document.getElementById('q-contact-name').value = q.contact_name || '';
       document.getElementById('q-contact-phone').value = q.contact_phone || '';
-      document.getElementById('q-client-tier').value = q.client_tier || 'Doanh nghiệp';
-      document.getElementById('q-default-markup').value = q.default_markup || 1.5;
+      document.getElementById('q-client-tier').value = q.client_tier || 'Tùy chỉnh';
+      document.getElementById('q-default-markup').value = (q.default_markup !== undefined && q.default_markup !== null && q.default_markup !== '') ? Number(q.default_markup) : 0;
       document.getElementById('q-vat-percent').value = vatPct;
       document.getElementById('q-display-mode').value = q.display_mode || 'selected';
       document.getElementById('q-payment-terms').value = q.payment_terms || '';
@@ -2294,7 +2432,7 @@ export function renderPortalHtml(): string {
           '<td><input type="number" min="0" class="wt-cell-input" style="width:48px; font-family:JetBrains Mono,monospace;" value="' + (c.duration_days || 0) + '" onchange="updateCostRow(' + c.id + ', {duration_days: Number(this.value)})"></td>' +
           '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:112px; font-family:JetBrains Mono,monospace; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"></td>' +
           '<td><input type="number" min="1" class="wt-cell-input" style="width:44px; font-family:JetBrains Mono,monospace;" value="' + (c.quantity || 1) + '" onchange="updateCostRow(' + c.id + ', {quantity: Number(this.value)})"></td>' +
-          '<td><input type="number" min="1" step="0.05" class="wt-cell-input" style="width:52px; font-family:JetBrains Mono,monospace; color:var(--primary); font-weight:700;" value="' + (c.markup_factor || 1.5) + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Number(this.value)})"></td>' +
+          '<td><input type="number" min="0" step="0.05" class="wt-cell-input" style="width:52px; font-family:JetBrains Mono,monospace; color:var(--primary); font-weight:700;" value="' + ((c.markup_factor !== undefined && c.markup_factor !== null && c.markup_factor !== '') ? Number(c.markup_factor) : 0) + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Math.max(0, Number(this.value) || 0)})"></td>' +
           '<td style="font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(c.quote_unit_price) + '</td>' +
           '<td style="font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(c.quote_line_total) + '</td>' +
           '<td>' +
@@ -2401,17 +2539,6 @@ export function renderPortalHtml(): string {
       renderCustomersTab();
     }
 
-    async function changeProjectBusinessUnit(pid, nextBu) {
-      await fetch('/portal/api/projects/' + pid, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ business_unit: nextBu })
-      });
-      showToast('Đã chuyển dự án sang mảng ' + buDisplayName(nextBu));
-      await loadProjectsData(activeProjectId);
-      renderCustomersTab();
-    }
-
     async function changeProjectCustomer(pid, custIdVal) {
       await fetch('/portal/api/projects/' + pid, {
         method: 'PATCH',
@@ -2478,11 +2605,13 @@ export function renderPortalHtml(): string {
     async function createCustomer() {
       var name = document.getElementById('new-cust-name').value.trim();
       if (!name) { showToast('Vui lòng nhập tên khách hàng', true); return; }
+      var cTypeEl = document.getElementById('new-cust-type');
       var res = await fetch('/portal/api/customers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name,
+          customer_type: cTypeEl ? cTypeEl.value : 'enterprise',
           tax_code: document.getElementById('new-cust-tax').value.trim(),
           contact_name: document.getElementById('new-cust-contact').value.trim(),
           contact_phone: document.getElementById('new-cust-phone').value.trim(),
@@ -2494,6 +2623,7 @@ export function renderPortalHtml(): string {
         ['new-cust-name', 'new-cust-tax', 'new-cust-contact', 'new-cust-phone', 'new-cust-notes'].forEach(function(id) {
           var el = document.getElementById(id); if (el) el.value = '';
         });
+        if (cTypeEl) cTypeEl.value = 'enterprise';
         document.getElementById('customer-creator-box').style.display = 'none';
         showToast('Đã thêm khách hàng mới!');
         await loadCustomersTab();
@@ -2505,8 +2635,10 @@ export function renderPortalHtml(): string {
 
     async function saveActiveCustomerMeta() {
       if (!activeCustomerId) return;
+      var cTypeEl = document.getElementById('cust-edit-type');
       var payload = {
         name: document.getElementById('cust-edit-name').value.trim(),
+        customer_type: cTypeEl ? cTypeEl.value : 'enterprise',
         tax_code: document.getElementById('cust-edit-tax').value.trim(),
         contact_name: document.getElementById('cust-edit-contact').value.trim(),
         contact_phone: document.getElementById('cust-edit-phone').value.trim(),
@@ -2602,6 +2734,8 @@ export function renderPortalHtml(): string {
           dv.style.display = 'block';
           document.getElementById('cust-detail-title').textContent = '' + cust.name;
           document.getElementById('cust-edit-name').value = cust.name || '';
+          var editTypeEl = document.getElementById('cust-edit-type');
+          if (editTypeEl) editTypeEl.value = cust.customer_type === 'retail' ? 'retail' : 'enterprise';
           document.getElementById('cust-edit-tax').value = cust.tax_code || '';
           document.getElementById('cust-edit-contact').value = cust.contact_name || '';
           document.getElementById('cust-edit-phone').value = cust.contact_phone || '';
@@ -2625,7 +2759,7 @@ export function renderPortalHtml(): string {
             var rev = Number(p.total_revenue !== undefined ? p.total_revenue : p.total_quote) || 0;
             var vat = p.vat_amount !== undefined ? Number(p.vat_amount) : Math.round(rev * (Number(p.vat_percent !== undefined ? p.vat_percent : 8)) / 100);
             var cost = Number(p.total_cost) || 0;
-            var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - vat - cost);
+            var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - cost);
             sumRev += rev; sumVat += vat; sumCost += cost; sumProfit += prof;
           });
           var sumMargin = sumRev > 0 ? Math.round((sumProfit * 100) / sumRev) : 0;
@@ -2652,13 +2786,13 @@ export function renderPortalHtml(): string {
               var vatPct = p.vat_percent !== undefined ? Number(p.vat_percent) : 8;
               var vat = p.vat_amount !== undefined ? Number(p.vat_amount) : Math.round(rev * vatPct / 100);
               var cost = Number(p.total_cost) || 0;
-              var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - vat - cost);
+              var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - cost);
               var margin = rev > 0 ? Math.round((prof * 100) / rev) : 0;
               return '<tr>' +
                 '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
                 '<td><div style="font-weight:700; color:var(--text-main); cursor:pointer;" onclick="openProjectFromCustomer(' + p.id + ')">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">Tiến độ: ' + (p.overall_progress || 0) + '% • ' + esc(p.items_preview || '-') + '</div></td>' +
                 '<td><input class="wt-cell-input" style="font-family:JetBrains Mono,monospace; font-size:12px; min-width:110px;" placeholder="Mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
-                '<td><select class="select" style="height:30px; font-size:12px; min-width:130px; font-weight:600;" onchange="changeProjectBusinessUnit(' + p.id + ', this.value)">' + buOptionsHtml(p.business_unit) + '</select></td>' +
+                '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
                 '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
                 '<td style="text-align:center;"><input type="number" min="0" max="30" class="wt-cell-input" style="width:54px; text-align:center; font-family:JetBrains Mono,monospace; border:1px solid var(--border);" value="' + vatPct + '" onchange="updateProjectVatInCustomerView(' + p.id + ', this.value)"></td>' +
                 '<td style="text-align:right; font-family:JetBrains Mono,monospace; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(vat) + '</td>' +
@@ -2741,9 +2875,12 @@ export function renderPortalHtml(): string {
         if (hCnt > 0) badges.push('<span class="badge muted"><svg class="ic"><use href="#ic-home"/></svg> ' + hCnt + ' Homeplanner</span>');
         if (badges.length === 0) badges.push('<span class="badge muted">Chưa có dự án</span>');
         var repStr = [c.contact_name, c.contact_phone].filter(Boolean).join(' • ');
+        var typeBadge = c.customer_type === 'retail'
+          ? '<span class="badge muted" style="font-size:10.5px; margin-left:6px;">Khách lẻ</span>'
+          : '<span class="badge" style="font-size:10.5px; margin-left:6px;">Doanh nghiệp</span>';
         return '<tr style="cursor:pointer;" onclick="openCustomerDetail(' + c.id + ')">' +
           '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
-          '<td><div style="font-weight:700; color:var(--text-main);">' + esc(c.name) + '</div>' + (c.notes ? '<div style="font-size:11.5px; color:var(--text-muted);">' + esc(c.notes) + '</div>' : '') + '</td>' +
+          '<td><div style="font-weight:700; color:var(--text-main);">' + esc(c.name) + typeBadge + '</div>' + (c.notes ? '<div style="font-size:11.5px; color:var(--text-muted);">' + esc(c.notes) + '</div>' : '') + '</td>' +
           '<td style="font-size:12px; color:var(--text-body);">' + (c.tax_code ? '<div>MST: ' + esc(c.tax_code) + '</div>' : '') + (repStr ? '<div style="color:var(--text-muted);">' + esc(repStr) + '</div>' : '<span style="color:var(--text-muted);">—</span>') + '</td>' +
           '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' + badges.join('') + '</div></td>' +
           '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(row.rev) + '</td>' +
@@ -2870,7 +3007,8 @@ export function renderPortalHtml(): string {
         if (imgFile.size > 6 * 1024 * 1024) { showToast('Ảnh sản phẩm tối đa 6MB', true); return; }
         product_image = await readProductImageAsDataUrl(imgFile, 640);
       }
-      var defaultMarkup = Number(document.getElementById('q-default-markup').value) || 1.5;
+      var rawMarkup = document.getElementById('q-default-markup').value;
+      var defaultMarkup = (rawMarkup === '' || rawMarkup === null || rawMarkup === undefined) ? 0 : Math.max(0, Number(rawMarkup) || 0);
       await fetch('/portal/api/projects/' + activeProjectId + '/costs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2911,16 +3049,19 @@ export function renderPortalHtml(): string {
     function applyTierPreset() {
       var tier = document.getElementById('q-client-tier').value;
       var map = {
+        'Tùy chỉnh': 0,
         'Khách lẻ': 1.7,
         'Doanh nghiệp': 1.5,
         'Đối tác / Đại lý': 1.35,
         'VIP / Chuỗi': 1.6
       };
-      document.getElementById('q-default-markup').value = map[tier] || 1.5;
+      document.getElementById('q-default-markup').value = map[tier] !== undefined ? map[tier] : 0;
     }
 
     async function saveQuotationMeta(applyMarkupToAll) {
       if (!activeProjectId) return;
+      var rawDefaultMarkup = document.getElementById('q-default-markup').value;
+      var parsedDefaultMarkup = (rawDefaultMarkup === '' || rawDefaultMarkup === null || rawDefaultMarkup === undefined) ? 0 : Math.max(0, Number(rawDefaultMarkup) || 0);
       var payload = {
         contract_code: document.getElementById('q-contract-code').value.trim(),
         customer_name: document.getElementById('q-cust-name').value.trim(),
@@ -2928,7 +3069,7 @@ export function renderPortalHtml(): string {
         contact_name: document.getElementById('q-contact-name').value.trim(),
         contact_phone: document.getElementById('q-contact-phone').value.trim(),
         client_tier: document.getElementById('q-client-tier').value,
-        default_markup: Number(document.getElementById('q-default-markup').value) || 1.5,
+        default_markup: parsedDefaultMarkup,
         vat_percent: Number(document.getElementById('q-vat-percent').value) || 0,
         display_mode: document.getElementById('q-display-mode').value || 'all',
         payment_terms: document.getElementById('q-payment-terms').value.trim(),
@@ -3733,6 +3874,411 @@ export function renderPortalHtml(): string {
       showToast('Đã tự chia ' + totalDays + ' ngày cho ' + n + ' giai đoạn (bạn có thể chỉnh từng bước)');
     }
 
+    var activeProjectProductId = null;
+    var activeCatalogProductId = null;
+    var catalogInspectorFlow = 'customised';
+    var catalogInspectorStartDate = new Date().toISOString().slice(0, 10);
+
+    function addDaysIsoClient(isoDate, days) {
+      var parts = String(isoDate || '').split('-').map(Number);
+      if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return isoDate || '';
+      var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      dt.setUTCDate(dt.getUTCDate() + (Number(days) || 0));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function simulateProductScheduleClient(prod, flowType, startDate, opts) {
+      var raw = flowType === 'ready_stock'
+        ? ((prod && prod.ready_stages && prod.ready_stages.length) ? prod.ready_stages : [])
+        : ((prod && prod.custom_stages && prod.custom_stages.length) ? prod.custom_stages : []);
+      var o = opts || {};
+      var cursor = startDate || new Date().toISOString().slice(0, 10);
+      var totalDays = 0;
+      var out = [];
+      var order = 1;
+      for (var i = 0; i < raw.length; i++) {
+        var st = raw[i];
+        var title = st.title || '';
+        var days = Math.max(0, Number(st.slaDays) || 0);
+        if (st.kind === 'gold_plating') {
+          if (!o.goldPlating) continue;
+          days = Math.max(1, Number(o.goldPlatingDays !== undefined ? o.goldPlatingDays : days) || 5);
+        } else if (st.kind === 'shipping') {
+          var method = o.shippingMethod === 'unofficial' ? 'unofficial' : 'official';
+          days = Number(o.shippingDays) > 0 ? Number(o.shippingDays) : (method === 'unofficial' ? 3 : 18);
+          title = title + ' (' + (method === 'unofficial' ? 'Tiểu ngạch' : 'Chính ngạch') + ')';
+        } else if (st.kind === 'wood_engraving') {
+          if (!o.woodEngraving) continue;
+          days = Math.max(0, Number(o.woodEngravingDays !== undefined ? o.woodEngravingDays : days) || 0);
+        }
+        var sd = cursor;
+        var ed = addDaysIsoClient(sd, days);
+        out.push({ stepOrder: order++, title: title, slaDays: days, startDate: sd, endDate: ed, kind: st.kind || 'normal' });
+        cursor = ed;
+        totalDays += days;
+      }
+      return { stages: out, totalDays: totalDays, estimatedFinishDate: cursor };
+    }
+
+    async function loadProductsTab() {
+      var res = await fetch('/portal/api/products');
+      var data = await res.json();
+      if (data.ok) {
+        pmData.products = data.products || [];
+        renderProductsCatalog();
+      }
+    }
+
+    function toggleProductCreator(forceState) {
+      var box = document.getElementById('product-creator-box');
+      if (!box) return;
+      if (typeof forceState === 'boolean') box.style.display = forceState ? 'block' : 'none';
+      else box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function createCatalogProduct() {
+      var name = (document.getElementById('new-prod-name').value || '').trim();
+      if (!name) { showToast('Vui lòng nhập tên sản phẩm', true); return; }
+      var code = (document.getElementById('new-prod-code').value || '').trim();
+      var flow = document.getElementById('new-prod-flow').value || 'customised';
+      var desc = (document.getElementById('new-prod-desc').value || '').trim();
+      var res = await fetch('/portal/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, code: code, default_flow_type: flow, description: desc })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        ['new-prod-name', 'new-prod-code', 'new-prod-desc'].forEach(function(id) {
+          var el = document.getElementById(id); if (el) el.value = '';
+        });
+        toggleProductCreator(false);
+        showToast('Đã tạo sản phẩm mới!');
+        activeCatalogProductId = data.id;
+        await loadProductsTab();
+      } else {
+        showToast(data.error || 'Lỗi tạo sản phẩm', true);
+      }
+    }
+
+    async function deleteCatalogProduct(prodId) {
+      if (!confirm('Xoá sản phẩm này khỏi danh mục?')) return;
+      await fetch('/portal/api/products/' + prodId, { method: 'DELETE' });
+      if (Number(activeCatalogProductId) === Number(prodId)) activeCatalogProductId = null;
+      showToast('Đã xoá sản phẩm');
+      await loadProductsTab();
+    }
+
+    function selectCatalogProduct(prodId) {
+      activeCatalogProductId = Number(prodId);
+      var prod = (pmData.products || []).find(function(p) { return Number(p.id) === Number(prodId); });
+      if (prod) catalogInspectorFlow = prod.default_flow_type === 'ready_stock' ? 'ready_stock' : 'customised';
+      renderProductsCatalog();
+    }
+
+    function renderProductsCatalog() {
+      var listEl = document.getElementById('products-catalog-list');
+      var inspEl = document.getElementById('product-sla-inspector');
+      if (!listEl || !inspEl) return;
+      var prods = pmData.products || [];
+      if (prods.length === 0) {
+        listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted); padding:12px;">Chưa có sản phẩm nào.</div>';
+        inspEl.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">Bấm "+ Tạo sản phẩm mới" để bắt đầu.</div>';
+        return;
+      }
+      if (!activeCatalogProductId || !prods.some(function(p) { return Number(p.id) === Number(activeCatalogProductId); })) {
+        activeCatalogProductId = prods[0].id;
+        catalogInspectorFlow = prods[0].default_flow_type === 'ready_stock' ? 'ready_stock' : 'customised';
+      }
+      listEl.innerHTML = prods.map(function(p) {
+        var isAct = Number(p.id) === Number(activeCatalogProductId);
+        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#EFF6FF' : '#fff') + ';">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
+            '<strong style="font-size:13.5px; color:var(--text-main);">' + esc(p.name) + '</strong>' +
+            (p.code ? '<span class="badge muted" style="font-size:10.5px;">' + esc(p.code) + '</span>' : '') +
+          '</div>' +
+          (p.description ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.4;">' + esc(p.description) + '</div>' : '') +
+        '</div>';
+      }).join('');
+
+      var activeProd = prods.find(function(p) { return Number(p.id) === Number(activeCatalogProductId); });
+      if (!activeProd) return;
+      renderProductSlaInspector(activeProd);
+    }
+
+    function renderProductSlaInspector(prod) {
+      var inspEl = document.getElementById('product-sla-inspector');
+      if (!inspEl) return;
+      var opts = Object.assign({ goldPlating: false, goldPlatingDays: 5, shippingMethod: 'official', shippingDays: 18, woodEngraving: false, woodEngravingDays: 2 }, prod.options || {});
+      var sim = simulateProductScheduleClient(prod, catalogInspectorFlow, catalogInspectorStartDate, opts);
+      var rawStages = catalogInspectorFlow === 'ready_stock' ? (prod.ready_stages || []) : (prod.custom_stages || []);
+
+      var optControls = catalogInspectorFlow === 'customised'
+        ? '<label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
+            '<input type="checkbox" ' + (opts.goldPlating ? 'checked' : '') + ' onchange="updateCatalogInspectorOpt(\\'goldPlating\\', this.checked)"> Mạ vàng (đồng/vàng)' +
+            '<input type="number" min="1" max="30" style="width:48px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px; margin-left:4px;" value="' + (opts.goldPlatingDays || 5) + '" onchange="updateCatalogInspectorOpt(\\'goldPlatingDays\\', Number(this.value) || 5)"> ngày' +
+          '</label>' +
+          '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
+            'Ship TQ:' +
+            '<select style="border:none; background:transparent; font-weight:600; color:var(--primary);" onchange="updateCatalogInspectorShip(this.value)">' +
+              '<option value="official"' + (opts.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
+              '<option value="unofficial"' + (opts.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
+            '</select>' +
+            '<input type="number" min="1" max="60" style="width:50px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px;" value="' + (opts.shippingDays || (opts.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateCatalogInspectorOpt(\\'shippingDays\\', Number(this.value) || 18)"> ngày' +
+          '</label>'
+        : '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
+            '<input type="checkbox" ' + (opts.woodEngraving ? 'checked' : '') + ' onchange="updateCatalogInspectorOpt(\\'woodEngraving\\', this.checked)"> Khắc tên đế gỗ' +
+            '<input type="number" min="0" max="60" style="width:50px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px; margin-left:4px;" value="' + (opts.woodEngravingDays !== undefined ? opts.woodEngravingDays : 2) + '" onchange="updateCatalogInspectorOpt(\\'woodEngravingDays\\', Math.max(0, Number(this.value) || 0))"> ngày' +
+          '</label>';
+
+      var simHtml = sim.stages.map(function(s) {
+        return '<div class="sla-node' + (s.stepOrder === 1 ? ' anchor' : '') + '">' +
+          '<div class="sla-node-title" title="' + esc(s.title) + '">' + esc(s.stepOrder + '. ' + s.title) + '</div>' +
+          '<div class="sla-node-dates">' + fmtShortDate(s.startDate) + ' → ' + fmtShortDate(s.endDate) + '</div>' +
+          '<div class="sla-days-row"><strong>' + s.slaDays + ' ngày</strong></div>' +
+        '</div>';
+      }).join('');
+
+      var editorRows = rawStages.map(function(st, idx) {
+        var kindLbl = st.kind === 'gold_plating' ? 'Tùy chọn: Mạ vàng' : (st.kind === 'shipping' ? 'Tùy chọn: Ship TQ' : (st.kind === 'wood_engraving' ? 'Tùy chọn: Khắc tên' : 'Bước chuẩn'));
+        return '<tr>' +
+          '<td style="text-align:center; width:36px;">' + (idx + 1) + '</td>' +
+          '<td><input class="wt-cell-input" value="' + esc(st.title || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'title\\', this.value)"></td>' +
+          '<td style="width:90px;"><input type="number" min="0" max="180" class="wt-cell-input" style="width:72px; text-align:center; font-family:JetBrains Mono,monospace;" value="' + (Number(st.slaDays) || 0) + '" onchange="updateCatalogStageField(' + idx + ', \\'slaDays\\', Math.max(0, Number(this.value) || 0))"></td>' +
+          '<td style="font-size:11.5px; color:var(--text-muted);">' + kindLbl + '</td>' +
+          '<td style="width:44px;"><button type="button" class="btn btn-sm" style="color:#dc2626; height:26px;" onclick="removeCatalogStageRow(' + idx + ')">✕</button></td>' +
+        '</tr>';
+      }).join('');
+
+      inspEl.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
+          '<div>' +
+            '<div style="font-size:15px; font-weight:800; color:var(--text-main);">' + esc(prod.name) + (prod.code ? ' <span class="badge muted">' + esc(prod.code) + '</span>' : '') + '</div>' +
+            '<div style="font-size:12px; color:var(--text-muted); margin-top:2px;">' + esc(prod.description || 'Cấu hình timeline SLA mẫu & tự tính ngày hoàn thành dự kiến.') + '</div>' +
+          '</div>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="saveActiveCatalogProduct()">Lưu cấu hình SP</button>' +
+            '<button type="button" class="btn btn-sm" style="color:#dc2626;" onclick="deleteCatalogProduct(' + prod.id + ')">Xoá SP</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
+          '<div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">' +
+            '<button type="button" class="btn btn-sm ' + (catalogInspectorFlow === 'customised' ? 'btn-primary' : '') + '" onclick="catalogInspectorFlow=\\'customised\\'; renderProductsCatalog();">Thiết kế riêng</button>' +
+            '<button type="button" class="btn btn-sm ' + (catalogInspectorFlow === 'ready_stock' ? 'btn-primary' : '') + '" onclick="catalogInspectorFlow=\\'ready_stock\\'; renderProductsCatalog();">Có sẵn</button>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+            '<span style="font-size:12px; color:var(--text-muted);">Ngày bắt đầu thử:</span>' +
+            '<input type="date" class="input" style="height:30px; width:140px;" value="' + esc(catalogInspectorStartDate) + '" onchange="catalogInspectorStartDate=this.value; renderProductsCatalog();">' +
+            '<span class="badge done" style="font-size:12px;">Dự tính: ' + sim.totalDays + ' ngày • Giao dự kiến: ' + fmtShortDate(sim.estimatedFinishDate) + '</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' + optControls + '</div>' +
+        '<div class="sla-strip" style="margin-bottom:14px;">' + simHtml + '</div>' +
+
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+          '<div style="font-size:12.5px; font-weight:700;">Chỉnh sửa các bước SLA chuẩn (' + (catalogInspectorFlow === 'ready_stock' ? 'Có sẵn' : 'Thiết kế riêng') + ')</div>' +
+          '<button type="button" class="btn btn-soft btn-sm" onclick="addCatalogStageRow()">+ Thêm bước</button>' +
+        '</div>' +
+        '<div class="table-scroll" style="background:#fff; border:1px solid var(--border); border-radius:8px;">' +
+          '<table><thead><tr><th>#</th><th>Tên giai đoạn</th><th>Số ngày</th><th>Loại</th><th></th></tr></thead><tbody>' + editorRows + '</tbody></table>' +
+        '</div>';
+    }
+
+    function getActiveCatalogProductObj() {
+      return (pmData.products || []).find(function(p) { return Number(p.id) === Number(activeCatalogProductId); });
+    }
+
+    function updateCatalogInspectorOpt(key, val) {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      prod.options = prod.options || {};
+      prod.options[key] = val;
+      renderProductSlaInspector(prod);
+    }
+
+    function updateCatalogInspectorShip(method) {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      prod.options = prod.options || {};
+      prod.options.shippingMethod = method;
+      prod.options.shippingDays = method === 'unofficial' ? 3 : 18;
+      renderProductSlaInspector(prod);
+    }
+
+    function updateCatalogStageField(idx, field, val) {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      var arr = catalogInspectorFlow === 'ready_stock' ? prod.ready_stages : prod.custom_stages;
+      if (arr && arr[idx]) {
+        arr[idx][field] = val;
+        renderProductSlaInspector(prod);
+      }
+    }
+
+    function addCatalogStageRow() {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      var arr = catalogInspectorFlow === 'ready_stock' ? (prod.ready_stages = prod.ready_stages || []) : (prod.custom_stages = prod.custom_stages || []);
+      arr.push({ title: 'Bước mới', slaDays: 2, phase: 'post_deposit', kind: 'normal' });
+      renderProductSlaInspector(prod);
+    }
+
+    function removeCatalogStageRow(idx) {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      var arr = catalogInspectorFlow === 'ready_stock' ? prod.ready_stages : prod.custom_stages;
+      if (arr) {
+        arr.splice(idx, 1);
+        renderProductSlaInspector(prod);
+      }
+    }
+
+    async function saveActiveCatalogProduct() {
+      var prod = getActiveCatalogProductObj();
+      if (!prod) return;
+      var res = await fetch('/portal/api/products/' + prod.id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: prod.name,
+          code: prod.code,
+          description: prod.description,
+          default_flow_type: prod.default_flow_type,
+          custom_stages: prod.custom_stages,
+          ready_stages: prod.ready_stages,
+          options: prod.options
+        })
+      });
+      var data = await res.json();
+      if (data.ok) showToast('Đã lưu cấu hình sản phẩm ' + prod.name);
+      else showToast(data.error || 'Lỗi lưu sản phẩm', true);
+    }
+
+    function toggleProjectProductPicker(forceState) {
+      var box = document.getElementById('project-product-picker');
+      if (!box) return;
+      var show = typeof forceState === 'boolean' ? forceState : box.style.display === 'none';
+      box.style.display = show ? 'block' : 'none';
+      if (show) {
+        var sel = document.getElementById('pick-prod-id');
+        var prods = pmData.products || [];
+        sel.innerHTML = prods.map(function(p) {
+          return '<option value="' + p.id + '">' + esc(p.name) + (p.code ? ' (' + esc(p.code) + ')' : '') + '</option>';
+        }).join('');
+        var ap = pmData.activeProject;
+        document.getElementById('pick-prod-start').value = (ap && ap.deposit_date) || new Date().toISOString().slice(0, 10);
+        updateProjectProductPickerPreview();
+      }
+    }
+
+    function onPickShipMethodChange() {
+      var m = document.getElementById('pick-opt-ship').value;
+      document.getElementById('pick-opt-ship-days').value = m === 'unofficial' ? '3' : '18';
+      updateProjectProductPickerPreview();
+    }
+
+    function updateProjectProductPickerPreview() {
+      var flow = document.getElementById('pick-prod-flow').value;
+      var isCustom = flow !== 'ready_stock';
+      document.getElementById('pick-opt-gold-wrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('pick-opt-ship-wrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('pick-opt-ship-days-wrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('pick-opt-engrave-wrap').style.display = isCustom ? 'none' : 'block';
+
+      var pid = Number(document.getElementById('pick-prod-id').value);
+      var prod = (pmData.products || []).find(function(p) { return Number(p.id) === pid; }) || (pmData.products || [])[0];
+      var start = document.getElementById('pick-prod-start').value || new Date().toISOString().slice(0, 10);
+      var opts = {
+        goldPlating: document.getElementById('pick-opt-gold').checked,
+        goldPlatingDays: Number(document.getElementById('pick-opt-gold-days').value) || 5,
+        shippingMethod: document.getElementById('pick-opt-ship').value,
+        shippingDays: Number(document.getElementById('pick-opt-ship-days').value) || 18,
+        woodEngraving: document.getElementById('pick-opt-engrave').checked,
+        woodEngravingDays: Math.max(0, Number(document.getElementById('pick-opt-engrave-days').value) || 0)
+      };
+      var sim = simulateProductScheduleClient(prod, flow, start, opts);
+      var estEl = document.getElementById('pick-prod-estimate');
+      if (estEl) {
+        estEl.textContent = 'Dự tính: ' + sim.stages.length + ' giai đoạn • Tổng ' + sim.totalDays + ' ngày • Dự kiến giao: ' + fmtShortDate(sim.estimatedFinishDate);
+      }
+    }
+
+    async function addProductToActiveProject() {
+      if (!activeProjectId) return;
+      var prodId = Number(document.getElementById('pick-prod-id').value) || null;
+      var flowType = document.getElementById('pick-prod-flow').value;
+      var startDate = document.getElementById('pick-prod-start').value || new Date().toISOString().slice(0, 10);
+      var options = {
+        goldPlating: document.getElementById('pick-opt-gold').checked,
+        goldPlatingDays: Number(document.getElementById('pick-opt-gold-days').value) || 5,
+        shippingMethod: document.getElementById('pick-opt-ship').value,
+        shippingDays: Number(document.getElementById('pick-opt-ship-days').value) || 18,
+        woodEngraving: document.getElementById('pick-opt-engrave').checked,
+        woodEngravingDays: Math.max(0, Number(document.getElementById('pick-opt-engrave-days').value) || 0)
+      };
+      var res = await fetch('/portal/api/projects/' + activeProjectId + '/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: prodId, flowType: flowType, startDate: startDate, options: options })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        activeProjectProductId = data.id;
+        toggleProjectProductPicker(false);
+        showToast('Đã thêm sản phẩm & tự tính ' + data.totalDays + ' ngày SLA (Dự kiến giao ' + fmtShortDate(data.estimatedFinishDate) + ')');
+        await loadProjectsData(activeProjectId);
+      } else {
+        showToast(data.error || 'Lỗi thêm sản phẩm vào dự án', true);
+      }
+    }
+
+    function selectProjectProduct(ppId) {
+      activeProjectProductId = Number(ppId);
+      renderProjectsTab();
+    }
+
+    async function updateActiveProjectProductOptions(patchOpts, rebuild) {
+      if (!activeProjectId || !activeProjectProductId) return;
+      var pp = (pmData.projectProducts || []).find(function(x) { return Number(x.id) === Number(activeProjectProductId); });
+      if (!pp) return;
+      var nextOpts = Object.assign({}, pp.options || {}, patchOpts || {});
+      var res = await fetch('/portal/api/projects/' + activeProjectId + '/products/' + activeProjectProductId + '/recalculate-sla', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          startDate: document.getElementById('sla-deposit-date').value || pp.start_date,
+          flowType: pp.flow_type,
+          options: nextOpts,
+          rebuildStages: Boolean(rebuild)
+        })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        showToast('Đã tính lại SLA: Tổng ' + data.totalDays + ' ngày (Dự kiến giao ' + fmtShortDate(data.estimatedFinishDate) + ')');
+        await loadProjectsData(activeProjectId);
+      } else {
+        showToast(data.error || 'Lỗi cập nhật SLA sản phẩm', true);
+      }
+    }
+
+    async function deleteProjectProduct(ppId) {
+      if (!activeProjectId) return;
+      if (!confirm('Xoá sản phẩm này cùng toàn bộ giai đoạn SLA của nó khỏi dự án?')) return;
+      await fetch('/portal/api/projects/' + activeProjectId + '/products/' + ppId, { method: 'DELETE' });
+      if (Number(activeProjectProductId) === Number(ppId)) activeProjectProductId = null;
+      showToast('Đã xoá sản phẩm khỏi dự án');
+      await loadProjectsData(activeProjectId);
+    }
+
+    async function deleteStageById(stageId) {
+      if (!confirm('Xoá giai đoạn này?')) return;
+      await fetch('/portal/api/stages/' + stageId, { method: 'DELETE' });
+      showToast('Đã xoá giai đoạn');
+      await loadProjectsData(activeProjectId);
+    }
+
     async function recalculateProjectSla() {
       if (!activeProjectId) return;
       var depositDate = document.getElementById('sla-deposit-date').value;
@@ -3740,16 +4286,23 @@ export function renderPortalHtml(): string {
       var stageSlaUpdates = [];
       inputs.forEach(function(inp) {
         var sid = Number(inp.getAttribute('data-stage-id'));
-        if (sid) stageSlaUpdates.push({ id: sid, slaDays: Number(inp.value) || 0 });
+        if (sid) stageSlaUpdates.push({ id: sid, slaDays: Math.max(0, Number(inp.value) || 0) });
       });
-      var res = await fetch('/portal/api/projects/' + activeProjectId + '/recalculate-sla', {
+      var url = activeProjectProductId
+        ? ('/portal/api/projects/' + activeProjectId + '/products/' + activeProjectProductId + '/recalculate-sla')
+        : ('/portal/api/projects/' + activeProjectId + '/recalculate-sla');
+      var payload = activeProjectProductId
+        ? { startDate: depositDate, stageSlaUpdates: stageSlaUpdates }
+        : { depositDate: depositDate, stageSlaUpdates: stageSlaUpdates };
+      var res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ depositDate: depositDate, stageSlaUpdates: stageSlaUpdates })
+        body: JSON.stringify(payload)
       });
       var data = await res.json();
       if (data.ok) {
-        showToast('Đã cập nhật dây chuyền SLA theo mốc ký HĐ / tạm ứng ' + fmtShortDate(depositDate));
+        var extra = data.totalDays !== undefined ? (' — Tổng ' + data.totalDays + ' ngày, dự kiến giao ' + fmtShortDate(data.estimatedFinishDate)) : '';
+        showToast('Đã cập nhật dây chuyền SLA' + extra);
         loadProjectsData(activeProjectId);
       } else {
         showToast(data.error || 'Lỗi tính SLA', true);
@@ -3957,7 +4510,6 @@ export function renderPortalHtml(): string {
           mobileCards.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px; background:#fff; border:1px solid var(--border); border-radius:12px;">Không có dự án phù hợp trong mảng ' + esc(buName) + '.</div>';
         } else {
           mobileCards.innerHTML = list.map(function(p) {
-            var canDel = !window.__KM_PORTAL_USER || window.__KM_PORTAL_USER.role === 'admin' || window.__KM_PORTAL_USER.role === 'pm';
             return '<div class="mobile-proj-card">' +
               '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
                 '<div style="font-weight:700; font-size:14px; color:var(--text-main); flex:1;">' + esc(p.name) + '</div>' +
@@ -3969,7 +4521,6 @@ export function renderPortalHtml(): string {
                 (p.contract_code ? ' • HĐ: ' + esc(p.contract_code) : '') +
               '</div>' +
               '<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">' +
-                (canDel ? '<button class="btn btn-soft btn-sm" data-id="' + p.id + '" data-name="' + esc(p.name) + '" style="color:#dc2626;" onclick="deleteProjectById(Number(this.dataset.id), this.dataset.name)">Xoá</button>' : '') +
                 '<button class="btn btn-primary btn-sm" onclick="openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
               '</div>' +
             '</div>';
@@ -3989,7 +4540,8 @@ export function renderPortalHtml(): string {
       var totalBuCost = list.reduce(function(s, p) { return s + (Number(p.total_cost) || 0); }, 0);
       var totalBuQuote = list.reduce(function(s, p) { return s + (Number(p.total_revenue !== undefined ? p.total_revenue : p.total_quote) || 0); }, 0);
       var totalBuProfit = list.reduce(function(s, p) {
-        var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (Number(p.total_quote || 0) - Math.round(Number(p.total_quote || 0) * 0.08) - Number(p.total_cost || 0));
+        var revVal = Number(p.total_revenue !== undefined ? p.total_revenue : p.total_quote) || 0;
+        var prof = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (revVal - Number(p.total_cost || 0));
         return s + prof;
       }, 0);
 
@@ -4005,30 +4557,22 @@ export function renderPortalHtml(): string {
       var masterTbody = document.getElementById('master-projects-tbody');
       if (masterTbody) {
         if (list.length === 0) {
-          masterTbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:var(--text-muted); padding:28px;">Chưa có dự án nào trong mảng ' + esc(buName) + '. Bấm "+ Tạo Dự án mới (Auto SLA)" hoặc chuyển mảng từ dự án khác.</td></tr>';
+          masterTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:28px;">Chưa có dự án nào trong mảng ' + esc(buName) + '. Bấm "+ Tạo Dự án mới (Auto SLA)" để bắt đầu.</td></tr>';
         } else {
           masterTbody.innerHTML = list.map(function(p, idx) {
-            var flowLbl = p.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn';
             var rev = Number(p.total_revenue !== undefined ? p.total_revenue : p.total_quote) || 0;
-            var vatAmt = p.vat_amount !== undefined ? Number(p.vat_amount) : Math.round(rev * 0.08);
-            var profitVal = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - vatAmt - Number(p.total_cost || 0));
+            var profitVal = p.estimated_profit !== undefined ? Number(p.estimated_profit) : (rev - Number(p.total_cost || 0));
             return '<tr style="cursor:pointer;" onclick="openProjectDetail(' + p.id + ')">' +
               '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
               '<td onclick="event.stopPropagation()"><input class="wt-cell-input" style="font-family:JetBrains Mono,monospace; font-size:12px; min-width:120px;" placeholder="Nhập mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
               '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
-              '<td onclick="event.stopPropagation()"><select class="select" style="height:30px; font-size:11.5px; min-width:120px;" onchange="changeProjectBusinessUnit(' + p.id + ', this.value)">' + buOptionsHtml(p.business_unit) + '</select></td>' +
-              '<td style="font-size:12.5px; color:var(--text-body); white-space:normal; line-height:1.45; min-width:220px;">' + esc(p.items_preview || p.description || '-') + '</td>' +
-              '<td style="font-size:12.5px; color:var(--text-muted); white-space:normal;">' + esc(p.vendors_preview || 'Chưa gán NCC') + '</td>' +
-              '<td><div class="badge" style="margin-bottom:4px;">' + flowLbl + '</div><div style="font-size:11.5px; font-family:JetBrains Mono,monospace; color:var(--text-muted);">Mốc: ' + fmtShortDate(p.deposit_date) + '</div></td>' +
+              '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
               '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(p.total_cost) + '</td>' +
               '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
               '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:' + (profitVal >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
               '<td><span class="badge ' + ((p.overall_progress || 0) >= 100 ? 'done' : '') + '">' + (p.overall_progress || 0) + '%</span></td>' +
               '<td><div style="display:flex; gap:6px; flex-wrap:nowrap;">' +
                 '<button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
-                ((!window.__KM_PORTAL_USER || window.__KM_PORTAL_USER.role === 'admin' || window.__KM_PORTAL_USER.role === 'pm')
-                  ? '<button class="btn btn-soft btn-sm" data-id="' + p.id + '" data-name="' + esc(p.name) + '" style="color:#dc2626;" onclick="event.stopPropagation(); deleteProjectById(Number(this.dataset.id), this.dataset.name)">Xoá</button>'
-                  : '') +
               '</div></td>' +
             '</tr>';
           }).join('');
@@ -4038,31 +4582,108 @@ export function renderPortalHtml(): string {
       var ap = pmData.activeProject;
       if (ap) {
         var apRev = Number(ap.total_revenue !== undefined ? ap.total_revenue : ap.total_quote) || 0;
-        var apProfit = ap.estimated_profit !== undefined ? Number(ap.estimated_profit) : (apRev - Math.round(apRev * 0.08) - Number(ap.total_cost || 0));
+        var apProfit = ap.estimated_profit !== undefined ? Number(ap.estimated_profit) : (apRev - Number(ap.total_cost || 0));
         renderCustomerBuSwitcher(ap, rawList);
         document.getElementById('active-project-title').textContent = ap.name;
         document.getElementById('active-project-meta').textContent =
           (ap.customer_name ? 'Khách hàng: ' + ap.customer_name + '  •  ' : '') +
           (ap.contract_code ? 'Mã HĐ: ' + ap.contract_code + '  •  ' : '') +
-          'Tiến độ: ' + (ap.overall_progress || 0) + '%  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) + '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận (sau VAT): ' + fmtVnd(apProfit);
+          'Tiến độ: ' + (ap.overall_progress || 0) + '%  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) + '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận ròng: ' + fmtVnd(apProfit);
       }
 
       var tbody = document.getElementById('project-tasks-tbody');
       var kanban = document.getElementById('project-kanban-view');
       var tasks = pmData.tasks || [];
-      var stages = pmData.stages || [];
+      var allStages = pmData.stages || [];
+      var projProducts = pmData.projectProducts || [];
+
+      if (projProducts.length > 0) {
+        if (!activeProjectProductId || !projProducts.some(function(pp) { return Number(pp.id) === Number(activeProjectProductId); })) {
+          activeProjectProductId = projProducts[0].id;
+        }
+      } else {
+        activeProjectProductId = null;
+      }
+
+      var activePP = activeProjectProductId
+        ? projProducts.find(function(pp) { return Number(pp.id) === Number(activeProjectProductId); })
+        : null;
+      var stages = activePP
+        ? allStages.filter(function(s) { return Number(s.project_product_id) === Number(activePP.id); })
+        : allStages;
+
+      var pillsWrap = document.getElementById('project-product-pills');
+      if (pillsWrap) {
+        if (projProducts.length === 0) {
+          pillsWrap.innerHTML = '<span style="font-size:12px; color:var(--text-muted);">Chưa chọn sản phẩm nào — bấm <strong>+ Chọn sản phẩm</strong> (VD: Bookmark) để tự tính SLA &amp; Giai đoạn.</span>';
+        } else {
+          pillsWrap.innerHTML = projProducts.map(function(pp) {
+            var isAct = Number(pp.id) === Number(activeProjectProductId);
+            var flowTag = pp.flow_type === 'ready_stock' ? 'Có sẵn' : 'Thiết kế riêng';
+            return '<div style="display:inline-flex; align-items:center; gap:2px;">' +
+              '<button type="button" class="btn btn-sm ' + (isAct ? 'btn-primary' : 'btn-soft') + '" onclick="selectProjectProduct(' + pp.id + ')">' +
+                esc(pp.product_name) + ' (' + flowTag + ' • ' + (pp.total_days || 0) + 'd)' +
+              '</button>' +
+              '<button type="button" class="btn btn-sm" style="height:28px; padding:0 6px; color:#dc2626;" title="Xoá sản phẩm khỏi dự án" onclick="deleteProjectProduct(' + pp.id + ')">✕</button>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      var optsWrap = document.getElementById('active-product-sla-opts');
+      var optsControls = document.getElementById('active-product-opts-controls');
+      var estBadge = document.getElementById('active-product-estimate-badge');
+      if (optsWrap && optsControls && estBadge) {
+        if (activePP) {
+          optsWrap.style.display = 'flex';
+          var o = activePP.options || {};
+          var totDays = stages.reduce(function(s, st) { return s + (Number(st.sla_days) || 0); }, 0);
+          var finishDt = stages.length > 0 ? (stages[stages.length - 1].end_date || '') : (activePP.start_date || '');
+          estBadge.textContent = 'Dự tính: ' + totDays + ' ngày • Giao dự kiến: ' + fmtShortDate(finishDt);
+          if (activePP.flow_type === 'ready_stock') {
+            optsControls.innerHTML =
+              '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">' +
+                '<input type="checkbox" ' + (o.woodEngraving ? 'checked' : '') + ' onchange="updateActiveProjectProductOptions({woodEngraving: this.checked}, true)"> Khắc tên đế gỗ' +
+              '</label>' +
+              (o.woodEngraving
+                ? '<span style="font-size:12px; color:var(--text-muted);">Số ngày khắc:</span>' +
+                  '<input type="number" min="0" max="60" class="input" style="height:28px; width:64px;" value="' + (o.woodEngravingDays !== undefined ? o.woodEngravingDays : 2) + '" onchange="updateActiveProjectProductOptions({woodEngravingDays: Math.max(0, Number(this.value) || 0)}, true)">'
+                : '<span style="font-size:12px; color:var(--text-muted);">(Khách không có nhu cầu khắc tên)</span>');
+          } else {
+            optsControls.innerHTML =
+              '<label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer;">' +
+                '<input type="checkbox" ' + (o.goldPlating ? 'checked' : '') + ' onchange="updateActiveProjectProductOptions({goldPlating: this.checked}, true)"> Mạ vàng (đồng/vàng)' +
+              '</label>' +
+              (o.goldPlating
+                ? '<input type="number" min="1" max="30" class="input" style="height:28px; width:58px;" value="' + (o.goldPlatingDays || 5) + '" onchange="updateActiveProjectProductOptions({goldPlatingDays: Math.max(1, Number(this.value) || 5)}, true)"><span style="font-size:12px; color:var(--text-muted);">ngày</span>'
+                : '') +
+              '<span style="font-size:12px; color:var(--text-muted); margin-left:4px;">Ship TQ:</span>' +
+              '<select class="select" style="height:28px; font-size:12px;" onchange="updateActiveProjectProductOptions({shippingMethod: this.value, shippingDays: this.value === \\'unofficial\\' ? 3 : 18}, true)">' +
+                '<option value="official"' + (o.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
+                '<option value="unofficial"' + (o.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
+              '</select>' +
+              '<input type="number" min="1" max="60" class="input" style="height:28px; width:58px;" value="' + (o.shippingDays || (o.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateActiveProjectProductOptions({shippingDays: Math.max(1, Number(this.value) || 18)}, true)"><span style="font-size:12px; color:var(--text-muted);">ngày</span>';
+          }
+        } else {
+          optsWrap.style.display = 'none';
+        }
+      }
 
       var slaBar = document.getElementById('project-sla-bar');
-      var showSla = projectViewMode !== 'costs' && ap && (ap.deposit_date || stages.some(function(s) { return Number(s.sla_days) > 0; }));
+      var showSla = projectViewMode !== 'costs' && ap;
       if (slaBar && showSla) {
         slaBar.style.display = 'flex';
-        document.getElementById('sla-deposit-date').value = ap.deposit_date || '';
-        document.getElementById('sla-flow-badge').textContent =
-          ap.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn';
+        document.getElementById('sla-deposit-date').value = (activePP && activePP.start_date) || ap.deposit_date || '';
+        document.getElementById('sla-flow-badge').textContent = activePP
+          ? (activePP.product_name + ' • ' + (activePP.flow_type === 'ready_stock' ? 'Có sẵn' : 'Thiết kế riêng'))
+          : (ap.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn');
         document.getElementById('sla-strip').innerHTML = stages.map(function(st) {
           var isAnchor = st.step_order === 1;
           return '<div class="sla-node' + (isAnchor ? ' anchor' : '') + '">' +
-            '<div class="sla-node-title" title="' + esc(st.title) + '">' + esc(st.step_order + '. ' + st.title) + '</div>' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">' +
+              '<div class="sla-node-title" title="' + esc(st.title) + '">' + esc(st.step_order + '. ' + st.title) + '</div>' +
+              '<button type="button" style="border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:11px; padding:0 2px;" title="Xoá giai đoạn" onclick="deleteStageById(' + st.id + ')">✕</button>' +
+            '</div>' +
             '<div class="sla-node-dates">' + fmtShortDate(st.start_date) + ' → ' + fmtShortDate(st.end_date) + '</div>' +
             '<div class="sla-days-row">' +
               '<span>SLA:</span>' +
@@ -4171,6 +4792,7 @@ export function renderPortalHtml(): string {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           project_id: activeProjectId || 1,
+          project_product_id: activeProjectProductId || null,
           title: title,
           sla_days: Number(document.getElementById('new-stage-sla').value) || 0,
           start_date: document.getElementById('new-stage-start').value || '',
@@ -5820,6 +6442,7 @@ export function renderPortalHtml(): string {
         <div class="field">
           <label>Tệp khách hàng</label>
           <select class="select" id="q-client-tier" onchange="applyTierPreset(); saveQuotationMeta(false);">
+            <option value="Tùy chỉnh">Tùy chỉnh (Hệ số 0)</option>
             <option value="Khách lẻ">Khách lẻ (Hệ số x1.7)</option>
             <option value="Doanh nghiệp">Doanh nghiệp (Hệ số x1.5)</option>
             <option value="Đối tác / Đại lý">Đối tác / Đại lý (Hệ số x1.35)</option>
@@ -5829,7 +6452,7 @@ export function renderPortalHtml(): string {
         <div class="field">
           <label>Hệ số chung (Markup)</label>
           <div style="display:flex; gap:6px; align-items:center;">
-            <input class="input" type="number" step="0.05" min="1" id="q-default-markup" value="1.5" style="width:74px; flex-shrink:0;" onchange="saveQuotationMeta(false)">
+            <input class="input" type="number" step="0.05" min="0" id="q-default-markup" value="0" placeholder="0" style="width:74px; flex-shrink:0;" onchange="saveQuotationMeta(false)">
             <button class="btn btn-soft btn-sm" style="height:36px; flex:1;" onclick="saveQuotationMeta(true)">Áp dụng tất cả</button>
           </div>
         </div>

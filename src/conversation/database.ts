@@ -4,7 +4,13 @@ import path from "node:path";
 // mọi store (history/thread/contact/usage) - node:sqlite là sync nên không cần pool.
 import { DatabaseSync } from "node:sqlite";
 import { dataDir } from "../config/env.js";
-import { addDaysIso, calculateKmGiftSchedule, KM_GIFT_CUSTOMISED_FLOW } from "../drive/km-gift-sla.js";
+import {
+  addDaysIso,
+  BOOKMARK_CUSTOM_STAGES,
+  BOOKMARK_READY_STOCK_STAGES,
+  calculateKmGiftSchedule,
+  KM_GIFT_CUSTOMISED_FLOW,
+} from "../drive/km-gift-sla.js";
 import { taoBangKnowledgeBase } from "../knowledge/kb-schema.js";
 import { taoBangMcp } from "../mcp/mcp-schema.js";
 import { taoBangFriendRequests } from "./friend-schema.js";
@@ -651,7 +657,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
       quantity INTEGER DEFAULT 1,
       unit TEXT DEFAULT 'bộ',
       duration_days INTEGER DEFAULT 0,
-      markup_factor REAL DEFAULT 1.5,
+      markup_factor REAL DEFAULT 0,
       description_specs TEXT DEFAULT '',
       payment_status TEXT DEFAULT 'Chưa thanh toán',
       contract_ref TEXT DEFAULT '',
@@ -665,8 +671,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
       customer_rep TEXT DEFAULT '',
       quote_date TEXT DEFAULT '',
       title TEXT DEFAULT 'BÁO GIÁ SẢN PHẨM & DỊCH VỤ',
-      client_tier TEXT DEFAULT 'Doanh nghiệp',
-      default_markup REAL DEFAULT 1.5,
+      client_tier TEXT DEFAULT 'Tùy chỉnh',
+      default_markup REAL DEFAULT 0,
       vat_percent REAL DEFAULT 8,
       notes TEXT DEFAULT 'Thanh toán: Tạm ứng 50% giá trị đơn hàng sau khi đặt hàng và thanh toán toàn bộ giá trị còn lại sau khi bàn giao sản phẩm.\nVận chuyển: Giá trên đã bao gồm chi phí vận chuyển đến 1 địa điểm trong nội thành Hà Nội.',
       updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -1112,6 +1118,61 @@ function taoBangWorkTracker(database: DatabaseSync): void {
     );
   `);
 
+  // Bảng Danh mục Sản phẩm & Sản phẩm gắn vào Dự án (mỗi sản phẩm có bộ SLA & Giai đoạn riêng)
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS pm_products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL DEFAULT '',
+      code TEXT DEFAULT '',
+      description TEXT DEFAULT '',
+      default_flow_type TEXT DEFAULT 'customised',
+      custom_stages_json TEXT DEFAULT '[]',
+      ready_stages_json TEXT DEFAULT '[]',
+      options_json TEXT DEFAULT '{}',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS pm_project_products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      product_id INTEGER DEFAULT NULL,
+      product_name TEXT NOT NULL DEFAULT '',
+      flow_type TEXT DEFAULT 'customised',
+      start_date TEXT DEFAULT '',
+      options_json TEXT DEFAULT '{}',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_pm_project_products_proj ON pm_project_products(project_id);
+  `);
+
+  // Tạo sẵn sản phẩm Bookmark với timeline SLA chuẩn (thiết kế riêng & có sẵn) nếu chưa có
+  const hasBookmark = database
+    .prepare("SELECT id FROM pm_products WHERE lower(trim(name)) = 'bookmark' LIMIT 1")
+    .get() as { id: number } | undefined;
+  if (!hasBookmark) {
+    database
+      .prepare(
+        `INSERT INTO pm_products (name, code, description, default_flow_type, custom_stages_json, ready_stages_json, options_json)
+         VALUES (?, ?, ?, 'customised', ?, ?, ?)`,
+      )
+      .run(
+        "Bookmark",
+        "KMG-BM",
+        "Bookmark kim loại/đồng thiết kế riêng (hỗ trợ mạ vàng, ship TQ chính ngạch/tiểu ngạch) hoặc Bookmark có sẵn (hỗ trợ khắc tên đế gỗ).",
+        JSON.stringify(BOOKMARK_CUSTOM_STAGES),
+        JSON.stringify(BOOKMARK_READY_STOCK_STAGES),
+        JSON.stringify({
+          goldPlating: false,
+          goldPlatingDays: 5,
+          shippingMethod: "official",
+          shippingDays: 18,
+          woodEngraving: false,
+          woodEngravingDays: 2,
+        }),
+      );
+  }
+
   // Migration các trường mới cho Quản lý Dự án, Chi phí, Hợp đồng & Báo giá KM Gift
   const ensureColumn = (tableName: string, colName: string, colDef: string) => {
     const existingCols = new Set(
@@ -1122,6 +1183,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
     }
   };
 
+  ensureColumn("pm_customers", "customer_type", "TEXT DEFAULT 'enterprise'");
+  ensureColumn("pm_stages", "project_product_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_projects", "contract_code", "TEXT DEFAULT ''");
   ensureColumn("pm_projects", "customer_id", "INTEGER DEFAULT NULL");
 

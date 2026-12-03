@@ -56,7 +56,16 @@ import { listJobsForAccount } from "../../scheduler/scheduled-job-list-store.js"
 import { createJob, deleteJob, getJob, setEnabled } from "../../scheduler/scheduled-job-store.js";
 import { checkThreadJobCap } from "../../scheduler/scheduled-job-thread-cap.js";
 import { classifyPendingAssetsWithAI } from "../../drive/ai-project-classifier.js";
-import { addDaysIso, calculateKmGiftSchedule, type KmGiftFlowType } from "../../drive/km-gift-sla.js";
+import {
+  addDaysIso,
+  BOOKMARK_CUSTOM_STAGES,
+  BOOKMARK_READY_STOCK_STAGES,
+  calculateKmGiftSchedule,
+  calculateProductSchedule,
+  type KmGiftFlowType,
+  type ProductSlaOptions,
+  type ProductStageDef,
+} from "../../drive/km-gift-sla.js";
 import type { CollectedAssetRow } from "../../drive/asset-collector-store.js";
 import { getDriveSettings, syncAssetToDrive, updateDriveSettings } from "../../drive/google-drive-client.js";
 import {
@@ -166,6 +175,12 @@ function findOrCreateCustomerId(opts: {
   return inserted.id;
 }
 
+function parseNonNegativeMarkup(val: unknown, fallback = 0): number {
+  if (val === "" || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 function buildEnrichedProjectsAndCustomers() {
   const customerRows = db
     .prepare("SELECT * FROM pm_customers ORDER BY id ASC")
@@ -231,7 +246,7 @@ function buildEnrichedProjectsAndCustomers() {
     for (const cItem of pCosts) {
       const qty = Math.max(1, Number(cItem.quantity) || 1);
       const uCost = Number(cItem.cost_amount) || 0;
-      const markup = Number(cItem.markup_factor) || 1.5;
+      const markup = parseNonNegativeMarkup(cItem.markup_factor, 0);
       total_cost += uCost * qty;
       total_quote += Math.round(uCost * markup) * qty;
       if (cItem.item_name) itemNames.push(cItem.item_name);
@@ -254,8 +269,8 @@ function buildEnrichedProjectsAndCustomers() {
 
     const vatPct = qMeta?.vat_percent !== undefined && qMeta?.vat_percent !== null ? Number(qMeta.vat_percent) : 8;
     const vat_amount = Math.round((total_quote * vatPct) / 100);
-    // Lợi nhuận = Tổng doanh thu - thuế GTGT - tổng chi phí
-    const estimated_profit = total_quote - vat_amount - total_cost;
+    // Lợi nhuận ròng = Doanh thu (chưa VAT) - Tổng chi phí
+    const estimated_profit = total_quote - total_cost;
     const profit_margin_pct = total_quote > 0 ? Math.round((estimated_profit / total_quote) * 100) : 0;
 
     const linkedCustomer = p.customer_id ? customersById.get(Number(p.customer_id)) : undefined;
@@ -311,6 +326,7 @@ function buildEnrichedProjectsAndCustomers() {
     };
     return {
       ...cust,
+      customer_type: (cust as { customer_type?: string }).customer_type === "retail" ? "retail" : "enterprise",
       projects_count: projs.length,
       unit_counts,
       total_revenue,
@@ -957,10 +973,94 @@ export const portalRoutes = new Hono()
     const smtp = getSmtpConfig();
     const smtpConfigured = !!(smtp.host && smtp.user);
 
+    const productRows = db
+      .prepare("SELECT * FROM pm_products ORDER BY id ASC")
+      .all() as Array<{
+        id: number;
+        name: string;
+        code?: string;
+        description?: string;
+        default_flow_type?: string;
+        custom_stages_json?: string;
+        ready_stages_json?: string;
+        options_json?: string;
+      }>;
+    const products = productRows.map((pr) => {
+      let custom_stages: ProductStageDef[] = [];
+      let ready_stages: ProductStageDef[] = [];
+      let options: ProductSlaOptions = {};
+      try {
+        custom_stages = JSON.parse(pr.custom_stages_json || "[]");
+      } catch {
+        custom_stages = [];
+      }
+      try {
+        ready_stages = JSON.parse(pr.ready_stages_json || "[]");
+      } catch {
+        ready_stages = [];
+      }
+      try {
+        options = JSON.parse(pr.options_json || "{}");
+      } catch {
+        options = {};
+      }
+      return {
+        id: pr.id,
+        name: pr.name,
+        code: pr.code || "",
+        description: pr.description || "",
+        default_flow_type: pr.default_flow_type === "ready_stock" ? "ready_stock" : "customised",
+        custom_stages,
+        ready_stages,
+        options,
+      };
+    });
+
+    const projectProducts = activeProject
+      ? (
+          db
+            .prepare("SELECT * FROM pm_project_products WHERE project_id = ? ORDER BY id ASC")
+            .all(activeProject.id) as Array<{
+            id: number;
+            project_id: number;
+            product_id?: number | null;
+            product_name: string;
+            flow_type?: string;
+            start_date?: string;
+            options_json?: string;
+          }>
+        ).map((pp) => {
+          let options: ProductSlaOptions = {};
+          try {
+            options = JSON.parse(pp.options_json || "{}");
+          } catch {
+            options = {};
+          }
+          const ppStages = stages.filter((s: any) => Number(s.project_product_id) === Number(pp.id));
+          const total_days = ppStages.reduce((sum: number, s: any) => sum + (Number(s.sla_days) || 0), 0);
+          const estimated_finish_date =
+            ppStages.length > 0 ? String((ppStages[ppStages.length - 1] as any).end_date || "") : pp.start_date || "";
+          return {
+            id: pp.id,
+            project_id: pp.project_id,
+            product_id: pp.product_id ?? null,
+            product_name: pp.product_name,
+            flow_type: pp.flow_type === "ready_stock" ? "ready_stock" : "customised",
+            start_date: pp.start_date || activeProject.deposit_date || new Date().toISOString().slice(0, 10),
+            options,
+            stages_count: ppStages.length,
+            total_days,
+            estimated_finish_date,
+          };
+        })
+      : [];
+
     return c.json({
       currentUser,
       projects: allProjects,
       customers,
+      products,
+      projectProducts,
       activeProject,
       stages,
       tasks,
@@ -979,42 +1079,62 @@ export const portalRoutes = new Hono()
   .post("/api/customers", async (c) => {
     const body = await c.req.json<{
       name: string;
+      customer_type?: "retail" | "enterprise" | string;
       tax_code?: string;
       contact_name?: string;
       contact_phone?: string;
       notes?: string;
     }>();
     if (!body.name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên khách hàng / doanh nghiệp" }, 400);
+    const customerType = body.customer_type === "retail" ? "retail" : "enterprise";
     const row = db
       .prepare(
-        `INSERT INTO pm_customers (name, tax_code, contact_name, contact_phone, notes)
-         VALUES (?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO pm_customers (name, customer_type, tax_code, contact_name, contact_phone, notes)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         body.name.trim(),
+        customerType,
         (body.tax_code || "").trim(),
         (body.contact_name || "").trim(),
         (body.contact_phone || "").trim(),
         (body.notes || "").trim(),
-      ) as { id: number; name: string };
+      ) as { id: number; name: string; customer_type: string };
     return c.json({ ok: true, id: row.id, customer: row });
   })
 
   .patch("/api/customers/:id", async (c) => {
     const id = Number(c.req.param("id"));
     const existing = db.prepare("SELECT * FROM pm_customers WHERE id = ?").get(id) as
-      | { id: number; name: string; tax_code?: string; contact_name?: string; contact_phone?: string; notes?: string }
+      | {
+          id: number;
+          name: string;
+          customer_type?: string;
+          tax_code?: string;
+          contact_name?: string;
+          contact_phone?: string;
+          notes?: string;
+        }
       | undefined;
     if (!existing) return c.json({ ok: false, error: "Không tìm thấy khách hàng" }, 404);
 
     const body = await c.req.json<{
       name?: string;
+      customer_type?: "retail" | "enterprise" | string;
       tax_code?: string;
       contact_name?: string;
       contact_phone?: string;
       notes?: string;
     }>();
     const nextName = body.name !== undefined ? body.name.trim() || existing.name : existing.name;
+    const nextType =
+      body.customer_type !== undefined
+        ? body.customer_type === "retail"
+          ? "retail"
+          : "enterprise"
+        : existing.customer_type === "retail"
+          ? "retail"
+          : "enterprise";
     const nextTax = body.tax_code !== undefined ? body.tax_code.trim() : existing.tax_code || "";
     const nextContact = body.contact_name !== undefined ? body.contact_name.trim() : existing.contact_name || "";
     const nextPhone = body.contact_phone !== undefined ? body.contact_phone.trim() : existing.contact_phone || "";
@@ -1022,10 +1142,10 @@ export const portalRoutes = new Hono()
 
     db.prepare(
       `UPDATE pm_customers
-       SET name = ?, tax_code = ?, contact_name = ?, contact_phone = ?, notes = ?,
+       SET name = ?, customer_type = ?, tax_code = ?, contact_name = ?, contact_phone = ?, notes = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
-    ).run(nextName, nextTax, nextContact, nextPhone, nextNotes, id);
+    ).run(nextName, nextType, nextTax, nextContact, nextPhone, nextNotes, id);
 
     // Đồng bộ thông tin khách hàng sang bảng báo giá của các dự án thuộc khách hàng này
     const combinedRep = [nextContact, nextPhone].filter(Boolean).join(" - ");
@@ -1042,6 +1162,478 @@ export const portalRoutes = new Hono()
     const id = Number(c.req.param("id"));
     db.prepare("UPDATE pm_projects SET customer_id = NULL WHERE customer_id = ?").run(id);
     db.prepare("DELETE FROM pm_customers WHERE id = ?").run(id);
+    return c.json({ ok: true });
+  })
+
+  // API Danh mục Sản phẩm & Timeline SLA chuẩn (tạo sẵn Bookmark + cho phép tạo/sửa sản phẩm mới)
+  .get("/api/products", (c) => {
+    const rows = db.prepare("SELECT * FROM pm_products ORDER BY id ASC").all() as Array<{
+      id: number;
+      name: string;
+      code?: string;
+      description?: string;
+      default_flow_type?: string;
+      custom_stages_json?: string;
+      ready_stages_json?: string;
+      options_json?: string;
+    }>;
+    const products = rows.map((pr) => {
+      let custom_stages: ProductStageDef[] = [];
+      let ready_stages: ProductStageDef[] = [];
+      let options: ProductSlaOptions = {};
+      try {
+        custom_stages = JSON.parse(pr.custom_stages_json || "[]");
+      } catch {
+        custom_stages = [];
+      }
+      try {
+        ready_stages = JSON.parse(pr.ready_stages_json || "[]");
+      } catch {
+        ready_stages = [];
+      }
+      try {
+        options = JSON.parse(pr.options_json || "{}");
+      } catch {
+        options = {};
+      }
+      return {
+        id: pr.id,
+        name: pr.name,
+        code: pr.code || "",
+        description: pr.description || "",
+        default_flow_type: pr.default_flow_type === "ready_stock" ? "ready_stock" : "customised",
+        custom_stages,
+        ready_stages,
+        options,
+      };
+    });
+    return c.json({ ok: true, products });
+  })
+
+  .post("/api/products", async (c) => {
+    const body = await c.req.json<{
+      name?: string;
+      code?: string;
+      description?: string;
+      default_flow_type?: KmGiftFlowType;
+      custom_stages?: ProductStageDef[];
+      ready_stages?: ProductStageDef[];
+      options?: ProductSlaOptions;
+    }>();
+    if (!body.name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên sản phẩm" }, 400);
+    const defaultFlow: KmGiftFlowType = body.default_flow_type === "ready_stock" ? "ready_stock" : "customised";
+    const customStages =
+      Array.isArray(body.custom_stages) && body.custom_stages.length > 0 ? body.custom_stages : BOOKMARK_CUSTOM_STAGES;
+    const readyStages =
+      Array.isArray(body.ready_stages) && body.ready_stages.length > 0 ? body.ready_stages : BOOKMARK_READY_STOCK_STAGES;
+    const options = body.options || {
+      goldPlating: false,
+      goldPlatingDays: 5,
+      shippingMethod: "official",
+      shippingDays: 18,
+      woodEngraving: false,
+      woodEngravingDays: 2,
+    };
+    const row = db
+      .prepare(
+        `INSERT INTO pm_products (name, code, description, default_flow_type, custom_stages_json, ready_stages_json, options_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .get(
+        body.name.trim(),
+        (body.code || "").trim(),
+        (body.description || "").trim(),
+        defaultFlow,
+        JSON.stringify(customStages),
+        JSON.stringify(readyStages),
+        JSON.stringify(options),
+      ) as { id: number };
+    return c.json({ ok: true, id: row.id });
+  })
+
+  .patch("/api/products/:id", async (c) => {
+    const id = Number(c.req.param("id"));
+    const existing = db.prepare("SELECT * FROM pm_products WHERE id = ?").get(id) as
+      | {
+          id: number;
+          name: string;
+          code?: string;
+          description?: string;
+          default_flow_type?: string;
+          custom_stages_json?: string;
+          ready_stages_json?: string;
+          options_json?: string;
+        }
+      | undefined;
+    if (!existing) return c.json({ ok: false, error: "Không tìm thấy sản phẩm" }, 404);
+    const body = await c.req.json<{
+      name?: string;
+      code?: string;
+      description?: string;
+      default_flow_type?: KmGiftFlowType;
+      custom_stages?: ProductStageDef[];
+      ready_stages?: ProductStageDef[];
+      options?: ProductSlaOptions;
+    }>();
+    const nextName = body.name !== undefined ? body.name.trim() || existing.name : existing.name;
+    const nextCode = body.code !== undefined ? body.code.trim() : existing.code || "";
+    const nextDesc = body.description !== undefined ? body.description.trim() : existing.description || "";
+    const nextFlow =
+      body.default_flow_type !== undefined
+        ? body.default_flow_type === "ready_stock"
+          ? "ready_stock"
+          : "customised"
+        : existing.default_flow_type === "ready_stock"
+          ? "ready_stock"
+          : "customised";
+    const nextCustomJson =
+      body.custom_stages !== undefined ? JSON.stringify(body.custom_stages) : existing.custom_stages_json || "[]";
+    const nextReadyJson =
+      body.ready_stages !== undefined ? JSON.stringify(body.ready_stages) : existing.ready_stages_json || "[]";
+    const nextOptsJson = body.options !== undefined ? JSON.stringify(body.options) : existing.options_json || "{}";
+
+    db.prepare(
+      `UPDATE pm_products
+       SET name = ?, code = ?, description = ?, default_flow_type = ?,
+           custom_stages_json = ?, ready_stages_json = ?, options_json = ?,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = ?`,
+    ).run(nextName, nextCode, nextDesc, nextFlow, nextCustomJson, nextReadyJson, nextOptsJson, id);
+    return c.json({ ok: true });
+  })
+
+  .delete("/api/products/:id", (c) => {
+    const id = Number(c.req.param("id"));
+    db.prepare("DELETE FROM pm_products WHERE id = ?").run(id);
+    return c.json({ ok: true });
+  })
+
+  // API Chọn sản phẩm trong Dự án & tự động tạo / tính lại SLA + Giai đoạn cho từng sản phẩm
+  .post("/api/projects/:id/products", async (c) => {
+    const projectId = Number(c.req.param("id"));
+    const proj = db.prepare("SELECT id, deposit_date FROM pm_projects WHERE id = ?").get(projectId) as
+      | { id: number; deposit_date?: string }
+      | undefined;
+    if (!proj) return c.json({ ok: false, error: "Không tìm thấy dự án" }, 404);
+
+    const body = await c.req.json<{
+      productId?: number | null;
+      productName?: string;
+      flowType?: KmGiftFlowType;
+      startDate?: string;
+      options?: ProductSlaOptions;
+    }>();
+
+    let prodRow:
+      | {
+          id: number;
+          name: string;
+          default_flow_type?: string;
+          custom_stages_json?: string;
+          ready_stages_json?: string;
+          options_json?: string;
+        }
+      | undefined;
+    if (body.productId) {
+      prodRow = db.prepare("SELECT * FROM pm_products WHERE id = ?").get(Number(body.productId)) as typeof prodRow;
+    }
+
+    const productName = (body.productName || prodRow?.name || "").trim();
+    if (!productName) return c.json({ ok: false, error: "Vui lòng chọn hoặc nhập tên sản phẩm" }, 400);
+
+    const flowType: KmGiftFlowType =
+      body.flowType === "ready_stock" || (!body.flowType && prodRow?.default_flow_type === "ready_stock")
+        ? "ready_stock"
+        : "customised";
+    const startDate = (body.startDate || proj.deposit_date || new Date().toISOString().slice(0, 10)).trim();
+
+    let defaultOpts: ProductSlaOptions = {};
+    let customStages: ProductStageDef[] = BOOKMARK_CUSTOM_STAGES;
+    let readyStages: ProductStageDef[] = BOOKMARK_READY_STOCK_STAGES;
+    try {
+      if (prodRow?.options_json) defaultOpts = JSON.parse(prodRow.options_json);
+    } catch {
+      defaultOpts = {};
+    }
+    try {
+      const parsed = prodRow?.custom_stages_json ? JSON.parse(prodRow.custom_stages_json) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) customStages = parsed;
+    } catch {
+      customStages = BOOKMARK_CUSTOM_STAGES;
+    }
+    try {
+      const parsed = prodRow?.ready_stages_json ? JSON.parse(prodRow.ready_stages_json) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) readyStages = parsed;
+    } catch {
+      readyStages = BOOKMARK_READY_STOCK_STAGES;
+    }
+
+    const mergedOpts: ProductSlaOptions = { ...defaultOpts, ...(body.options || {}) };
+    const ppRow = db
+      .prepare(
+        `INSERT INTO pm_project_products (project_id, product_id, product_name, flow_type, start_date, options_json)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .get(
+        projectId,
+        prodRow?.id ?? null,
+        productName,
+        flowType,
+        startDate,
+        JSON.stringify(mergedOpts),
+      ) as { id: number };
+
+    const { stages, totalDays, estimatedFinishDate } = calculateProductSchedule({
+      flowType,
+      depositDate: startDate,
+      customStages,
+      readyStages,
+      options: mergedOpts,
+    });
+
+    const insStage = db.prepare(
+      `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    );
+    const insTask = db.prepare(
+      `INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
+       VALUES (?, ?, ?, ?, NULL, ?, 0, 'pending', ?)`,
+    );
+
+    const createdStages: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string }> = [];
+    for (const st of stages) {
+      const sRow = insStage.get(
+        projectId,
+        ppRow.id,
+        st.stepOrder,
+        st.title,
+        `SLA: ${st.slaDays} ngày (${st.startDate} → ${st.endDate})`,
+        st.slaDays,
+        st.phase,
+        st.startDate,
+        st.endDate,
+      ) as { id: number };
+      const checklistJson = JSON.stringify(
+        (st.defaultChecklist || []).map((txt, idx) => ({
+          id: `ck_${sRow.id}_${idx + 1}`,
+          text: txt,
+          done: false,
+        })),
+      );
+      insTask.run(
+        projectId,
+        sRow.id,
+        st.defaultTaskTitle || st.title,
+        `[${productName}] Mốc SLA: ${st.startDate} → ${st.endDate} (${st.slaDays} ngày)`,
+        st.endDate,
+        checklistJson,
+      );
+      createdStages.push({
+        id: sRow.id,
+        title: st.title,
+        slaDays: st.slaDays,
+        startDate: st.startDate,
+        endDate: st.endDate,
+      });
+    }
+
+    return c.json({
+      ok: true,
+      id: ppRow.id,
+      totalDays,
+      estimatedFinishDate,
+      stages: createdStages,
+    });
+  })
+
+  .post("/api/projects/:id/products/:ppId/recalculate-sla", async (c) => {
+    const projectId = Number(c.req.param("id"));
+    const ppId = Number(c.req.param("ppId"));
+    const pp = db
+      .prepare("SELECT * FROM pm_project_products WHERE id = ? AND project_id = ?")
+      .get(ppId, projectId) as
+      | {
+          id: number;
+          project_id: number;
+          product_id?: number | null;
+          product_name: string;
+          flow_type?: string;
+          start_date?: string;
+          options_json?: string;
+        }
+      | undefined;
+    if (!pp) return c.json({ ok: false, error: "Không tìm thấy sản phẩm trong dự án" }, 404);
+
+    const body = await c.req.json<{
+      startDate?: string;
+      flowType?: KmGiftFlowType;
+      options?: ProductSlaOptions;
+      rebuildStages?: boolean;
+      stageSlaUpdates?: Array<{ id: number; slaDays: number; title?: string }>;
+    }>();
+
+    let prevOpts: ProductSlaOptions = {};
+    try {
+      prevOpts = JSON.parse(pp.options_json || "{}");
+    } catch {
+      prevOpts = {};
+    }
+    const nextStart = (body.startDate ?? pp.start_date ?? new Date().toISOString().slice(0, 10)).trim();
+    const nextFlow: KmGiftFlowType =
+      body.flowType !== undefined
+        ? body.flowType === "ready_stock"
+          ? "ready_stock"
+          : "customised"
+        : pp.flow_type === "ready_stock"
+          ? "ready_stock"
+          : "customised";
+    const nextOpts: ProductSlaOptions = body.options !== undefined ? { ...prevOpts, ...body.options } : prevOpts;
+
+    db.prepare(
+      "UPDATE pm_project_products SET start_date = ?, flow_type = ?, options_json = ? WHERE id = ? AND project_id = ?",
+    ).run(nextStart, nextFlow, JSON.stringify(nextOpts), ppId, projectId);
+
+    if (body.rebuildStages) {
+      let prodRow:
+        | { custom_stages_json?: string; ready_stages_json?: string }
+        | undefined;
+      if (pp.product_id) {
+        prodRow = db
+          .prepare("SELECT custom_stages_json, ready_stages_json FROM pm_products WHERE id = ?")
+          .get(pp.product_id) as typeof prodRow;
+      }
+      let customStages: ProductStageDef[] = BOOKMARK_CUSTOM_STAGES;
+      let readyStages: ProductStageDef[] = BOOKMARK_READY_STOCK_STAGES;
+      try {
+        const parsed = prodRow?.custom_stages_json ? JSON.parse(prodRow.custom_stages_json) : [];
+        if (Array.isArray(parsed) && parsed.length > 0) customStages = parsed;
+      } catch {
+        customStages = BOOKMARK_CUSTOM_STAGES;
+      }
+      try {
+        const parsed = prodRow?.ready_stages_json ? JSON.parse(prodRow.ready_stages_json) : [];
+        if (Array.isArray(parsed) && parsed.length > 0) readyStages = parsed;
+      } catch {
+        readyStages = BOOKMARK_READY_STOCK_STAGES;
+      }
+
+      const oldStages = db
+        .prepare("SELECT id FROM pm_stages WHERE project_id = ? AND project_product_id = ?")
+        .all(projectId, ppId) as Array<{ id: number }>;
+      for (const os of oldStages) {
+        db.prepare("DELETE FROM pm_tasks WHERE stage_id = ? AND project_id = ?").run(os.id, projectId);
+      }
+      db.prepare("DELETE FROM pm_stages WHERE project_id = ? AND project_product_id = ?").run(projectId, ppId);
+
+      const { stages, totalDays, estimatedFinishDate } = calculateProductSchedule({
+        flowType: nextFlow,
+        depositDate: nextStart,
+        customStages,
+        readyStages,
+        options: nextOpts,
+      });
+
+      const insStage = db.prepare(
+        `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      );
+      const insTask = db.prepare(
+        `INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
+         VALUES (?, ?, ?, ?, NULL, ?, 0, 'pending', ?)`,
+      );
+
+      const rebuilt: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string }> = [];
+      for (const st of stages) {
+        const sRow = insStage.get(
+          projectId,
+          ppId,
+          st.stepOrder,
+          st.title,
+          `SLA: ${st.slaDays} ngày (${st.startDate} → ${st.endDate})`,
+          st.slaDays,
+          st.phase,
+          st.startDate,
+          st.endDate,
+        ) as { id: number };
+        const checklistJson = JSON.stringify(
+          (st.defaultChecklist || []).map((txt, idx) => ({
+            id: `ck_${sRow.id}_${idx + 1}`,
+            text: txt,
+            done: false,
+          })),
+        );
+        insTask.run(
+          projectId,
+          sRow.id,
+          st.defaultTaskTitle || st.title,
+          `[${pp.product_name}] Mốc SLA: ${st.startDate} → ${st.endDate} (${st.slaDays} ngày)`,
+          st.endDate,
+          checklistJson,
+        );
+        rebuilt.push({
+          id: sRow.id,
+          title: st.title,
+          slaDays: st.slaDays,
+          startDate: st.startDate,
+          endDate: st.endDate,
+        });
+      }
+
+      return c.json({ ok: true, startDate: nextStart, totalDays, estimatedFinishDate, stages: rebuilt });
+    }
+
+    if (Array.isArray(body.stageSlaUpdates)) {
+      const updSla = db.prepare(
+        "UPDATE pm_stages SET sla_days = ?, title = COALESCE(?, title) WHERE id = ? AND project_id = ? AND project_product_id = ?",
+      );
+      for (const u of body.stageSlaUpdates) {
+        updSla.run(
+          Math.max(0, Number(u.slaDays) || 0),
+          u.title && u.title.trim() ? u.title.trim() : null,
+          u.id,
+          projectId,
+          ppId,
+        );
+      }
+    }
+
+    const stages = db
+      .prepare("SELECT * FROM pm_stages WHERE project_id = ? AND project_product_id = ? ORDER BY step_order ASC, id ASC")
+      .all(projectId, ppId) as Array<{ id: number; title: string; sla_days?: number }>;
+
+    const updates: Array<{ id: number; title: string; startDate: string; endDate: string; slaDays: number }> = [];
+    let cursor = nextStart;
+    let totalDays = 0;
+    for (const st of stages) {
+      const sla = Math.max(0, Number(st.sla_days) || 0);
+      const startDate = cursor;
+      const endDate = addDaysIso(startDate, sla);
+      updates.push({ id: st.id, title: st.title, startDate, endDate, slaDays: sla });
+      cursor = endDate;
+      totalDays += sla;
+    }
+
+    const updStage = db.prepare("UPDATE pm_stages SET start_date = ?, end_date = ?, description = ? WHERE id = ?");
+    const updTask = db.prepare("UPDATE pm_tasks SET deadline = ? WHERE stage_id = ? AND project_id = ?");
+    for (const u of updates) {
+      updStage.run(u.startDate, u.endDate, `SLA: ${u.slaDays} ngày (${u.startDate} → ${u.endDate})`, u.id);
+      updTask.run(u.endDate, u.id, projectId);
+    }
+
+    return c.json({ ok: true, startDate: nextStart, totalDays, estimatedFinishDate: cursor, stages: updates });
+  })
+
+  .delete("/api/projects/:id/products/:ppId", (c) => {
+    const projectId = Number(c.req.param("id"));
+    const ppId = Number(c.req.param("ppId"));
+    const oldStages = db
+      .prepare("SELECT id FROM pm_stages WHERE project_id = ? AND project_product_id = ?")
+      .all(projectId, ppId) as Array<{ id: number }>;
+    for (const os of oldStages) {
+      db.prepare("DELETE FROM pm_tasks WHERE stage_id = ? AND project_id = ?").run(os.id, projectId);
+    }
+    db.prepare("DELETE FROM pm_stages WHERE project_id = ? AND project_product_id = ?").run(projectId, ppId);
+    db.prepare("DELETE FROM pm_project_products WHERE id = ? AND project_id = ?").run(ppId, projectId);
     return c.json({ ok: true });
   })
 
@@ -1128,7 +1720,7 @@ export const portalRoutes = new Hono()
              project_id, customer_name, customer_tax_code, contact_name, contact_phone, customer_rep,
              quote_date, title, client_tier, default_markup, vat_percent
            )
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Doanh nghiệp', 1.5, 8)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Tùy chỉnh', 0, 8)`,
         ).run(
           proj.id,
           cust.name,
@@ -1290,8 +1882,17 @@ export const portalRoutes = new Hono()
       db.prepare("UPDATE pm_projects SET budget = ? WHERE id = ?").run(Number(body.budget) || 0, projectId);
     }
     if (body.business_unit !== undefined) {
+      const existingProj = db
+        .prepare("SELECT business_unit FROM pm_projects WHERE id = ?")
+        .get(projectId) as { business_unit?: string } | undefined;
+      const currentBu = normalizeBusinessUnit(existingProj?.business_unit);
       const nextBu = normalizeBusinessUnit(body.business_unit);
-      db.prepare("UPDATE pm_projects SET business_unit = ? WHERE id = ?").run(nextBu, projectId);
+      if (nextBu !== currentBu) {
+        return c.json(
+          { ok: false, error: "Không hỗ trợ đổi mảng kinh doanh của dự án đã tạo" },
+          400,
+        );
+      }
     }
     if (body.customer_id !== undefined) {
       const cid = body.customer_id ? Number(body.customer_id) : null;
@@ -1329,6 +1930,7 @@ export const portalRoutes = new Hono()
     db.prepare("DELETE FROM pm_quotations WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_tasks WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_stages WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_project_products WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_projects WHERE id = ?").run(projectId);
     return c.json({ ok: true });
   })
@@ -1395,8 +1997,8 @@ export const portalRoutes = new Hono()
       ),
       quote_date: String(rawQ?.quote_date || new Date().toISOString().slice(0, 10)),
       title: String(rawQ?.title || "BÁO GIÁ SẢN PHẨM & DỊCH VỤ"),
-      client_tier: String(rawQ?.client_tier || "Doanh nghiệp"),
-      default_markup: Number(rawQ?.default_markup || 1.5),
+      client_tier: String(rawQ?.client_tier || "Tùy chỉnh"),
+      default_markup: parseNonNegativeMarkup(rawQ?.default_markup, 0),
       vat_percent: rawQ?.vat_percent !== undefined && rawQ?.vat_percent !== null ? Number(rawQ.vat_percent) : 8,
       notes: String(rawQ?.notes || ""),
       payment_terms: String(
@@ -1418,7 +2020,7 @@ export const portalRoutes = new Hono()
     const enriched = costs.map((item) => {
       const qty = Math.max(1, Number(item.quantity) || 1);
       const unitCost = Number(item.cost_amount) || 0;
-      const factor = Number(item.markup_factor) || quotation.default_markup || 1.5;
+      const factor = parseNonNegativeMarkup(item.markup_factor, quotation.default_markup);
       const lineCost = unitCost * qty;
       const quoteUnitPrice = Math.round(unitCost * factor);
       const quoteLineTotal = quoteUnitPrice * qty;
@@ -1440,8 +2042,8 @@ export const portalRoutes = new Hono()
     const vatPct = Number(quotation.vat_percent) || 0;
     const vatAmount = Math.round((totalQuoteExclVat * vatPct) / 100);
     const totalQuoteInclVat = totalQuoteExclVat + vatAmount;
-    // Lợi nhuận = Tổng doanh thu - thuế GTGT (8%) - tổng chi phí
-    const estimatedProfit = totalQuoteExclVat - vatAmount - totalCost;
+    // Lợi nhuận ròng = Doanh thu (chưa VAT) - Tổng chi phí
+    const estimatedProfit = totalQuoteExclVat - totalCost;
     const profitMarginPct = totalQuoteExclVat > 0 ? Math.round((estimatedProfit / totalQuoteExclVat) * 100) : 0;
 
     const knownCustomers = db
@@ -1551,7 +2153,7 @@ export const portalRoutes = new Hono()
         Math.max(1, Number(body.quantity) || 1),
         body.unit || "bộ",
         Number(body.duration_days) || 0,
-        Number(body.markup_factor) || 1.5,
+        parseNonNegativeMarkup(body.markup_factor, 0),
         body.description_specs || "",
         body.payment_status || "Chưa thanh toán",
         body.contract_ref || "",
@@ -1581,7 +2183,7 @@ export const portalRoutes = new Hono()
         Math.max(1, Number(body.quantity) || 1),
         body.unit || "bộ",
         Number(body.duration_days) || 0,
-        Number(body.markup_factor) || 1.5,
+        parseNonNegativeMarkup(body.markup_factor, 0),
         body.description_specs || "",
         body.payment_status || "Chưa thanh toán",
         body.contract_ref || "",
@@ -1651,7 +2253,10 @@ export const portalRoutes = new Hono()
       }
     }
 
-    const defaultMarkup = Number(body.default_markup) || Number(existing?.default_markup) || 1.5;
+    const defaultMarkup =
+      body.default_markup !== undefined
+        ? parseNonNegativeMarkup(body.default_markup, 0)
+        : parseNonNegativeMarkup(existing?.default_markup, 0);
     const customerRepCombined =
       body.customer_rep !== undefined
         ? body.customer_rep
@@ -1690,7 +2295,7 @@ export const portalRoutes = new Hono()
       customerRepCombined,
       body.quote_date ?? existing?.quote_date ?? new Date().toISOString().slice(0, 10),
       body.title ?? existing?.title ?? "BÁO GIÁ SẢN PHẨM & DỊCH VỤ",
-      body.client_tier ?? existing?.client_tier ?? "Doanh nghiệp",
+      body.client_tier ?? existing?.client_tier ?? "Tùy chỉnh",
       defaultMarkup,
       body.vat_percent ?? existing?.vat_percent ?? 8,
       body.notes ?? existing?.notes ?? "",
@@ -1753,7 +2358,7 @@ export const portalRoutes = new Hono()
       customer_rep: String(qRaw?.customer_rep || ""),
       quote_date: String(qRaw?.quote_date || new Date().toISOString().slice(0, 10)),
       title: String(qRaw?.title || `BÁO GIÁ ${proj.name.toUpperCase()}`),
-      default_markup: Number(qRaw?.default_markup || 1.5),
+      default_markup: parseNonNegativeMarkup(qRaw?.default_markup, 0),
       vat_percent: qRaw?.vat_percent !== undefined && qRaw?.vat_percent !== null ? Number(qRaw.vat_percent) : 8,
       notes: String(qRaw?.notes || ""),
       payment_terms: String(
@@ -1778,7 +2383,9 @@ export const portalRoutes = new Hono()
     let subTotal = 0;
     const calculatedItems = costs.map((item) => {
       const qty = Math.max(1, Number(item.quantity) || 1);
-      const unitPrice = Math.round((Number(item.cost_amount) || 0) * (Number(item.markup_factor) || q.default_markup || 1.5));
+      const unitPrice = Math.round(
+        (Number(item.cost_amount) || 0) * parseNonNegativeMarkup(item.markup_factor, q.default_markup),
+      );
       const lineTotal = unitPrice * qty;
       subTotal += lineTotal;
       return { ...item, qty, unitPrice, lineTotal };
@@ -2193,8 +2800,9 @@ export const portalRoutes = new Hono()
 
   // API Tạo bước / giai đoạn mới
   .post("/api/stages", async (c) => {
-    const { project_id, title, description, sla_days, start_date, end_date } = await c.req.json<{
+    const { project_id, project_product_id, title, description, sla_days, start_date, end_date } = await c.req.json<{
       project_id: number;
+      project_product_id?: number | null;
       title: string;
       description?: string;
       sla_days?: number;
@@ -2204,23 +2812,42 @@ export const portalRoutes = new Hono()
 
     if (!title?.trim()) return c.json({ ok: false, error: "Thiếu tên bước" }, 400);
 
-    const maxOrder = (db.prepare("SELECT MAX(step_order) as m FROM pm_stages WHERE project_id = ?").get(Number(project_id) || 1) as { m: number | null })?.m || 0;
+    const pid = Number(project_id) || 1;
+    const ppid = project_product_id ? Number(project_product_id) : null;
+    const maxOrder = ppid
+      ? (
+          db
+            .prepare("SELECT MAX(step_order) as m FROM pm_stages WHERE project_id = ? AND project_product_id = ?")
+            .get(pid, ppid) as { m: number | null }
+        )?.m || 0
+      : (db.prepare("SELECT MAX(step_order) as m FROM pm_stages WHERE project_id = ?").get(pid) as { m: number | null })
+          ?.m || 0;
 
-    const res = db.prepare(`
-      INSERT INTO pm_stages (project_id, step_order, title, description, sla_days, start_date, end_date, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'todo')
-      RETURNING id
-    `).get(
-      Number(project_id) || 1,
-      maxOrder + 1,
-      title.trim(),
-      description || "",
-      Number(sla_days) || 0,
-      start_date || "",
-      end_date || "",
-    ) as { id: number };
+    const res = db
+      .prepare(
+        `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, start_date, end_date, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'todo')
+         RETURNING id`,
+      )
+      .get(
+        pid,
+        ppid,
+        maxOrder + 1,
+        title.trim(),
+        description || "",
+        Math.max(0, Number(sla_days) || 0),
+        start_date || "",
+        end_date || "",
+      ) as { id: number };
 
     return c.json({ ok: true, id: res.id });
+  })
+
+  .delete("/api/stages/:id", (c) => {
+    const stageId = Number(c.req.param("id"));
+    db.prepare("DELETE FROM pm_tasks WHERE stage_id = ?").run(stageId);
+    db.prepare("DELETE FROM pm_stages WHERE id = ?").run(stageId);
+    return c.json({ ok: true });
   })
 
   // API Ghi nhận chi phí chung của dự án

@@ -134,30 +134,48 @@ describe("Portal Customers & Multi-Project Profit (KM Gift <-> KM Brand)", () =>
     assert.equal(custSummary.total_revenue, 50000000);
     assert.equal(custSummary.total_vat, 4000000);
     assert.equal(custSummary.total_cost, 30000000);
-    assert.equal(custSummary.total_profit, 16000000);
+    // Lợi nhuận ròng = Doanh thu chưa VAT - Tổng chi phí = 50.000.000 - 30.000.000 = 20.000.000
+    assert.equal(custSummary.total_profit, 20000000);
 
     // Kiểm tra từng dự án riêng lẻ
     const p1Before = summaryBefore.projects.find((p) => p.id === p1Json.id)!;
     const p2Before = summaryBefore.projects.find((p) => p.id === p2Json.id)!;
-    assert.equal(p1Before.estimated_profit, 8400000);
-    assert.equal(p2Before.estimated_profit, 7600000);
+    assert.equal(p1Before.estimated_profit, 10000000);
+    assert.equal(p2Before.estimated_profit, 10000000);
 
-    // Đổi dự án 1 từ KM Gift sang KM Brand
+    // Không cho phép đổi mảng kinh doanh của dự án đã tạo (KM Gift -> KM Brand bị chặn 400)
     const moveRes = await app.request(`/portal/api/projects/${p1Json.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ business_unit: "KM Brand" }),
     });
-    assert.equal(moveRes.status, 200);
+    assert.equal(moveRes.status, 400);
 
     const summaryAfter = (await (await app.request("/portal/api/customers")).json()) as typeof summaryBefore;
     const custAfter = summaryAfter.customers.find((c) => c.id === customerId)!;
-    assert.equal(custAfter.unit_counts.km_gift, 0);
-    assert.equal(custAfter.unit_counts.km_brand, 2);
-    assert.equal(custAfter.total_profit, 16000000);
+    assert.equal(custAfter.unit_counts.km_gift, 1);
+    assert.equal(custAfter.unit_counts.km_brand, 1);
+    assert.equal(custAfter.total_profit, 20000000);
     const p1After = summaryAfter.projects.find((p) => p.id === p1Json.id)!;
-    assert.equal(p1After.business_unit, "KM Brand");
+    assert.equal(p1After.business_unit, "KM Gift");
     assert.equal(p1After.customer_id, customerId);
+
+    // Kiểm tra Hệ số chung (default_markup) mặc định là 0 và có thể lưu giá trị 0 mà không bị ép về 1.5
+    const initialCostsP2 = (await (await app.request(`/portal/api/projects/${p2Json.id}/costs`)).json()) as {
+      quotation: { default_markup: number };
+    };
+    assert.equal(initialCostsP2.quotation.default_markup, 0);
+
+    const setZeroMarkupRes = await app.request(`/portal/api/projects/${p2Json.id}/quotation`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ default_markup: 0 }),
+    });
+    assert.equal(setZeroMarkupRes.status, 200);
+    const afterZeroMarkup = (await (await app.request(`/portal/api/projects/${p2Json.id}/costs`)).json()) as {
+      quotation: { default_markup: number };
+    };
+    assert.equal(afterZeroMarkup.quotation.default_markup, 0);
 
     // Kiểm tra chế độ "chỉ báo giá các hạng mục đã chọn" (selected): thêm hạng mục bỏ tick -> chỉ in hạng mục đã tick & tính tổng đúng
     await app.request(`/portal/api/projects/${p1Json.id}/costs`, {
@@ -185,5 +203,65 @@ describe("Portal Customers & Multi-Project Profit (KM Gift <-> KM Brand)", () =>
     assert.equal(costsSelected.summary.selectedCount, 1);
     assert.equal(costsSelected.summary.totalCount, 2);
     assert.equal(costsSelected.summary.totalQuoteExclVat, 20000000);
+
+    // Kiểm tra sản phẩm Bookmark có sẵn trong danh mục & luồng chọn sản phẩm -> tính SLA Bookmark (Custom + Mạ vàng + Ship TQ, và Có sẵn + Khắc tên đế gỗ)
+    const prodsRes = (await (await app.request("/portal/api/products")).json()) as {
+      ok: boolean;
+      products: Array<{ id: number; name: string }>;
+    };
+    assert.equal(prodsRes.ok, true);
+    const bookmark = prodsRes.products.find((p) => p.name === "Bookmark");
+    assert.ok(bookmark, "Sản phẩm Bookmark phải được tạo sẵn");
+
+    // Gắn Bookmark thiết kế riêng (có Mạ vàng 5 ngày + Ship Chính ngạch 18 ngày) vào dự án 1
+    const addCustomRes = (await (
+      await app.request(`/portal/api/projects/${p1Json.id}/products`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          productId: bookmark.id,
+          flowType: "customised",
+          startDate: "2026-12-01",
+          options: { goldPlating: true, goldPlatingDays: 5, shippingMethod: "official", shippingDays: 18 },
+        }),
+      })
+    ).json()) as { ok: boolean; id: number; totalDays: number; stages: Array<{ title: string; slaDays: number }> };
+    assert.equal(addCustomRes.ok, true);
+    // 4 + 2 + 7 + 2 + 14 + 5 (mạ vàng) + 18 (chính ngạch) + 3 + 2 = 57 ngày
+    assert.equal(addCustomRes.totalDays, 57);
+    assert.equal(addCustomRes.stages.some((s) => s.title.includes("Mạ vàng")), true);
+
+    // Chuyển sang ship Tiểu ngạch (3 ngày) & bỏ Mạ vàng -> 4 + 2 + 7 + 2 + 14 + 3 + 3 + 2 = 37 ngày
+    const recalcUnofficial = (await (
+      await app.request(`/portal/api/projects/${p1Json.id}/products/${addCustomRes.id}/recalculate-sla`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          options: { goldPlating: false, shippingMethod: "unofficial", shippingDays: 3 },
+          rebuildStages: true,
+        }),
+      })
+    ).json()) as { ok: boolean; totalDays: number };
+    assert.equal(recalcUnofficial.ok, true);
+    assert.equal(recalcUnofficial.totalDays, 37);
+
+    // Gắn Bookmark có sẵn + tick Khắc tên đế gỗ (4 ngày) -> 1 + 4 + 2 (đóng gói) + 2 (bàn giao) = 9 ngày, đóng gói nối tiếp sau khắc tên
+    const addReadyRes = (await (
+      await app.request(`/portal/api/projects/${p1Json.id}/products`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          productId: bookmark.id,
+          flowType: "ready_stock",
+          startDate: "2026-12-01",
+          options: { woodEngraving: true, woodEngravingDays: 4 },
+        }),
+      })
+    ).json()) as { ok: boolean; totalDays: number; stages: Array<{ title: string; startDate: string; endDate: string }> };
+    assert.equal(addReadyRes.ok, true);
+    assert.equal(addReadyRes.totalDays, 9);
+    const engraveStage = addReadyRes.stages.find((s) => s.title === "Khắc tên đế gỗ")!;
+    const packStage = addReadyRes.stages.find((s) => s.title === "Đóng gói")!;
+    assert.equal(packStage.startDate, engraveStage.endDate);
   });
 });

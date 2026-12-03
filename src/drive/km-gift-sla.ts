@@ -140,6 +140,238 @@ export function addDaysIso(isoDate: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export type ProductSlaOptions = {
+  goldPlating?: boolean;
+  goldPlatingDays?: number;
+  shippingMethod?: "official" | "unofficial";
+  shippingDays?: number;
+  woodEngraving?: boolean;
+  woodEngravingDays?: number;
+};
+
+export type ProductStageDef = {
+  title: string;
+  slaDays: number;
+  phase?: "pre_deposit" | "deposit" | "post_deposit";
+  defaultTaskTitle?: string;
+  defaultChecklist?: string[];
+  kind?: "normal" | "gold_plating" | "shipping" | "wood_engraving";
+};
+
+export const BOOKMARK_CUSTOM_STAGES: ProductStageDef[] = [
+  {
+    title: "Thiết kế",
+    slaDays: 4,
+    phase: "post_deposit",
+    defaultTaskTitle: "Thiết kế mẫu Bookmark theo yêu cầu khách hàng",
+    defaultChecklist: ["Tiếp nhận brief & ý tưởng", "Lên bản vẽ 2D/3D Bookmark"],
+    kind: "normal",
+  },
+  {
+    title: "Chốt thiết kế",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Gửi khách duyệt & ký chốt file thiết kế Bookmark",
+    defaultChecklist: ["Gửi khách duyệt thiết kế", "Chốt file sản xuất mẫu"],
+    kind: "normal",
+  },
+  {
+    title: "Sản xuất mẫu",
+    slaDays: 7,
+    phase: "post_deposit",
+    defaultTaskTitle: "Gia công sản xuất mẫu Bookmark",
+    defaultChecklist: ["Làm khuôn & gia công mẫu", "Kiểm tra mẫu hoàn thiện"],
+    kind: "normal",
+  },
+  {
+    title: "Khách hàng xác nhận mẫu",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Gửi mẫu cho khách kiểm tra & xác nhận sản xuất hàng loạt",
+    defaultChecklist: ["Gửi mẫu thực tế/ảnh cho khách", "Khách xác nhận duyệt mẫu"],
+    kind: "normal",
+  },
+  {
+    title: "Sản xuất hàng loạt",
+    slaDays: 14,
+    phase: "post_deposit",
+    defaultTaskTitle: "Triển khai sản xuất hàng loạt Bookmark (đồng/kim loại)",
+    defaultChecklist: ["Sản xuất phôi hàng loạt", "Hoàn thiện bề mặt & kiểm soát chất lượng"],
+    kind: "normal",
+  },
+  {
+    title: "Mạ vàng (đồng/vàng)",
+    slaDays: 5,
+    phase: "post_deposit",
+    defaultTaskTitle: "Gia công mạ vàng hoàn thiện bề mặt Bookmark (4-5 ngày)",
+    defaultChecklist: ["Xử lý bề mặt đồng", "Mạ vàng & kiểm tra độ bóng màu"],
+    kind: "gold_plating",
+  },
+  {
+    title: "Ship từ Trung Quốc về",
+    slaDays: 18,
+    phase: "post_deposit",
+    defaultTaskTitle: "Vận chuyển hàng từ Trung Quốc về kho Việt Nam",
+    defaultChecklist: ["Đóng kiện & gửi hàng tại xưởng TQ", "Theo dõi vận chuyển & thông quan về kho VN"],
+    kind: "shipping",
+  },
+  {
+    title: "Kiểm kê & đóng gói",
+    slaDays: 3,
+    phase: "post_deposit",
+    defaultTaskTitle: "Kiểm kê số lượng, QC chất lượng & đóng gói hộp quà",
+    defaultChecklist: ["Kiểm đếm đủ số lượng", "QC thành phẩm & đóng gói hoàn chỉnh"],
+    kind: "normal",
+  },
+  {
+    title: "Bàn giao + BBNT + ĐNTT",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Bàn giao đơn hàng, ký BBNT & gửi ĐNTT phần còn lại",
+    defaultChecklist: ["Giao hàng cho khách", "Ký BBNT & gửi ĐNTT"],
+    kind: "normal",
+  },
+];
+
+export const BOOKMARK_READY_STOCK_STAGES: ProductStageDef[] = [
+  {
+    title: "Báo giá, kiểm tồn kho & xác nhận đơn",
+    slaDays: 1,
+    phase: "pre_deposit",
+    defaultTaskTitle: "Báo giá Bookmark có sẵn, kiểm tồn kho & xác nhận mẫu khách đặt",
+    defaultChecklist: ["Kiểm tồn kho mẫu Bookmark", "Xác nhận số lượng & nhu cầu khắc tên đế gỗ", "Chốt báo giá & đơn hàng"],
+    kind: "normal",
+  },
+  {
+    title: "Khắc tên đế gỗ",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Khắc tên / logo lên đế gỗ theo yêu cầu khách hàng",
+    defaultChecklist: ["Chốt nội dung khắc tên đế gỗ", "Triển khai khắc laser & kiểm tra"],
+    kind: "wood_engraving",
+  },
+  {
+    title: "Đóng gói",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Kiểm hàng & đóng gói Bookmark hoàn thiện",
+    defaultChecklist: ["Xuất kho đủ số lượng", "Đóng gói hộp quà & tem nhãn"],
+    kind: "normal",
+  },
+  {
+    title: "Bàn giao + ĐNTT",
+    slaDays: 2,
+    phase: "post_deposit",
+    defaultTaskTitle: "Bàn giao đơn hàng Bookmark & gửi ĐNTT thanh toán",
+    defaultChecklist: ["Giao hàng tận nơi cho khách", "Ký xác nhận & gửi ĐNTT"],
+    kind: "normal",
+  },
+];
+
+export function calculateProductSchedule(params: {
+  flowType: KmGiftFlowType;
+  depositDate: string;
+  customStages?: ProductStageDef[];
+  readyStages?: ProductStageDef[];
+  options?: ProductSlaOptions;
+  slaOverrides?: Record<string, number>;
+}): { stages: CalculatedSlaStage[]; totalDays: number; estimatedFinishDate: string } {
+  const opts = params.options || {};
+  const rawDefs =
+    params.flowType === "ready_stock"
+      ? (params.readyStages && params.readyStages.length > 0 ? params.readyStages : BOOKMARK_READY_STOCK_STAGES)
+      : (params.customStages && params.customStages.length > 0 ? params.customStages : BOOKMARK_CUSTOM_STAGES);
+
+  const activeDefs: SlaStageTemplate[] = [];
+  let order = 1;
+  for (const def of rawDefs) {
+    if (def.kind === "gold_plating") {
+      if (!opts.goldPlating) continue;
+      const gDays =
+        typeof opts.goldPlatingDays === "number" && Number.isFinite(opts.goldPlatingDays)
+          ? Math.max(1, Math.round(opts.goldPlatingDays))
+          : def.slaDays;
+      activeDefs.push({
+        stepOrder: order++,
+        title: def.title,
+        slaDays: gDays,
+        phase: def.phase || "post_deposit",
+        defaultTaskTitle: def.defaultTaskTitle || def.title,
+        defaultChecklist: def.defaultChecklist || [],
+      });
+      continue;
+    }
+
+    if (def.kind === "shipping") {
+      const method = opts.shippingMethod === "unofficial" ? "unofficial" : "official";
+      const defaultShipDays = method === "unofficial" ? 3 : 18;
+      const shipDays =
+        typeof opts.shippingDays === "number" && Number.isFinite(opts.shippingDays) && opts.shippingDays > 0
+          ? Math.round(opts.shippingDays)
+          : defaultShipDays;
+      const shipLabel = method === "unofficial" ? "Tiểu ngạch" : "Chính ngạch";
+      activeDefs.push({
+        stepOrder: order++,
+        title: `${def.title} (${shipLabel})`,
+        slaDays: shipDays,
+        phase: def.phase || "post_deposit",
+        defaultTaskTitle: `${def.defaultTaskTitle || def.title} — ${shipLabel}`,
+        defaultChecklist: def.defaultChecklist || [],
+      });
+      continue;
+    }
+
+    if (def.kind === "wood_engraving") {
+      if (!opts.woodEngraving) continue;
+      const engDays =
+        typeof opts.woodEngravingDays === "number" && Number.isFinite(opts.woodEngravingDays)
+          ? Math.max(0, Math.round(opts.woodEngravingDays))
+          : def.slaDays;
+      activeDefs.push({
+        stepOrder: order++,
+        title: def.title,
+        slaDays: engDays,
+        phase: def.phase || "post_deposit",
+        defaultTaskTitle: def.defaultTaskTitle || def.title,
+        defaultChecklist: def.defaultChecklist || [],
+      });
+      continue;
+    }
+
+    activeDefs.push({
+      stepOrder: order++,
+      title: def.title,
+      slaDays: Math.max(0, Number(def.slaDays) || 0),
+      phase: def.phase || "post_deposit",
+      defaultTaskTitle: def.defaultTaskTitle || def.title,
+      defaultChecklist: def.defaultChecklist || [],
+    });
+  }
+
+  const anchor = params.depositDate || new Date().toISOString().slice(0, 10);
+  const stages: CalculatedSlaStage[] = [];
+  let cursor = anchor;
+  let totalDays = 0;
+
+  for (const st of activeDefs) {
+    const slaDays =
+      params.slaOverrides && typeof params.slaOverrides[st.title] === "number"
+        ? Math.max(0, params.slaOverrides[st.title]!)
+        : st.slaDays;
+    const startDate = cursor;
+    const endDate = addDaysIso(startDate, slaDays);
+    stages.push({ ...st, slaDays, startDate, endDate });
+    cursor = endDate;
+    totalDays += slaDays;
+  }
+
+  return {
+    stages,
+    totalDays,
+    estimatedFinishDate: cursor,
+  };
+}
+
 /**
  * Tính lịch SLA dây chuyền xuôi từ mốc ngày bắt đầu (hoặc ngày ký HĐ / tạm ứng).
  * Mọi bước theo đúng thứ tự stepOrder 1 -> N đều cộng dồn xuôi về sau, không tính lùi.
