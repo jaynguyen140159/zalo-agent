@@ -391,6 +391,7 @@ export const portalRoutes = new Hono()
         return c.html(renderPortalAuthHtml(!hasPortalAdmin()));
       }
     }
+    c.header("Cache-Control", "no-store, no-cache, must-revalidate");
     return c.html(renderPortalHtml());
   })
 

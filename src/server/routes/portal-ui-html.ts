@@ -1026,20 +1026,20 @@ export function renderPortalHtml(): string {
       </div>
 
       <nav class="nav-list">
-        <button class="nav-item active" data-tab="projects" data-bu="KM Gift" onclick="openBusinessUnit('KM Gift')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Dự án Khởi Minh Gift
-        </button>
-        <button class="nav-item" data-tab="projects" data-bu="KM Brand" onclick="openBusinessUnit('KM Brand')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg></span> Dự án KM Brand
-        </button>
-        <button class="nav-item" data-tab="projects" data-bu="Homeplanner" onclick="openBusinessUnit('Homeplanner')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span> Dự án Homeplanner
-        </button>
-        <button class="nav-item" data-tab="customers" onclick="switchTab('customers')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> Khách hàng &amp; Lợi Nhuận
+        <button class="nav-item active" data-tab="customers" onclick="switchTab('customers')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> 1. Khách hàng &amp; Dự án
         </button>
         <button class="nav-item" data-tab="products" onclick="switchTab('products')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Sản phẩm &amp; SLA chuẩn
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> 2. Sản phẩm &amp; SLA chuẩn
+        </button>
+        <button class="nav-item" data-tab="projects" data-bu="KM Gift" onclick="openBusinessUnit('KM Gift')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Tổng quan Khởi Minh Gift
+        </button>
+        <button class="nav-item" data-tab="projects" data-bu="KM Brand" onclick="openBusinessUnit('KM Brand')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg></span> Tổng quan KM Brand
+        </button>
+        <button class="nav-item" data-tab="projects" data-bu="Homeplanner" onclick="openBusinessUnit('Homeplanner')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span> Tổng quan Homeplanner
         </button>
         <button class="nav-item" data-tab="tracker" onclick="switchTab('tracker')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span> Theo dõi tiến độ chung
@@ -1071,7 +1071,7 @@ export function renderPortalHtml(): string {
       <header class="topbar">
         <div class="topbar-left">
           <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg class="ic" aria-hidden="true"><use href="#ic-menu"/></svg></button>
-          <h1 class="page-title" id="topbar-title">Dự án Khởi Minh Gift</h1>
+          <h1 class="page-title" id="topbar-title">Khách hàng &amp; Dự án</h1>
         </div>
         <div class="topbar-actions" id="topbar-actions">
           <button class="btn btn-soft" id="btn-admin-auth" onclick="openPortalAccountModal()"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Tài khoản</button>
@@ -1081,7 +1081,7 @@ export function renderPortalHtml(): string {
 
       <div class="content-wrap">
         <!-- TAB 0: DỰ ÁN KHỞI MINH GIFT / HOMEPLANNER (2 CẤP: TỔNG HỢP -> CHI TIẾT DỰ ÁN) -->
-        <section class="panel active" id="panel-projects">
+        <section class="panel" id="panel-projects">
           <input type="hidden" id="filter-bu" value="KM Gift">
 
           <!-- CẤP 1: BẢNG TỔNG HỢP CÁC DỰ ÁN -->
@@ -1118,14 +1118,20 @@ export function renderPortalHtml(): string {
                   </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <button class="btn btn-primary btn-sm" onclick="toggleKmGiftCreator()">+ Tạo Dự án mới (Auto SLA)</button>
+                  <button class="btn btn-primary btn-sm" onclick="toggleKmGiftCreator()">+ Tạo Dự án mới</button>
                 </div>
               </div>
               <div id="km-gift-creator" style="display:none; padding:16px 20px; background:var(--bg-subtle); border-bottom:1px solid var(--border);">
-                <div style="font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:10px;">Khởi tạo Dự án mới theo quy trình chuẩn</div>
+                <div style="font-size:13px; font-weight:700; color:var(--text-main); margin-bottom:10px;">Tạo Dự án mới (Sau khi tạo sẽ chọn Sản phẩm &amp; tính SLA trong dự án)</div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:end;">
                   <div class="field">
-                    <label>Tên dự án / Khách hàng</label>
+                    <label>Khách hàng</label>
+                    <select class="select" id="new-km-customer">
+                      <option value="">-- Tự tạo khách theo tên dự án --</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Tên dự án (*)</label>
                     <input class="input" id="new-km-name" placeholder="VD: Quà tặng Công ty ABC">
                   </div>
                   <div class="field">
@@ -1136,25 +1142,8 @@ export function renderPortalHtml(): string {
                       <option value="Homeplanner">Homeplanner</option>
                     </select>
                   </div>
-                  <div class="field">
-                    <label>Khách hàng (Gom nhiều dự án)</label>
-                    <select class="select" id="new-km-customer">
-                      <option value="">-- Tự tạo theo tên dự án --</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Loại sản phẩm (Nhánh quy trình)</label>
-                    <select class="select" id="new-km-flow">
-                      <option value="customised">Không có sẵn</option>
-                      <option value="ready_stock">Hàng có sẵn</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Ngày bắt đầu / Mốc tính SLA</label>
-                    <input class="input" type="date" id="new-km-deposit">
-                  </div>
                   <div style="display:flex; gap:8px;">
-                    <button class="btn btn-primary" onclick="createKmGiftProject()">Tạo &amp; Tính SLA</button>
+                    <button class="btn btn-primary" onclick="createKmGiftProject()">Tạo &amp; Chọn sản phẩm →</button>
                     <button class="btn" onclick="toggleKmGiftCreator()">Đóng</button>
                   </div>
                 </div>
@@ -1211,8 +1200,8 @@ export function renderPortalHtml(): string {
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
-                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 1. Chi phí &amp; Báo giá</button>
-                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 2. SLA &amp; Giai đoạn</button>
+                  <button class="btn btn-soft btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 1. Chọn sản phẩm &amp; SLA</button>
+                  <button class="btn btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 2. Chi phí &amp; Báo giá</button>
                   <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg> Theo Trạng thái</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
@@ -1290,16 +1279,13 @@ export function renderPortalHtml(): string {
                 <div id="active-product-estimate-badge" class="badge done" style="font-size:12px;"></div>
               </div>
 
-              <div class="sla-controls" style="flex-wrap:wrap; gap:8px;">
+              <div class="sla-controls" id="sla-controls-bar" style="display:none; flex-wrap:wrap; gap:8px;">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu:</span>
+                  <span style="font-size:13px; font-weight:700; color:var(--text-main);"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Ngày bắt đầu sản phẩm:</span>
                   <input type="date" class="input" id="sla-deposit-date" style="height:34px; width:146px;" onchange="recalculateProjectSla()">
-                  <span style="font-size:12.5px; font-weight:600; color:var(--text-muted); margin-left:4px;">Tổng số ngày:</span>
-                  <input type="number" min="1" max="365" class="input" id="sla-total-days" placeholder="VD: 30" style="height:34px; width:84px;">
-                  <button type="button" class="btn btn-soft btn-sm" style="height:34px;" onclick="autoDistributeSlaDays()" title="Chia đều tổng số ngày vào từng bước để chỉnh sửa tiếp">Chia đều &amp; điền SLA</button>
                   <span id="sla-flow-badge" class="badge"></span>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick="recalculateProjectSla()"><svg class="ic" aria-hidden="true"><use href="#ic-zap"/></svg> Tính lại SLA xuôi về sau</button>
+                <button class="btn btn-primary btn-sm" onclick="recalculateProjectSla()"><svg class="ic" aria-hidden="true"><use href="#ic-zap"/></svg> Tính lại SLA xuôi</button>
               </div>
               <div class="sla-strip" id="sla-strip"></div>
             </div>
@@ -1404,7 +1390,7 @@ export function renderPortalHtml(): string {
         </section>
 
         <!-- TAB: KHÁCH HÀNG & TÍNH LỢI NHUẬN TỪNG DỰ ÁN (KM GIFT ↔ KM BRAND ↔ HOMEPLANNER) -->
-        <section class="panel" id="panel-customers">
+        <section class="panel active" id="panel-customers">
           <div id="customers-master-view">
             <div class="kpi-grid">
               <div class="kpi-card">
@@ -1607,11 +1593,11 @@ export function renderPortalHtml(): string {
               </div>
 
               <div id="cust-proj-creator" style="display:none; padding:16px 20px; background:var(--aux-tint); border-bottom:1px solid var(--border);">
-                <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo Dự án mới cho Khách hàng này</div>
+                <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Tạo Dự án mới cho Khách hàng này (Sau khi tạo sẽ chọn Sản phẩm &amp; tính SLA)</div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; align-items:end;">
                   <div class="field">
                     <label>Tên dự án (*)</label>
-                    <input class="input" id="cust-new-proj-name" placeholder="VD: Bộ nhận diện KM Brand T12">
+                    <input class="input" id="cust-new-proj-name" placeholder="VD: Quà tặng Tết 2027 - Bookmark">
                   </div>
                   <div class="field">
                     <label>Mảng kinh doanh</label>
@@ -1621,19 +1607,8 @@ export function renderPortalHtml(): string {
                       <option value="Homeplanner">Homeplanner</option>
                     </select>
                   </div>
-                  <div class="field">
-                    <label>Loại quy trình</label>
-                    <select class="select" id="cust-new-proj-flow">
-                      <option value="customised">Không có sẵn</option>
-                      <option value="ready_stock">Hàng có sẵn</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Ngày bắt đầu / Mốc SLA</label>
-                    <input class="input" type="date" id="cust-new-proj-deposit">
-                  </div>
                   <div style="display:flex; gap:6px;">
-                    <button class="btn btn-primary" onclick="createProjectForCustomer()">Tạo dự án</button>
+                    <button class="btn btn-primary" onclick="createProjectForCustomer()">Tạo &amp; Chọn sản phẩm →</button>
                     <button class="btn" onclick="toggleCustProjCreator()">Đóng</button>
                   </div>
                 </div>
@@ -2233,7 +2208,7 @@ export function renderPortalHtml(): string {
           btn.classList.toggle('active', bTab === 'projects' && bBu === activeBu);
         });
       }
-      setProjectView('costs');
+      setProjectView('stages');
     }
 
     function switchTab(tab) {
@@ -2667,19 +2642,17 @@ export function renderPortalHtml(): string {
       var name = document.getElementById('cust-new-proj-name').value.trim();
       if (!name) { showToast('Vui lòng nhập tên dự án', true); return; }
       var bu = document.getElementById('cust-new-proj-bu').value;
-      var flow = document.getElementById('cust-new-proj-flow').value;
-      var dep = document.getElementById('cust-new-proj-deposit').value;
       var res = await fetch('/portal/api/projects/km-gift-template', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, businessUnit: bu, flowType: flow, depositDate: dep, customerId: activeCustomerId })
+        body: JSON.stringify({ name: name, businessUnit: bu, customerId: activeCustomerId })
       });
       var data = await res.json();
       if (data.ok) {
         document.getElementById('cust-new-proj-name').value = '';
         document.getElementById('cust-proj-creator').style.display = 'none';
-        showToast('Đã tạo dự án "' + name + '" (' + buDisplayName(bu) + ') cho khách hàng!');
-        await loadCustomersTab();
+        showToast('Đã tạo dự án "' + name + '" — mời chọn sản phẩm & SLA!');
+        openProjectFromCustomer(data.id);
       } else {
         showToast(data.error || 'Lỗi tạo dự án', true);
       }
@@ -3829,8 +3802,6 @@ export function renderPortalHtml(): string {
       var businessUnit = document.getElementById('new-km-bu').value;
       var customerSel = document.getElementById('new-km-customer');
       var customerId = customerSel && customerSel.value ? Number(customerSel.value) : null;
-      var flowType = document.getElementById('new-km-flow').value;
-      var depositDate = document.getElementById('new-km-deposit').value;
       if (!name) {
         showToast('Vui lòng nhập tên dự án', true);
         return;
@@ -3838,14 +3809,14 @@ export function renderPortalHtml(): string {
       var res = await fetch('/portal/api/projects/km-gift-template', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, businessUnit: businessUnit, customerId: customerId, flowType: flowType, depositDate: depositDate })
+        body: JSON.stringify({ name: name, businessUnit: businessUnit, customerId: customerId })
       });
       var data = await res.json();
       if (data.ok) {
         document.getElementById('new-km-name').value = '';
         document.getElementById('km-gift-creator').style.display = 'none';
         activeBu = businessUnit;
-        showToast('Đã tạo dự án và tự tính toàn bộ deadline SLA!');
+        showToast('Đã tạo dự án — mời chọn sản phẩm để tính SLA!');
         openProjectDetail(data.id);
       } else {
         showToast(data.error || 'Lỗi tạo dự án', true);
@@ -4670,28 +4641,38 @@ export function renderPortalHtml(): string {
       }
 
       var slaBar = document.getElementById('project-sla-bar');
+      var slaCtrlBar = document.getElementById('sla-controls-bar');
       var showSla = projectViewMode !== 'costs' && ap;
       if (slaBar && showSla) {
         slaBar.style.display = 'flex';
-        document.getElementById('sla-deposit-date').value = (activePP && activePP.start_date) || ap.deposit_date || '';
-        document.getElementById('sla-flow-badge').textContent = activePP
-          ? (activePP.product_name + ' • ' + (activePP.flow_type === 'ready_stock' ? 'Có sẵn' : 'Thiết kế riêng'))
-          : (ap.flow_type === 'ready_stock' ? 'Hàng có sẵn' : 'Không có sẵn');
-        document.getElementById('sla-strip').innerHTML = stages.map(function(st) {
-          var isAnchor = st.step_order === 1;
-          return '<div class="sla-node' + (isAnchor ? ' anchor' : '') + '">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">' +
-              '<div class="sla-node-title" title="' + esc(st.title) + '">' + esc(st.step_order + '. ' + st.title) + '</div>' +
-              '<button type="button" style="border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:11px; padding:0 2px;" title="Xoá giai đoạn" onclick="deleteStageById(' + st.id + ')">✕</button>' +
-            '</div>' +
-            '<div class="sla-node-dates">' + fmtShortDate(st.start_date) + ' → ' + fmtShortDate(st.end_date) + '</div>' +
-            '<div class="sla-days-row">' +
-              '<span>SLA:</span>' +
-              '<input type="number" min="0" max="180" class="sla-days-input" data-stage-id="' + st.id + '" value="' + (Number(st.sla_days) || 0) + '" onchange="recalculateProjectSla()">' +
-              '<span>ngày</span>' +
-            '</div>' +
-          '</div>';
-        }).join('');
+        if (activePP) {
+          if (slaCtrlBar) slaCtrlBar.style.display = 'flex';
+          document.getElementById('sla-deposit-date').value = activePP.start_date || ap.deposit_date || '';
+          document.getElementById('sla-flow-badge').textContent =
+            activePP.product_name + ' • ' + (activePP.flow_type === 'ready_stock' ? 'Có sẵn' : 'Thiết kế riêng');
+          document.getElementById('sla-strip').innerHTML = stages.map(function(st) {
+            var isAnchor = st.step_order === 1;
+            return '<div class="sla-node' + (isAnchor ? ' anchor' : '') + '">' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">' +
+                '<div class="sla-node-title" title="' + esc(st.title) + '">' + esc(st.step_order + '. ' + st.title) + '</div>' +
+                '<button type="button" style="border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:11px; padding:0 2px;" title="Xoá giai đoạn" onclick="deleteStageById(' + st.id + ')">✕</button>' +
+              '</div>' +
+              '<div class="sla-node-dates">' + fmtShortDate(st.start_date) + ' → ' + fmtShortDate(st.end_date) + '</div>' +
+              '<div class="sla-days-row">' +
+                '<span>SLA:</span>' +
+                '<input type="number" min="0" max="180" class="sla-days-input" data-stage-id="' + st.id + '" value="' + (Number(st.sla_days) || 0) + '" onchange="recalculateProjectSla()">' +
+                '<span>ngày</span>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        } else {
+          if (slaCtrlBar) slaCtrlBar.style.display = 'none';
+          document.getElementById('sla-strip').innerHTML = '';
+          var pickerBox = document.getElementById('project-product-picker');
+          if (pickerBox && pickerBox.style.display === 'none' && (pmData.products || []).length > 0) {
+            toggleProjectProductPicker(true);
+          }
+        }
       } else if (slaBar) {
         slaBar.style.display = 'none';
       }
@@ -6258,10 +6239,11 @@ export function renderPortalHtml(): string {
       loadPersonalStatus();
     }
 
-    // Init
+    // Init: mở thẳng luồng mới Khách hàng -> Chọn dự án -> Chọn sản phẩm -> SLA & Giai đoạn
     initAdminMode();
     loadPersonalStatus();
     loadProjectsData();
+    loadCustomersTab();
     loadWorkTracker();
   </script>
   <div id="doc-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
