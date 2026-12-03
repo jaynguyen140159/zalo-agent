@@ -1202,7 +1202,6 @@ export function renderPortalHtml(): string {
                 <div class="segmented-tabs">
                   <button class="btn btn-soft btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 1. Chọn sản phẩm &amp; SLA</button>
                   <button class="btn btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 2. Chi phí &amp; Báo giá</button>
-                  <button class="btn btn-sm" id="btn-view-kanban" onclick="setProjectView('kanban')"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg> Theo Trạng thái</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1365,7 +1364,7 @@ export function renderPortalHtml(): string {
                   <thead>
                     <tr>
                       <th style="width:68px; text-align:center;" title="Tick để chọn sản phẩm/hạng mục đưa vào file Báo giá"><label style="display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; font-size:11px; margin:0;"><span>Báo giá</span><input type="checkbox" id="chk-all-costs-quote" onchange="toggleAllCostsInQuote(this.checked)"></label></th>
-                      <th>Giai đoạn</th>
+                      <th style="min-width:130px;">Sản phẩm</th>
                       <th style="min-width:128px;">Ảnh SP (Báo giá)</th>
                       <th style="min-width:240px;">Hạng mục &amp; Quy cách (Hiển thị đầy đủ)</th>
                       <th>Freelancer / NCC</th>
@@ -2237,7 +2236,8 @@ export function renderPortalHtml(): string {
       document.getElementById('project-table-view').style.display = mode === 'table' ? 'block' : 'none';
       document.getElementById('project-costs-view').style.display = mode === 'costs' ? 'block' : 'none';
       document.getElementById('btn-view-stages').className = 'btn btn-sm ' + (mode === 'stages' ? 'btn-soft' : '');
-      document.getElementById('btn-view-kanban').className = 'btn btn-sm ' + (mode === 'kanban' ? 'btn-soft' : '');
+      var btnKanban = document.getElementById('btn-view-kanban');
+      if (btnKanban) btnKanban.className = 'btn btn-sm ' + (mode === 'kanban' ? 'btn-soft' : '');
       document.getElementById('btn-view-table').className = 'btn btn-sm ' + (mode === 'table' ? 'btn-soft' : '');
       document.getElementById('btn-view-costs').className = 'btn btn-sm ' + (mode === 'costs' ? 'btn-soft' : '');
       if (mode === 'costs') loadProjectCosts();
@@ -2348,11 +2348,12 @@ export function renderPortalHtml(): string {
         return;
       }
 
+      var catalogProds = pmData.products || [];
       tbody.innerHTML = costs.map(function(c) {
-        var stageOpts = '<option value="">--</option>';
-        for (var i = 0; i < stages.length; i++) {
-          var st = stages[i];
-          stageOpts += '<option value="' + st.id + '"' + (Number(st.id) === Number(c.stage_id) ? ' selected' : '') + '>' + esc(st.title) + '</option>';
+        var prodOpts = '<option value="">-- Chọn SP --</option>';
+        for (var i = 0; i < catalogProds.length; i++) {
+          var pr = catalogProds[i];
+          prodOpts += '<option value="' + pr.id + '"' + (Number(pr.id) === Number(c.product_id) ? ' selected' : '') + '>' + esc(pr.name) + '</option>';
         }
         var attLink = '';
         if (c.has_attachment || c.attachment_data) {
@@ -2372,7 +2373,7 @@ export function renderPortalHtml(): string {
         var rowStyle = showChecked ? '' : ' style="opacity:0.72; background:#F8FAFC;"';
         return '<tr' + rowStyle + '>' +
           '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" title="Tick để đưa vào Báo giá" ' + (showChecked ? 'checked' : '') + ' onchange="toggleCostInQuote(' + c.id + ', this.checked)"></td>' +
-          '<td><select class="select" style="height:30px; font-size:12px; max-width:115px;" onchange="updateCostRow(' + c.id + ', {stage_id: Number(this.value) || null})">' + stageOpts + '</select></td>' +
+          '<td><select class="select" style="height:30px; font-size:12px; max-width:135px;" onchange="onCostRowProductChange(' + c.id + ', Number(this.value) || null)">' + prodOpts + '</select></td>' +
           '<td>' + imgCellHtml + '</td>' +
           '<td><textarea class="wt-cell-input" rows="2" style="font-weight:600; min-width:230px; white-space:pre-wrap; resize:vertical; line-height:1.4;" onchange="updateCostRow(' + c.id + ', {item_name: this.value})">' + esc(c.item_name) + '</textarea></td>' +
           '<td><input class="wt-cell-input" style="min-width:120px;" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"></td>' +
@@ -2917,12 +2918,44 @@ export function renderPortalHtml(): string {
       showToast(checked ? 'Đã chọn tất cả hạng mục vào Báo giá' : 'Đã bỏ chọn toàn bộ hạng mục khỏi Báo giá');
     }
 
+    async function onCostRowProductChange(costId, productId) {
+      var patch = { product_id: productId };
+      if (productId) {
+        var prod = (pmData.products || []).find(function(p) { return Number(p.id) === Number(productId); });
+        var curCost = (projectCostsData && projectCostsData.costs || []).find(function(c) { return Number(c.id) === Number(costId); });
+        if (prod) {
+          if (curCost && !curCost.product_image && prod.image_url) patch.product_image = prod.image_url;
+          if (curCost && (!curCost.item_name || !curCost.item_name.trim())) patch.item_name = prod.name;
+        }
+      }
+      await updateCostRow(costId, patch);
+    }
+
+    function onNewCostProductSelect() {
+      var sel = document.getElementById('new-cost-product');
+      var pid = sel && sel.value ? Number(sel.value) : null;
+      if (!pid) return;
+      var prod = (pmData.products || []).find(function(p) { return Number(p.id) === pid; });
+      if (!prod) return;
+      var nameInp = document.getElementById('new-cost-name');
+      if (nameInp && !nameInp.value.trim()) nameInp.value = prod.name;
+      var imgInp = document.getElementById('new-cost-image-url');
+      if (imgInp && prod.image_url) imgInp.value = prod.image_url;
+    }
+
     function toggleCostCreator() {
       var box = document.getElementById('cost-creator-box');
       if (!box) return;
       var willOpen = box.style.display === 'none' || !box.style.display;
       box.style.display = willOpen ? 'flex' : 'none';
       if (willOpen) {
+        var prodSel = document.getElementById('new-cost-product');
+        if (prodSel) {
+          var prods = pmData.products || [];
+          prodSel.innerHTML = '<option value="">-- Chọn sản phẩm (tự điền tên & ảnh) --</option>' + prods.map(function(p) {
+            return '<option value="' + p.id + '">' + esc(p.name) + (p.code ? ' (' + esc(p.code) + ')' : '') + '</option>';
+          }).join('');
+        }
         var inp = document.getElementById('new-cost-name');
         if (inp) setTimeout(function() { inp.focus(); }, 50);
       }
@@ -2930,7 +2963,9 @@ export function renderPortalHtml(): string {
 
     async function submitNewCostItem() {
       var name = document.getElementById('new-cost-name').value.trim();
-      if (!name) { showToast('Vui lòng nhập tên hạng mục', true); return; }
+      var prodSel = document.getElementById('new-cost-product');
+      var productId = prodSel && prodSel.value ? Number(prodSel.value) : null;
+      if (!name) { showToast('Vui lòng nhập tên hạng mục hoặc chọn sản phẩm', true); return; }
       var vendor = document.getElementById('new-cost-vendor').value.trim();
       var costAmount = parseVndNumber(document.getElementById('new-cost-amount').value);
       var qty = Math.max(1, Number(document.getElementById('new-cost-qty').value) || 1);
@@ -2958,6 +2993,7 @@ export function renderPortalHtml(): string {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          product_id: productId,
           item_name: name,
           vendor_name: vendor,
           cost_amount: costAmount,
@@ -6490,8 +6526,17 @@ export function renderPortalHtml(): string {
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div class="field" style="grid-column:1 / -1;">
+          <label for="new-cost-product">Chọn sản phẩm (tự điền tên &amp; ảnh sản phẩm)</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select class="select" id="new-cost-product" style="flex:1;" onchange="onNewCostProductSelect()">
+              <option value="">-- Chọn sản phẩm --</option>
+            </select>
+            <button type="button" class="btn btn-soft btn-sm" style="height:36px;" onclick="openProductCreatorModal()">+ Tạo SP mới</button>
+          </div>
+        </div>
+        <div class="field" style="grid-column:1 / -1;">
           <label for="new-cost-name">Tên hạng mục &amp; Quy cách (*)</label>
-          <input class="input" id="new-cost-name" placeholder="VD: In ấn hộp quà cứng + ép kim logo">
+          <input class="input" id="new-cost-name" placeholder="VD: Bookmark đồng mạ vàng, Đế gỗ khắc tên...">
         </div>
         <div class="field">
           <label for="new-cost-vendor">Freelancer / NCC</label>

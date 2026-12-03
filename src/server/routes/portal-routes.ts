@@ -1959,7 +1959,7 @@ export const portalRoutes = new Hono()
       : undefined;
     const costs = db
       .prepare(
-        `SELECT pc.id, pc.project_id, pc.stage_id, s.title as stage_title, pc.category, pc.item_name,
+        `SELECT pc.id, pc.project_id, pc.stage_id, pc.product_id, s.title as stage_title, pc.category, pc.item_name,
                 pc.vendor_name, pc.cost_amount, pc.quantity, pc.unit, pc.duration_days, pc.markup_factor,
                 pc.description_specs, pc.payment_status, pc.contract_ref, pc.attachment_name,
                 CASE WHEN pc.attachment_data IS NOT NULL AND pc.attachment_data != '' THEN 1 ELSE 0 END as has_attachment,
@@ -1974,6 +1974,7 @@ export const portalRoutes = new Hono()
         id: number;
         project_id: number;
         stage_id: number | null;
+        product_id?: number | null;
         stage_title?: string;
         category: string;
         item_name: string;
@@ -2117,6 +2118,7 @@ export const portalRoutes = new Hono()
     const body = await c.req.json<{
       id?: number;
       stage_id?: number | null;
+      product_id?: number | null;
       category?: string;
       item_name: string;
       vendor_name?: string;
@@ -2138,24 +2140,26 @@ export const portalRoutes = new Hono()
 
     if (body.id) {
       const existing = db
-        .prepare("SELECT attachment_name, attachment_data, show_in_quote, product_image FROM pm_project_costs WHERE id = ? AND project_id = ?")
+        .prepare("SELECT product_id, attachment_name, attachment_data, show_in_quote, product_image FROM pm_project_costs WHERE id = ? AND project_id = ?")
         .get(body.id, projectId) as
-        | { attachment_name?: string; attachment_data?: string; show_in_quote?: number; product_image?: string }
+        | { product_id?: number | null; attachment_name?: string; attachment_data?: string; show_in_quote?: number; product_image?: string }
         | undefined;
       const attName = body.attachment_name !== undefined ? body.attachment_name : existing?.attachment_name || "";
       const attData = body.attachment_data !== undefined ? body.attachment_data : existing?.attachment_data || "";
       const prodImg = body.product_image !== undefined ? body.product_image : existing?.product_image || "";
+      const prodId = body.product_id !== undefined ? (body.product_id ? Number(body.product_id) : null) : existing?.product_id ?? null;
       const showQuote =
         body.show_in_quote !== undefined ? (Number(body.show_in_quote) ? 1 : 0) : existing?.show_in_quote ?? 1;
 
       db.prepare(
         `UPDATE pm_project_costs
-         SET stage_id = ?, category = ?, item_name = ?, vendor_name = ?, cost_amount = ?, quantity = ?, unit = ?,
+         SET stage_id = ?, product_id = ?, category = ?, item_name = ?, vendor_name = ?, cost_amount = ?, quantity = ?, unit = ?,
              duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, contract_ref = ?,
              attachment_name = ?, attachment_data = ?, show_in_quote = ?, product_image = ?
          WHERE id = ? AND project_id = ?`,
       ).run(
         body.stage_id ?? null,
+        prodId,
         body.category || "Sản xuất",
         body.item_name.trim(),
         body.vendor_name || "",
@@ -2180,12 +2184,13 @@ export const portalRoutes = new Hono()
     const row = db
       .prepare(
         `INSERT INTO pm_project_costs
-          (project_id, stage_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, contract_ref, attachment_name, attachment_data, show_in_quote, product_image)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, contract_ref, attachment_name, attachment_data, show_in_quote, product_image)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         projectId,
         body.stage_id ?? null,
+        body.product_id ? Number(body.product_id) : null,
         body.category || "Sản xuất",
         body.item_name.trim(),
         body.vendor_name || "",
