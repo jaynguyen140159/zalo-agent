@@ -1185,7 +1185,7 @@ export function renderPortalHtml(): string {
                   </div>
                 </div>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 20px;">
                 <input class="input" id="master-projects-search" style="max-width:360px; flex:1;" placeholder="Tìm theo tên dự án, khách hàng hoặc mã hợp đồng..." oninput="renderProjectsTab()">
                 <div id="master-projects-count" style="font-size:12px; color:var(--text-muted);"></div>
               </div>
@@ -3908,7 +3908,7 @@ export function renderPortalHtml(): string {
           '</tr>';
         }).join('');
         var qtyPad = String(totalQty).padStart(2, '0');
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
           '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>---------------o0o---------------</div>' +
           '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:14px 0 4px;">BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA</div>' +
           '<div style="text-align:center;font-weight:bold;margin-bottom:12px;">Số: ' + esc(bbntNo) + '</div>' +
@@ -3953,7 +3953,7 @@ export function renderPortalHtml(): string {
       // 2. GIẤY ĐỀ NGHỊ TẠM ỨNG (Đúng 100% mẫu PDF Khởi Minh CST)
       if (docType === 'advance_request') {
         var transferNoteAdv = toUnsignedUpper(custName + ' TAM UNG ' + advPct + 'PT DON HANG ' + (ap.name || 'BOOKMARK'));
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.55;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
           '<table style="width:100%;border:none;margin-bottom:6px;border-collapse:collapse;"><tr>' +
             '<td style="border:none;text-align:center;width:46%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
             '<td style="border:none;text-align:center;width:54%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
@@ -4065,7 +4065,7 @@ export function renderPortalHtml(): string {
           '</tr>';
         }).join('');
         var wordsClean = vndToVietnameseWords(grandTotal).replace(/\\.\\/\\.$/, '.');
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
           '<div style="text-align:center;line-height:1.35;">' +
             '<div style="font-weight:bold;font-size:13pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>' +
             '<div style="font-weight:bold;font-size:13pt;">Độc lập - Tự do - Hạnh phúc</div>' +
@@ -4135,7 +4135,7 @@ export function renderPortalHtml(): string {
       var rowsHtml = useItems.map(function(item, idx) {
         return '<tr><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (idx + 1) + '</td><td style="border:1px solid #000;padding:6px 8px;">' + esc(item.item_name) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + esc(item.unit || 'Chiếc') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (item.quantity || 1) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;font-weight:bold;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
       }).join('');
-      return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+      return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
         '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">-----o0o-----</span></div>' +
         '<div style="text-align:center;font-size:16pt;font-weight:bold;margin:14px 0 4px;">HỢP ĐỒNG CUNG CẤP HÀNG HÓA</div>' +
         '<div style="text-align:center;font-size:13.5pt;margin-bottom:12px;">Số: <strong>' + esc(contractCode) + '</strong></div>' +
@@ -4171,22 +4171,22 @@ export function renderPortalHtml(): string {
         sheet.innerHTML = innerQuoteHtml;
       } else if (activePreviewDocType === 'contract') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 60px';
+        sheet.style.padding = '76px 76px 76px 113px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Hợp Đồng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('contract');
       } else if (activePreviewDocType === 'advance_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 60px';
+        sheet.style.padding = '76px 76px 76px 113px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Tạm Ứng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('advance_request');
       } else if (activePreviewDocType === 'payment_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 60px';
+        sheet.style.padding = '76px 76px 76px 113px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Thanh Toán';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('payment_request');
       } else {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 60px';
+        sheet.style.padding = '76px 76px 76px 113px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Biên Bản Giao Nhận & Nghiệm Thu';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('acceptance');
       }
@@ -4297,6 +4297,37 @@ export function renderPortalHtml(): string {
       try { document.execCommand(cmd, false, val !== undefined ? val : null); } catch (e) {}
       saveDocSelectionRange();
     }
+    function docApplyLineHeight(val) {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet || !val) return;
+      sheet.focus();
+      restoreDocSelectionRange();
+      var sel = window.getSelection && window.getSelection();
+      var blocks = [];
+      var sel_ok = sel && sel.rangeCount > 0 && sheet.contains(sel.getRangeAt(0).commonAncestorContainer);
+      if (sel_ok) {
+        var rng = sel.getRangeAt(0);
+        var isBlock = function(el) { return /^(P|DIV|TD|TH|LI|H[1-6])$/.test(el.tagName); };
+        if (rng.collapsed) {
+          var n = rng.startContainer.nodeType === 1 ? rng.startContainer : rng.startContainer.parentElement;
+          while (n && n !== sheet && !isBlock(n)) n = n.parentElement;
+          if (n && n !== sheet) blocks.push(n);
+        } else {
+          sheet.querySelectorAll('p,div,td,th,li,h1,h2,h3,h4,h5,h6').forEach(function(el) {
+            if (rng.intersectsNode(el) && !el.querySelector('p,div,td,th,li')) blocks.push(el);
+          });
+        }
+      }
+      if (!blocks.length) { var root = sheet.firstElementChild; blocks.push(root || sheet); }
+      blocks.forEach(function(el) { el.style.lineHeight = val; });
+      scheduleDocDraftSave();
+    }
+    document.addEventListener('keydown', function(ev) {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet || ev.key !== 'Enter' || ev.shiftKey || !ev.target || !sheet.contains(ev.target)) return;
+      ev.preventDefault();
+      try { document.execCommand('insertLineBreak'); } catch (e) {}
+    });
     function docApplyFontSize(ptVal) {
       if (!ptVal) return;
       var sheet = document.getElementById('doc-preview-sheet');
@@ -4327,20 +4358,30 @@ export function renderPortalHtml(): string {
       var sheet = document.getElementById('doc-preview-sheet');
       var content = sheet ? sheet.innerHTML : '';
       var isQuote = activePreviewDocType === 'quote';
+      var common = '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;}html,body{margin:0;padding:0;background:#fff;}body{font-family:"Times New Roman",Times,serif;color:#000;}img{max-width:100%;}tr,img{page-break-inside:avoid;break-inside:avoid;}thead{display:table-header-group;}p{orphans:3;widows:3;}';
       var styleCss = isQuote
-        ? '@page{size:A4 landscape;margin:10mm;}body{font-family:"Times New Roman",Times,serif;color:#000;margin:0;padding:12px;background:#fff;font-size:11pt;line-height:1.4;}table{width:100%;border-collapse:collapse;}'
-        : '@page{size:A4 portrait;margin:16mm;}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:16px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}';
+        ? '@page{size:A4 landscape;margin:8mm;}' + common + 'body{font-size:11pt;line-height:1.4;}'
+        : '@page{size:A4 portrait;margin:20mm 20mm 20mm 30mm;}' + common + 'body{font-size:13pt;line-height:1.5;}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
 
     function printPreviewDoc() {
       var html = getEditedPreviewDocumentHtml();
-      var w = window.open('', '_blank', 'width=960,height=780');
-      if (!w) { showToast('Trình duyệt đang chặn cửa sổ in', true); return; }
-      w.document.open();
-      w.document.write(html);
-      w.document.close();
-      setTimeout(function() { w.focus(); w.print(); }, 250);
+      var old = document.getElementById('doc-print-frame');
+      if (old) old.remove();
+      var fr = document.createElement('iframe');
+      fr.id = 'doc-print-frame';
+      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(fr);
+      var d = fr.contentWindow.document;
+      d.open(); d.write(html); d.close();
+      var imgs = Array.prototype.slice.call(d.images || []);
+      var waits = imgs.map(function(im) { return im.complete ? Promise.resolve() : new Promise(function(r) { im.onload = im.onerror = r; }); });
+      Promise.all(waits).then(function() {
+        setTimeout(function() {
+          try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { showToast('Không mở được hộp thoại in', true); }
+        }, 200);
+      });
     }
 
     function loadHtml2PdfLib() {
@@ -4354,45 +4395,9 @@ export function renderPortalHtml(): string {
       });
     }
 
-    async function downloadPreviewPdf() {
-      var sheet = document.getElementById('doc-preview-sheet');
-      if (!sheet) return;
-      var prefixMap = {
-        quote: 'BaoGia_',
-        contract: 'HopDong_',
-        advance_request: 'GiayDeNghiTamUng_',
-        payment_request: 'GiayDeNghiThanhToan_',
-        acceptance: 'BienBanNghiemThu_'
-      };
-      var prefix = prefixMap[activePreviewDocType] || 'ChungTu_';
-      var fileName = prefix + (activeProjectId || 'du-an') + '.pdf';
-      try {
-        showToast('Đang tạo file PDF A4...');
-        var html2pdfFn = await loadHtml2PdfLib();
-        var prevShadow = sheet.style.boxShadow;
-        var prevBorder = sheet.style.border;
-        var prevRadius = sheet.style.borderRadius;
-        var prevPadding = sheet.style.padding;
-        sheet.style.boxShadow = 'none';
-        sheet.style.border = 'none';
-        sheet.style.borderRadius = '0';
-        sheet.style.padding = '0';
-        var isQuoteLandscape = activePreviewDocType === 'quote';
-        await html2pdfFn().set({
-          margin: isQuoteLandscape ? [8, 8, 8, 8] : [18, 19, 18, 19],
-          filename: fileName,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: isQuoteLandscape ? 'landscape' : 'portrait' }
-        }).from(sheet).save();
-        sheet.style.boxShadow = prevShadow;
-        sheet.style.border = prevBorder;
-        sheet.style.borderRadius = prevRadius;
-        sheet.style.padding = prevPadding;
-        showToast('Đã tải file ' + fileName);
-      } catch (e) {
-        printPreviewDoc();
-      }
+    function downloadPreviewPdf() {
+      showToast('Trong hộp thoại in, chọn "Lưu dưới dạng PDF" để có file nét (chữ dạng vector, không vỡ).');
+      printPreviewDoc();
     }
 
     function getPreviewExportPrefix() {
@@ -7465,6 +7470,14 @@ export function renderPortalHtml(): string {
           <option value="18pt">18 pt</option>
           <option value="20pt">20 pt</option>
           <option value="24pt">24 pt</option>
+        </select>
+        <select class="select" title="Giãn dòng" style="height:32px; font-size:12px; width:92px; padding:0 6px;" onchange="docApplyLineHeight(this.value); this.value='';">
+          <option value="">Giãn dòng</option>
+          <option value="1">1.0</option>
+          <option value="1.15">1.15</option>
+          <option value="1.5">1.5</option>
+          <option value="1.75">1.75</option>
+          <option value="2">2.0</option>
         </select>
         <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
         <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('bold')" title="In đậm (Ctrl/Cmd+B)" style="height:32px; min-width:32px; padding:0 8px; font-weight:800;">B</button>
