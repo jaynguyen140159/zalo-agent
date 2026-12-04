@@ -4157,6 +4157,51 @@ export function renderPortalHtml(): string {
       var modal = document.getElementById('doc-preview-modal');
       if (modal) modal.style.display = 'none';
     }
+    var savedDocRange = null;
+    function saveDocSelectionRange() {
+      var sheet = document.getElementById('doc-preview-sheet');
+      var sel = window.getSelection && window.getSelection();
+      if (!sheet || !sel || sel.rangeCount === 0) return;
+      var rng = sel.getRangeAt(0);
+      if (sheet.contains(rng.commonAncestorContainer)) {
+        savedDocRange = rng.cloneRange();
+      }
+    }
+    function restoreDocSelectionRange() {
+      if (!savedDocRange) return;
+      var sel = window.getSelection && window.getSelection();
+      if (!sel) return;
+      sel.removeAllRanges();
+      sel.addRange(savedDocRange);
+    }
+    document.addEventListener('selectionchange', saveDocSelectionRange);
+    function docExecCmd(cmd, val) {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet) return;
+      sheet.focus();
+      restoreDocSelectionRange();
+      try { document.execCommand(cmd, false, val !== undefined ? val : null); } catch (e) {}
+      saveDocSelectionRange();
+    }
+    function docApplyFontSize(ptVal) {
+      if (!ptVal) return;
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet) return;
+      sheet.focus();
+      restoreDocSelectionRange();
+      try {
+        document.execCommand('fontSize', false, '7');
+        var fonts = sheet.querySelectorAll('font[size="7"]');
+        for (var i = 0; i < fonts.length; i++) {
+          var f = fonts[i];
+          var sp = document.createElement('span');
+          sp.style.fontSize = ptVal;
+          while (f.firstChild) sp.appendChild(f.firstChild);
+          f.parentNode.replaceChild(sp, f);
+        }
+      } catch (e) {}
+      saveDocSelectionRange();
+    }
     document.addEventListener('keydown', function(ev) {
       if (ev.key === 'Escape') {
         var dm = document.getElementById('doc-preview-modal');
@@ -7231,6 +7276,40 @@ export function renderPortalHtml(): string {
           </div>
         </div>
         <button class="btn btn-soft btn-sm" onclick="closeDocPreviewModal()" aria-label="Đóng" title="Đóng (Esc)" style="flex-shrink:0; width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:15px;">✕</button>
+      </div>
+      <div style="background:#F8FAFC; padding:8px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-size:11.5px; font-weight:600; color:var(--text-muted); margin-right:2px;">Định dạng chữ:</span>
+        <select class="select" title="Cỡ chữ (pt)" style="height:28px; font-size:12px; width:78px; padding:0 6px;" onchange="docApplyFontSize(this.value); this.value='';">
+          <option value="">Cỡ chữ</option>
+          <option value="9pt">9 pt</option>
+          <option value="10pt">10 pt</option>
+          <option value="11pt">11 pt</option>
+          <option value="12pt">12 pt</option>
+          <option value="13pt">13 pt</option>
+          <option value="14pt">14 pt</option>
+          <option value="15pt">15 pt</option>
+          <option value="16pt">16 pt</option>
+          <option value="18pt">18 pt</option>
+          <option value="20pt">20 pt</option>
+          <option value="24pt">24 pt</option>
+        </select>
+        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('bold')" title="In đậm (Ctrl/Cmd+B)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; font-weight:800;">B</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('italic')" title="In nghiêng (Ctrl/Cmd+I)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; font-style:italic; font-family:Georgia,serif;">I</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('underline')" title="Gạch chân (Ctrl/Cmd+U)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; text-decoration:underline;">U</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('strikeThrough')" title="Gạch ngang chữ" style="height:28px; min-width:28px; padding:0 8px; background:#fff; text-decoration:line-through;">S</button>
+        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyLeft')" title="Căn trái" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Trái</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyCenter')" title="Căn giữa" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Giữa</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyRight')" title="Căn phải" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Phải</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyFull')" title="Căn đều 2 bên" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Đều</button>
+        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
+        <label title="Màu chữ" style="display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 8px; background:#fff; border:1px solid var(--border); border-radius:6px; font-size:11.5px; cursor:pointer;">
+          Màu <input type="color" value="#000000" onchange="docExecCmd('foreColor', this.value)" style="width:18px; height:18px; border:none; padding:0; background:none; cursor:pointer;">
+        </label>
+        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('undo')" title="Hoàn tác" style="height:28px; padding:0 8px; background:#fff;">↶</button>
+        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('redo')" title="Làm lại" style="height:28px; padding:0 8px; background:#fff;">↷</button>
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
         <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #CBD5E1; border-radius:8px; box-shadow:0 4px 16px rgba(15,23,42,0.06); outline:none; min-height:500px; color:#000; font-family:Times New Roman,Times,serif;"></div>
