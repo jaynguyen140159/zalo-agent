@@ -1352,57 +1352,21 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
 
-              <!-- BẢNG 1 (ĐỘC LẬP): DOANH THU DỰ ÁN THEO SET / HẠNG MỤC BÁN HÀNG (KM-01) -->
+              <!-- BẢNG 1 (ĐỘC LẬP): DOANH THU DỰ ÁN (KM-01) -->
               <div style="margin-bottom:20px; padding:14px 16px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                   <div>
-                    <div style="font-size:14px; font-weight:700; color:var(--text-main);">1. Bảng Doanh thu Dự án (Theo SET / Hạng mục bán hàng — Độc lập với Chi phí)</div>
-                    <div id="revenue-set-summary-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;">Nhập trực tiếp Doanh thu theo SET A/B/C mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-main);">1. Bảng Doanh thu Dự án (Độc lập với Chi phí)</div>
+                    <div id="revenue-set-summary-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;">Nhập trực tiếp Doanh thu mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="toggleRevenueCreator()">+ Thêm dòng Doanh thu (SET)</button>
-                </div>
-                <div id="revenue-creator-inline" style="display:none; padding:12px; background:#fff; border:1px solid var(--border); border-radius:10px; margin-bottom:10px;">
-                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end;">
-                    <div class="field" style="grid-column:span 2;">
-                      <label>Tên SET / Hạng mục doanh thu (*)</label>
-                      <input class="input" id="new-rev-name" placeholder="VD: SET A - Quà tặng cao cấp PVEP">
-                    </div>
-                    <div class="field">
-                      <label>ĐVT</label>
-                      <input class="input" id="new-rev-unit" value="bộ" placeholder="bộ / chiếc">
-                    </div>
-                    <div class="field">
-                      <label>SL</label>
-                      <input class="input" type="number" min="1" id="new-rev-qty" value="1">
-                    </div>
-                    <div class="field">
-                      <label>Đơn giá chưa VAT (VND)</label>
-                      <input class="input" id="new-rev-price" inputmode="numeric" placeholder="VD: 1.500.000" oninput="formatVndInputLive(this)">
-                    </div>
-                    <div class="field">
-                      <label>VAT (%)</label>
-                      <select class="select" id="new-rev-vat">
-                        <option value="8" selected>8%</option>
-                        <option value="10">10%</option>
-                        <option value="0">0% (Không VAT)</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label>Ghi chú</label>
-                      <input class="input" id="new-rev-notes" placeholder="Ghi chú SET...">
-                    </div>
-                    <div style="display:flex; gap:6px;">
-                      <button type="button" class="btn btn-primary btn-sm" style="height:36px;" onclick="submitNewRevenueItem()">Lưu SET</button>
-                      <button type="button" class="btn btn-sm" style="height:36px;" onclick="toggleRevenueCreator(false)">Đóng</button>
-                    </div>
-                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="addBlankRevenueRow()">+ Thêm dòng</button>
                 </div>
                 <div class="table-scroll" style="background:#fff; border:1px solid var(--border); border-radius:8px;">
                   <table>
                     <thead>
                       <tr>
                         <th style="width:68px;">Báo giá</th>
-                        <th style="min-width:220px;">Tên SET / Hạng mục Doanh thu</th>
+                        <th style="min-width:220px;">Hạng mục Doanh thu</th>
                         <th style="width:72px;">ĐVT</th>
                         <th style="width:68px;">SL</th>
                         <th style="min-width:130px;">Đơn giá chưa VAT</th>
@@ -1414,7 +1378,7 @@ export function renderPortalHtml(): string {
                       </tr>
                     </thead>
                     <tbody id="project-revenues-tbody">
-                      <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:16px;">Chưa có dòng doanh thu theo SET. Bấm "+ Thêm dòng Doanh thu (SET)" để nhập doanh thu độc lập.</td></tr>
+                      <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:16px;">Chưa có dòng doanh thu. Bấm "+ Thêm dòng" để nhập trực tiếp trên bảng.</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -2366,7 +2330,7 @@ export function renderPortalHtml(): string {
       document.getElementById('q-vat-percent').value = vatPct;
       document.getElementById('q-display-mode').value = q.display_mode || 'selected';
       document.getElementById('q-payment-terms').value = q.payment_terms || '';
-      document.getElementById('q-bank-info').value = q.bank_info || '';
+      document.getElementById('q-bank-info').value = q.bank_info || DEFAULT_KM_BANK_INFO;
       document.getElementById('q-bank-qr-url').value = q.bank_qr_url || '';
       renderVietQrPreview();
 
@@ -3054,54 +3018,31 @@ export function renderPortalHtml(): string {
       if (imgInp && prod.image_url) imgInp.value = prod.image_url;
     }
 
-    function toggleRevenueCreator(forceState) {
-      var box = document.getElementById('revenue-creator-inline');
-      if (!box) return;
-      var show = typeof forceState === 'boolean' ? forceState : (box.style.display === 'none' || !box.style.display);
-      box.style.display = show ? 'block' : 'none';
-      if (show) {
-        var inp = document.getElementById('new-rev-name');
-        if (inp) setTimeout(function() { inp.focus(); }, 40);
-      }
-    }
-
-    async function submitNewRevenueItem() {
+    async function addBlankRevenueRow() {
       if (!activeProjectId) return;
-      var name = (document.getElementById('new-rev-name').value || '').trim();
-      if (!name) { showToast('Vui lòng nhập tên SET / Hạng mục doanh thu', true); return; }
-      var unit = (document.getElementById('new-rev-unit').value || 'bộ').trim();
-      var qty = Math.max(1, Number(document.getElementById('new-rev-qty').value) || 1);
-      var unitPrice = parseVndNumber(document.getElementById('new-rev-price').value);
-      var vatPct = Number(document.getElementById('new-rev-vat').value) || 0;
-      var notes = (document.getElementById('new-rev-notes').value || '').trim();
-      setSaveStatus('saving', 'Đang lưu doanh thu...');
+      var nextNum = ((projectCostsData && projectCostsData.revenues) ? projectCostsData.revenues.length : 0) + 1;
+      setSaveStatus('saving', 'Đang thêm dòng...');
       var res = await fetch('/portal/api/projects/' + activeProjectId + '/revenues', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          set_name: name,
-          unit: unit,
-          quantity: qty,
-          unit_price_excl_vat: unitPrice,
-          vat_percent: vatPct,
+          set_name: 'Hạng mục ' + nextNum,
+          unit: 'bộ',
+          quantity: 1,
+          unit_price_excl_vat: 0,
+          vat_percent: 8,
           show_in_quote: 1,
-          notes: notes
+          notes: ''
         })
       });
       var data = await res.json();
       if (res.ok && data.ok) {
-        document.getElementById('new-rev-name').value = '';
-        document.getElementById('new-rev-price').value = '';
-        document.getElementById('new-rev-notes').value = '';
-        document.getElementById('new-rev-qty').value = '1';
-        toggleRevenueCreator(false);
         setSaveStatus('saved');
-        showToast('Đã thêm dòng Doanh thu "' + name + '"');
         await loadProjectCosts();
         loadProjectsData(activeProjectId);
       } else {
         setSaveStatus('error', 'Lưu lỗi');
-        showToast((data && data.error) || 'Lỗi lưu doanh thu', true);
+        showToast((data && data.error) || 'Lỗi thêm dòng doanh thu', true);
       }
     }
 
@@ -3264,75 +3205,150 @@ export function renderPortalHtml(): string {
       loadProjectsData(activeProjectId);
     }
 
+    var DEFAULT_KM_BANK_INFO =
+      '- Hình thức thanh toán: Chuyển khoản\\n' +
+      '- Thông tin tài khoản thụ hưởng:\\n' +
+      '- Tên chủ tài khoản: Công ty cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh\\n' +
+      '- Số tài khoản: 6699666366666\\n' +
+      '- Tại: Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm';
+
     function buildQuotationDocumentHtml(isForDownload) {
       var q = projectCostsData.quotation || {};
       var costs = projectCostsData.costs || [];
-      var sum = projectCostsData.summary || {};
+      var revenues = projectCostsData.revenues || [];
       var ap = pmData.activeProject || {};
       var vatPct = Number(q.vat_percent !== undefined ? q.vat_percent : 8);
       var displayMode = document.getElementById('q-display-mode').value || q.display_mode || 'selected';
-      var custName = document.getElementById('q-cust-name').value.trim() || q.customer_name || 'Quý Đối tác';
-      var custTax = document.getElementById('q-cust-tax').value.trim() || q.customer_tax_code || '';
-      var contactName = document.getElementById('q-contact-name').value.trim() || q.contact_name || '';
-      var contactPhone = document.getElementById('q-contact-phone').value.trim() || q.contact_phone || '';
-      var contractCode = document.getElementById('q-contract-code').value.trim() || projectCostsData.contract_code || ap.contract_code || '';
-      var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || '';
-      var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || '';
+      var custName = document.getElementById('q-cust-name').value.trim() || q.customer_name || 'QUÝ ĐỐI TÁC';
+      var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || DEFAULT_KM_BANK_INFO;
       var bankQr = document.getElementById('q-bank-qr-url').value.trim() || q.bank_qr_url || '';
 
-      function renderQuoteRowHtml(item, idx, includeImgCol) {
-        var imgCell = includeImgCol
-          ? '<td style="text-align:center;vertical-align:middle;width:80px;">' + (item.product_image ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" width="64" height="64" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid #CBD5E1;display:block;margin:0 auto;">' : '<span style="color:#94A3B8;font-size:11px;">—</span>') + '</td>'
-          : '';
-        return '<tr><td style="text-align:center;">' + (idx + 1) + '</td>' + imgCell + '<td><strong>' + esc(item.item_name) + '</strong></td><td style="text-align:center;">' + esc(item.unit || 'gói') + '</td><td style="text-align:center;">' + (item.quantity || 1) + '</td><td style="text-align:right;font-family:monospace;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-family:monospace;font-weight:700;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td><td style="font-size:12px;color:#475569;">' + (item.duration_days ? 'Dự kiến ' + item.duration_days + ' ngày' : '') + '</td></tr>';
-      }
+      var now = new Date();
+      var quoteDateStr = q.quote_date ? fmtShortDate(q.quote_date) : (String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + now.getFullYear());
 
-      var hasAnyImage = false;
-      var rows = '';
-      var quoteSubTotal = costs.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
-      if (displayMode === 'selected') {
-        var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
-        quoteSubTotal = selItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
-        hasAnyImage = selItems.some(function(c) { return Boolean(c.product_image && String(c.product_image).trim()); });
-        rows = selItems.length > 0
-          ? selItems.map(function(item, idx) { return renderQuoteRowHtml(item, idx, hasAnyImage); }).join('')
-          : '<tr><td colspan="7" style="text-align:center;color:#64748B;padding:16px;">Chưa có hạng mục nào được tick chọn đưa vào Báo giá.</td></tr>';
-      } else if (displayMode === 'hidden') {
-        var visibleItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
-        var hiddenSum = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) === 0; }).reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
-        if (visibleItems.length === 0 || (hiddenSum === 0 && costs.length > 0 && visibleItems.length === costs.length)) {
-          rows = '<tr><td style="text-align:center;">1</td><td><strong>Trọn gói triển khai dự án: ' + esc(ap.name || 'Quà tặng doanh nghiệp') + '</strong><div style="font-size:12px;color:#475569;margin-top:3px;">Bao gồm toàn bộ thiết kế, sản xuất &amp; hoàn thiện theo yêu cầu.</div></td><td style="text-align:center;">gói</td><td style="text-align:center;">1</td><td style="text-align:right;font-family:monospace;">' + Number(quoteSubTotal || 0).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-family:monospace;font-weight:700;">' + Number(quoteSubTotal || 0).toLocaleString('vi-VN') + '</td><td>Theo tiến độ HĐ</td></tr>';
-        } else {
-          hasAnyImage = visibleItems.some(function(c) { return Boolean(c.product_image && String(c.product_image).trim()); });
-          rows = visibleItems.map(function(item, idx) {
-            return renderQuoteRowHtml(item, idx, hasAnyImage);
-          }).join('');
-          if (hiddenSum > 0) {
-            rows += '<tr><td style="text-align:center;">' + (visibleItems.length + 1) + '</td>' + (hasAnyImage ? '<td style="text-align:center;color:#94A3B8;font-size:11px;">—</td>' : '') + '<td><strong>Chi phí triển khai, vận hành &amp; hoàn thiện dự án (Gói gộp)</strong></td><td style="text-align:center;">gói</td><td style="text-align:center;">1</td><td style="text-align:right;font-family:monospace;">' + Number(hiddenSum).toLocaleString('vi-VN') + '</td><td style="text-align:right;font-family:monospace;font-weight:700;">' + Number(hiddenSum).toLocaleString('vi-VN') + '</td><td></td></tr>';
-          }
-        }
+      var quoteItems = [];
+      var quoteSubTotal = 0;
+      var quoteVatAmt = 0;
+
+      if (revenues.length > 0) {
+        var selRevs = displayMode === 'selected'
+          ? revenues.filter(function(r) { return Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0; })
+          : revenues;
+        quoteItems = selRevs.map(function(r) {
+          return {
+            item_name: r.set_name || '',
+            description_specs: r.notes || '',
+            product_image: '',
+            unit: r.unit || 'bộ',
+            quantity: Math.max(1, Number(r.quantity) || 1),
+            quote_unit_price: Number(r.unit_price_excl_vat) || 0,
+            discount_pct: 0,
+            quote_line_total: Number(r.line_excl_vat) || 0
+          };
+        });
+        quoteSubTotal = selRevs.reduce(function(s, r) { return s + (Number(r.line_excl_vat) || 0); }, 0);
+        quoteVatAmt = selRevs.reduce(function(s, r) { return s + (Number(r.line_vat) || 0); }, 0);
       } else {
-        hasAnyImage = costs.some(function(c) { return Boolean(c.product_image && String(c.product_image).trim()); });
-        rows = costs.map(function(item, idx) {
-          return renderQuoteRowHtml(item, idx, hasAnyImage);
-        }).join('');
+        var useCosts = displayMode === 'selected'
+          ? costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; })
+          : costs;
+        quoteItems = useCosts.map(function(c) {
+          return {
+            item_name: c.item_name || '',
+            description_specs: c.description_specs || '',
+            product_image: c.product_image || '',
+            unit: c.unit || 'chiếc',
+            quantity: Math.max(1, Number(c.quantity) || 1),
+            quote_unit_price: Number(c.quote_unit_price) || 0,
+            discount_pct: 0,
+            quote_line_total: Number(c.quote_line_total) || 0
+          };
+        });
+        quoteSubTotal = quoteItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
+        quoteVatAmt = Math.round(quoteSubTotal * vatPct / 100);
       }
-      var quoteVatAmt = Math.round(quoteSubTotal * vatPct / 100);
       var quoteGrandTotal = quoteSubTotal + quoteVatAmt;
 
-      var contactDisplay = [contactName, contactPhone].filter(Boolean).join(' — ') || q.customer_rep || '-';
-      var qrHtml = bankQr ? '<div style="text-align:center;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:110px;height:110px;object-fit:contain;border:1px solid #CBD5E1;border-radius:6px;background:#fff;padding:4px;"></div>' : '';
-      var topBtns = isForDownload ? '' : '<div class="no-p" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px;"><button class="btn" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;" onclick="window.opener && window.opener.downloadQuotationDoc && window.opener.downloadQuotationDoc()">Lưu file Báo Giá (.doc)</button><button class="btn" onclick="window.print()">In / Lưu PDF Báo Giá</button></div>';
+      var rows = quoteItems.length > 0
+        ? quoteItems.map(function(item, idx) {
+            var imgCell = item.product_image
+              ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" style="width:58px;height:58px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;display:block;margin:0 auto;">'
+              : '<span style="color:#94a3b8;font-size:10px;">—</span>';
+            var unitPrice = Number(item.quote_unit_price) || 0;
+            var discPct = Number(item.discount_pct) || 0;
+            var afterDisc = Math.round(unitPrice * (1 - discPct / 100));
+            return '<tr>' +
+              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + (idx + 1) + '</td>' +
+              '<td style="border:1px solid #334155;padding:7px 8px;font-weight:700;">' + esc(item.item_name).replace(/\\n/g, '<br>') + '</td>' +
+              '<td style="border:1px solid #334155;padding:7px 8px;font-size:11.5px;color:#334155;">' + esc(item.description_specs || '').replace(/\\n/g, '<br>') + '</td>' +
+              '<td style="border:1px solid #334155;padding:5px;text-align:center;vertical-align:middle;width:70px;">' + imgCell + '</td>' +
+              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + esc(item.unit || 'chiếc') + '</td>' +
+              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + item.quantity + '</td>' +
+              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + unitPrice.toLocaleString('vi-VN') + ' ₫</td>' +
+              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + discPct + '%</td>' +
+              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + afterDisc.toLocaleString('vi-VN') + ' ₫</td>' +
+              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;font-weight:700;white-space:nowrap;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + ' ₫</td>' +
+            '</tr>';
+          }).join('')
+        : '<tr><td colspan="10" style="border:1px solid #334155;text-align:center;color:#64748B;padding:16px;">Chưa có hạng mục nào để đưa vào Báo giá.</td></tr>';
 
-      return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + esc(q.title || 'BÁO GIÁ KHỞI MINH CST') + '</title>' +
-        '<style>@page{size:A4 portrait;margin:14mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:24px;background:#F8FAFC;}.sheet{max-width:860px;margin:0 auto;background:#fff;padding:32px;border:1px solid #E2E8F0;border-radius:8px;}.header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #2563EB;padding-bottom:16px;margin-bottom:20px;}.co-name{font-size:15px;font-weight:800;color:#2563EB;margin-bottom:6px;}.co-meta,.cust-box{font-size:12.5px;color:#475569;line-height:1.6;}h1{text-align:center;font-size:19px;font-weight:800;margin:10px 0 6px;}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}th{background:#EFF6FF;border:1px solid #CBD5E1;padding:9px;text-align:left;}td{border:1px solid #CBD5E1;padding:9px;}.totals{width:340px;margin-left:auto;font-size:13.5px;}.totals td{border:none;padding:5px 8px;}.totals tr.grand td{border-top:2px solid #2563EB;font-weight:800;color:#2563EB;}.pay-box{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:12.5px;background:#F8FAFC;padding:14px;border:1px solid #E2E8F0;border-radius:6px;line-height:1.6;}.btn{background:#2563EB;color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;}@media print{.no-p{display:none!important;}body{background:#fff;padding:0;}.sheet{border:none;}}</style></head><body>' +
-        '<div class="sheet">' + topBtns +
-        '<div class="header"><div><div class="co-name">CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)</div><div class="co-meta">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội | Liên hệ: 079.338.1666</div></div>' +
-        '<div class="cust-box"><div><strong>Khách hàng:</strong> ' + esc(custName) + '</div>' + (custTax ? '<div><strong>MST:</strong> ' + esc(custTax) + '</div>' : '') + '<div><strong>Đại diện:</strong> ' + esc(contactDisplay) + '</div>' + (contractCode ? '<div><strong>Mã HĐ:</strong> ' + esc(contractCode) + '</div>' : '') + '<div><strong>Ngày:</strong> ' + esc(q.quote_date || '') + '</div></div></div>' +
-        '<h1>' + esc(q.title || 'BÁO GIÁ SẢN PHẨM & DỊCH VỤ') + ' (CHƯA BAO GỒM ' + vatPct + '% VAT)</h1>' +
-        '<table><thead><tr><th style="width:40px;text-align:center;">No.</th>' + (hasAnyImage ? '<th style="width:80px;text-align:center;">HÌNH ẢNH</th>' : '') + '<th>MÔ TẢ HẠNG MỤC</th><th style="width:65px;text-align:center;">ĐƠN VỊ</th><th style="width:60px;text-align:center;">SL</th><th style="width:110px;text-align:right;">ĐƠN GIÁ</th><th style="width:120px;text-align:right;">THÀNH TIỀN</th><th>GHI CHÚ</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-        '<table class="totals"><tr><td>Tổng doanh thu (Chưa VAT):</td><td style="text-align:right;font-weight:700;">' + fmtVnd(quoteSubTotal) + '</td></tr><tr><td>Thuế GTGT (' + vatPct + '%):</td><td style="text-align:right;">' + fmtVnd(quoteVatAmt) + '</td></tr><tr class="grand"><td>TỔNG THANH TOÁN:</td><td style="text-align:right;">' + fmtVnd(quoteGrandTotal) + '</td></tr></table>' +
-        '<div class="pay-box"><div style="flex:1;"><div><strong>Điều khoản thanh toán:</strong><br>' + esc(payTerms).replace(/\\n/g, '<br>') + '</div><div style="margin-top:8px;"><strong>Thông tin STK &amp; Ngân hàng:</strong><br>' + esc(bankInfo).replace(/\\n/g, '<br>') + '</div></div>' + qrHtml + '</div>' +
+      var qrHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:105px;height:105px;object-fit:contain;border:1px solid #CBD5E1;padding:3px;background:#fff;"></div>' : '';
+      var quoteHeading = 'BÁO GIÁ ' + String(ap.name || q.title || 'SẢN PHẨM & DỊCH VỤ').replace(/^BÁO GIÁ\\s*/i, '').toUpperCase();
+
+      return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + esc(quoteHeading) + '</title>' +
+        '<style>@page{size:A4 portrait;margin:12mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:16px;background:#fff;font-size:12px;line-height:1.45;}table{width:100%;border-collapse:collapse;}th{background:#1E3A5F;color:#fff;border:1px solid #334155;padding:8px 5px;text-align:center;font-size:11px;text-transform:uppercase;}td{font-size:12px;}</style></head><body>' +
+        '<div style="font-family:Segoe UI,Arial,sans-serif;color:#0F172A;font-size:12px;line-height:1.5;">' +
+          '<table style="width:100%;border:none;margin-bottom:12px;"><tr>' +
+            '<td style="border:none;vertical-align:top;width:66%;padding:0;">' +
+              '<div style="font-size:13.5px;font-weight:800;color:#1E3A5F;">CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)</div>' +
+              '<div style="font-size:11.5px;color:#334155;margin-top:3px;">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>Liên hệ: 079.338.1666</div>' +
+            '</td>' +
+            '<td style="border:none;vertical-align:top;width:34%;padding:0;text-align:right;font-size:12px;">' +
+              '<div><strong>Khách hàng:</strong> ' + esc(custName) + '</div>' +
+              '<div style="margin-top:4px;"><strong>Ngày báo giá:</strong> ' + esc(quoteDateStr) + '</div>' +
+            '</td>' +
+          '</tr></table>' +
+          '<div style="text-align:center;font-size:16px;font-weight:800;color:#1E3A5F;margin:12px 0 8px;padding:6px 0;border-top:2px solid #1E3A5F;border-bottom:1px solid #cbd5e1;">' + esc(quoteHeading) + '</div>' +
+          '<p style="margin:8px 0 10px;font-style:italic;">Kính gửi: Đại diện <strong>' + esc(custName) + '</strong>, Khởi Minh CST xin gửi Quý đối tác báo giá &amp; mô tả chi tiết sản phẩm như sau:</p>' +
+          '<table style="width:100%;border-collapse:collapse;margin-bottom:0;">' +
+            '<thead><tr>' +
+              '<th style="width:32px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">NO.</th>' +
+              '<th style="min-width:120px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 5px;text-align:center;font-size:10.5px;">HẠNG MỤC</th>' +
+              '<th style="min-width:130px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 5px;text-align:center;font-size:10.5px;">MÔ TẢ</th>' +
+              '<th style="width:70px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">HÌNH ẢNH</th>' +
+              '<th style="width:42px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐV</th>' +
+              '<th style="width:36px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">SL</th>' +
+              '<th style="width:82px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐƠN GIÁ</th>' +
+              '<th style="width:52px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">CHIẾT KHẤU</th>' +
+              '<th style="width:84px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐƠN GIÁ SAU CK</th>' +
+              '<th style="width:90px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">THÀNH TIỀN</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rows +
+              '<tr style="background:#F8FAFC;font-weight:700;">' +
+                '<td colspan="9" style="border:1px solid #334155;padding:7px 10px;text-align:left;">TỔNG GIÁ TRỊ ĐƠN HÀNG (CHƯA BAO GỒM ' + vatPct + '% VAT)</td>' +
+                '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + quoteSubTotal.toLocaleString('vi-VN') + ' ₫</td>' +
+              '</tr>' +
+              '<tr style="background:#F8FAFC;font-weight:700;">' +
+                '<td colspan="9" style="border:1px solid #334155;padding:7px 10px;text-align:left;">THUẾ GTGT (' + vatPct + '%)</td>' +
+                '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + quoteVatAmt.toLocaleString('vi-VN') + ' ₫</td>' +
+              '</tr>' +
+              '<tr style="background:#EFF6FF;font-weight:800;color:#1E3A5F;">' +
+                '<td colspan="9" style="border:1px solid #334155;padding:8px 10px;text-align:left;">TỔNG GIÁ TRỊ ĐƠN HÀNG (ĐÃ BAO GỒM ' + vatPct + '% VAT)</td>' +
+                '<td style="border:1px solid #334155;padding:8px 6px;text-align:right;white-space:nowrap;">' + quoteGrandTotal.toLocaleString('vi-VN') + ' ₫</td>' +
+              '</tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<table style="width:100%;border:none;margin-top:14px;"><tr>' +
+            '<td style="border:none;vertical-align:top;width:62%;padding:0 12px 0 0;font-size:11.5px;line-height:1.55;">' +
+              '<div style="font-weight:700;margin-bottom:4px;">Note:</div>' +
+              '<div>- Vận chuyển: Giá trên đã bao gồm chi phí vận chuyển đến 1 địa điểm trong nội thành Hà Nội.</div>' +
+              '<div style="margin-top:6px;">' + esc(bankInfo).replace(/\\n/g, '<br>') + '</div>' +
+              qrHtml +
+            '</td>' +
+            '<td style="border:none;vertical-align:top;width:38%;padding:0;text-align:center;font-weight:700;font-size:12px;">' +
+              'CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)' +
+            '</td>' +
+          '</tr></table>' +
         '</div></body></html>';
     }
 
@@ -3969,6 +3985,15 @@ export function renderPortalHtml(): string {
     function ensureQuoteHasSelectionForSelectedMode() {
       var mode = (document.getElementById('q-display-mode') && document.getElementById('q-display-mode').value) || 'selected';
       if (mode !== 'selected') return true;
+      var revenues = projectCostsData.revenues || [];
+      if (revenues.length > 0) {
+        var selRev = revenues.filter(function(r) { return Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0; });
+        if (selRev.length === 0) {
+          showToast('Chưa tick chọn dòng doanh thu nào trong cột Báo giá!', true);
+          return false;
+        }
+        return true;
+      }
       var costs = projectCostsData.costs || [];
       var sel = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
       if (costs.length > 0 && sel.length === 0) {

@@ -2055,7 +2055,7 @@ export const portalRoutes = new Hono()
       ),
       bank_info: String(
         rawQ?.bank_info ||
-          "Chủ TK: CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH\nSTK: 0793381666 — Ngân hàng TMCP Á Châu (ACB)",
+          "- Hình thức thanh toán: Chuyển khoản\n- Thông tin tài khoản thụ hưởng:\n- Tên chủ tài khoản: Công ty cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh\n- Số tài khoản: 6699666366666\n- Tại: Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm",
       ),
       bank_qr_url: String(rawQ?.bank_qr_url || ""),
       display_mode: String(rawQ?.display_mode || "selected"),
@@ -2552,7 +2552,7 @@ export const portalRoutes = new Hono()
       ),
       bank_info: String(
         qRaw?.bank_info ||
-          "Chủ TK: CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH\nSTK: 0793381666 — Ngân hàng TMCP Á Châu (ACB)",
+          "- Hình thức thanh toán: Chuyển khoản\n- Thông tin tài khoản thụ hưởng:\n- Tên chủ tài khoản: Công ty cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh\n- Số tài khoản: 6699666366666\n- Tại: Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm",
       ),
       bank_qr_url: String(qRaw?.bank_qr_url || ""),
       display_mode: String(c.req.query("mode") || qRaw?.display_mode || "selected"),
