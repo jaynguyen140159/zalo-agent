@@ -11,70 +11,69 @@ export function renderPortalHtml(): string {
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
   <style>
     :root {
-      /* 1. MÀU NỀN (Warm Neutral Canvas & Crisp Surfaces) */
-      --bg-canvas: #F5F6F8;
+      /* Bảng màu trung tính ấm: nền kem, chữ than, nhấn vàng Khởi Minh */
+      --bg-canvas: #F6F5F2;
       --bg-surface: #FFFFFF;
-      --bg-subtle: #F9FAFB;
-      --bg-sidebar: #FCFDFE;
+      --bg-subtle: #FAF9F6;
+      --bg-sidebar: #FFFFFF;
 
-      /* 2. MÀU CHỦ ĐẠO (Deep Executive Indigo) */
-      --primary: #1E40AF;
-      --primary-hover: #1E3A8A;
-      --primary-ring: rgba(30, 64, 175, 0.14);
+      --primary: #2B2823;
+      --primary-hover: #433E36;
+      --primary-ring: rgba(43, 40, 35, 0.14);
+      --accent: #C9951B;
+      --accent-soft: #FBF3DC;
 
-      /* 3. MÀU MỜ PHỤ TRỢ (Harmonious Tints & Hairline Borders) */
-      --aux-tint: #EEF2FF;
-      --aux-tint-border: #C7D2FE;
-      --aux-tint-hover: #E0E7FF;
-      --aux-muted: #F3F4F6;
-      --border: #E5E7EB;
-      --border-strong: #D1D5DB;
-      --border-input: #D1D5DB;
+      --aux-tint: #F2F0EB;
+      --aux-tint-border: #E0DCD3;
+      --aux-tint-hover: #E8E5DD;
+      --aux-muted: #F2F0EB;
+      --border: #E6E3DC;
+      --border-strong: #D5D1C7;
+      --border-input: #D5D1C7;
 
-      /* 4. MÀU CHỮ & NGỮ NGHĨA (High Contrast >= 4.5:1) */
-      --text-main: #111827;
-      --text-body: #374151;
-      --text-muted: #6B7280;
-      --success: #047857;
-      --success-bg: #ECFDF5;
-      --warn: #B45309;
-      --warn-bg: #FFFBEB;
-      --danger: #B91C1C;
-      --danger-bg: #FEF2F2;
+      --text-main: #1F1D1A;
+      --text-body: #3F3B35;
+      --text-muted: #77726A;
+      --success: #2F7A4F;
+      --success-bg: #EDF6F0;
+      --warn: #A8660C;
+      --warn-bg: #FBF3DC;
+      --danger: #B4332B;
+      --danger-bg: #FBEFED;
 
       --radius-lg: 12px;
       --radius-md: 8px;
       --radius-sm: 6px;
-      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
-      --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.06);
+      --shadow-sm: 0 1px 2px rgba(43, 40, 35, 0.05);
+      --shadow-md: 0 4px 14px rgba(43, 40, 35, 0.07);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     ::selection {
-      background: #DBEAFE;
-      color: #1E3A8A;
+      background: #F3E3AE;
+      color: #2B2823;
     }
 
     html {
-      scrollbar-color: #CBD5E1 transparent;
+      scrollbar-color: #D5D1C7 transparent;
       scrollbar-width: thin;
     }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    ::-webkit-scrollbar-thumb { background: #D5D1C7; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A8A296; }
 
     body {
-      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: var(--bg-canvas);
       color: var(--text-main);
       line-height: 1.5;
       caret-color: var(--primary);
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      font-feature-settings: "cv11", "ss01", "tnum";
       -webkit-font-smoothing: antialiased;
     }
 
@@ -105,6 +104,14 @@ export function renderPortalHtml(): string {
     #doc-preview-sheet p {
       margin: 4px 0;
     }
+
+    /* KHỐI NỘI DUNG THỐNG NHẤT (cùng cấp = cùng giao diện) */
+    .section { margin-bottom:20px; padding:14px 16px; background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+    .section-title { font-size:14px; font-weight:700; color:var(--text-main); }
+    .section-hint { font-size:12px; color:var(--text-muted); font-weight:500; margin-top:2px; }
+    .section-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .section .table-scroll { background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-md); }
 
     /* LAYOUT SHELL */
     .app-shell {
@@ -361,7 +368,7 @@ export function renderPortalHtml(): string {
       font-size: clamp(18px, 1.55vw, 23px);
       font-weight: 800;
       color: var(--text-main);
-      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       line-height: 1.25;
@@ -522,7 +529,7 @@ export function renderPortalHtml(): string {
       border-color: var(--aux-tint-border);
       color: var(--primary);
     }
-    .btn-soft:hover { background: var(--aux-tint-hover); border-color: #A5B4FC; }
+    .btn-soft:hover { background: var(--aux-tint-hover); border-color: #CFC9BA; }
 
     .btn-sm {
       height: 31px;
@@ -674,11 +681,11 @@ export function renderPortalHtml(): string {
       height: 28px;
       padding: 0 !important;
       text-align: center;
-      border-left: 1px solid #F1F5F9;
+      border-left: 1px solid #F2F0EB;
       position: relative;
     }
     .gantt-day.today {
-      background: #EFF6FF;
+      background: #F2F0EB;
       border-left: 2px solid var(--primary);
     }
     .gantt-bar {
@@ -764,7 +771,7 @@ export function renderPortalHtml(): string {
     .progress-track {
       width: 100%;
       height: 8px;
-      background: #E2E8F0;
+      background: #E6E3DC;
       border-radius: 999px;
       overflow: hidden;
     }
@@ -800,7 +807,7 @@ export function renderPortalHtml(): string {
       text-decoration: line-through;
     }
     .cl-item.cancelled {
-      color: #94A3B8;
+      color: #A8A296;
       text-decoration: line-through;
     }
     .cl-cancel-badge {
@@ -860,7 +867,7 @@ export function renderPortalHtml(): string {
     }
     .sla-node.anchor {
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 2px rgba(201, 149, 27, 0.22);
     }
     .sla-node-title {
       font-size: 12.5px;
@@ -872,7 +879,7 @@ export function renderPortalHtml(): string {
       text-overflow: ellipsis;
     }
     .sla-node-dates {
-      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
       font-size: 11px;
       color: var(--primary);
       font-weight: 600;
@@ -891,7 +898,7 @@ export function renderPortalHtml(): string {
       padding: 0 6px;
       border: 1px solid var(--border-input);
       border-radius: 6px;
-      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
       font-size: 11.5px;
       text-align: center;
     }
@@ -913,7 +920,7 @@ export function renderPortalHtml(): string {
       border-radius: var(--radius-md);
       font-size: 13px;
       font-weight: 500;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 10px 25px rgba(43, 40, 35, 0.18);
       max-width: 380px;
     }
     .toast.err { background: var(--danger); }
@@ -1387,15 +1394,15 @@ export function renderPortalHtml(): string {
               </div>
 
               <!-- BẢNG 1 (ĐỘC LẬP): DOANH THU DỰ ÁN (KM-01) -->
-              <div style="margin-bottom:20px; padding:14px 16px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <div class="section">
+                <div class="section-head">
                   <div>
-                    <div style="font-size:14px; font-weight:700; color:var(--text-main);">1. Bảng Doanh thu Dự án (Độc lập với Chi phí)</div>
-                    <div id="revenue-set-summary-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;">Nhập trực tiếp Doanh thu mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
+                    <div class="section-title">1. Bảng Doanh thu Dự án (Độc lập với Chi phí)</div>
+                    <div id="revenue-set-summary-pill" class="section-hint">Nhập trực tiếp Doanh thu mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="addBlankRevenueRow()">+ Thêm dòng</button>
+                  <div class="section-actions"><button type="button" class="btn btn-primary btn-sm" onclick="addBlankRevenueRow()">+ Thêm dòng</button></div>
                 </div>
-                <div class="table-scroll" style="background:#fff; border:1px solid var(--border); border-radius:8px;">
+                <div class="table-scroll">
                   <table>
                     <thead>
                       <tr>
@@ -1409,7 +1416,7 @@ export function renderPortalHtml(): string {
                         <th style="width:108px;">Thành tiền chưa VAT</th>
                         <th style="width:108px;">Thành tiền có VAT</th>
                         <th style="min-width:96px;" title="Nội dung này hiển thị ở cột MÔ TẢ của Hợp đồng">Mô tả / Ghi chú</th>
-                        <th style="width:48px; position:sticky; right:0; background:#F8FAFC; box-shadow:-2px 0 4px rgba(15,23,42,0.05);">Xóa</th>
+                        <th style="width:48px; position:sticky; right:0; background:#FAF9F6; box-shadow:-2px 0 4px rgba(43,40,35,0.05);">Xóa</th>
                       </tr>
                     </thead>
                     <tbody id="project-revenues-tbody">
@@ -1420,12 +1427,13 @@ export function renderPortalHtml(): string {
               </div>
 
               <!-- BẢNG 2 (ĐỘC LẬP): CHI PHÍ TỪNG MÓN CẤU THÀNH & NCC -->
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <div class="section">
+              <div class="section-head">
                 <div>
-                  <div style="font-size:14px; font-weight:700;">2. Bảng Chi phí Dự án từng Món cấu thành &amp; Chứng từ (Đã gồm VAT/Thuế TNCN)</div>
-                  <div id="cost-quote-selection-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;"></div>
+                  <div class="section-title">2. Bảng Chi phí Dự án từng Món cấu thành &amp; Chứng từ (Đã gồm VAT/Thuế TNCN)</div>
+                  <div id="cost-quote-selection-pill" class="section-hint"></div>
                 </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <div class="section-actions">
                   <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(true)" title="Chọn tất cả hạng mục vào Báo giá"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Chọn tất cả BG</button>
                   <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(false)" title="Bỏ chọn tất cả hạng mục"><svg class="ic" aria-hidden="true"><use href="#ic-square"/></svg> Bỏ chọn hết</button>
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
@@ -1456,6 +1464,7 @@ export function renderPortalHtml(): string {
                     <tr><td colspan="15" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
+              </div>
               </div>
             </div>
           </div>
@@ -2164,8 +2173,8 @@ export function renderPortalHtml(): string {
     </main>
   </div>
 
-  <div id="admin-login-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:999; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:12px; width:100%; max-width:380px; padding:22px; box-shadow:0 20px 40px rgba(15,23,42,0.18);">
+  <div id="admin-login-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); z-index:999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:12px; width:100%; max-width:380px; padding:22px; box-shadow:0 20px 40px rgba(43,40,35,0.18);">
       <div style="font-size:16px; font-weight:700; color:var(--text-main); margin-bottom:6px;"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng nhập Quản trị viên (Admin)</div>
       <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;">
         Phần điều chỉnh Zalo Bot, chuyển tiếp nhóm và kết nối tài khoản chỉ dành riêng cho Quản trị viên.
@@ -2182,8 +2191,8 @@ export function renderPortalHtml(): string {
     </div>
   </div>
 
-  <div id="checklist-transition-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:1000; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:12px; width:100%; max-width:540px; padding:22px; box-shadow:0 20px 40px rgba(15,23,42,0.18);">
+  <div id="checklist-transition-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:12px; width:100%; max-width:540px; padding:22px; box-shadow:0 20px 40px rgba(43,40,35,0.18);">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:6px;">
         <div id="cl-modal-title" style="font-size:15.5px; font-weight:700; color:var(--text-main);">Xác nhận đầu mục công việc</div>
         <span id="cl-modal-target-badge" class="badge"></span>
@@ -2472,22 +2481,22 @@ export function renderPortalHtml(): string {
         } else {
           revTbody.innerHTML = revenues.map(function(r) {
             var checked = Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0;
-            return '<tr' + (checked ? '' : ' style="opacity:0.7; background:#F8FAFC;"') + '>' +
+            return '<tr' + (checked ? '' : ' style="opacity:0.7; background:#FAF9F6;"') + '>' +
               '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" ' + (checked ? 'checked' : '') + ' onchange="updateRevenueRow(' + r.id + ', {show_in_quote: this.checked ? 1 : 0})"></td>' +
               '<td><input class="wt-cell-input" style="font-weight:700; min-width:140px;" value="' + esc(r.set_name || '') + '" onchange="updateRevenueRow(' + r.id + ', {set_name: this.value})"></td>' +
               '<td><input class="wt-cell-input" style="width:48px; text-align:center;" value="' + esc(r.unit || 'bộ') + '" onchange="updateRevenueRow(' + r.id + ', {unit: this.value})"></td>' +
-              '<td><input type="number" min="1" class="wt-cell-input" style="width:48px; text-align:center; font-family:JetBrains Mono,monospace;" value="' + (r.quantity || 1) + '" onchange="updateRevenueRow(' + r.id + ', {quantity: Math.max(1, Number(this.value) || 1)})"></td>' +
-              '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:104px; text-align:right; font-family:JetBrains Mono,monospace; font-weight:600;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateRevenueRow(' + r.id + ', {unit_price_excl_vat: parseVndNumber(this.value)})"></td>' +
-              '<td><input type="number" min="0" max="100" step="0.5" class="wt-cell-input" style="width:54px; text-align:center; font-family:JetBrains Mono,monospace;" title="Chiết khấu (%) — đơn giá sau CK: ' + Number(r.unit_after_discount || 0).toLocaleString('vi-VN') + '" value="' + (Number(r.discount_percent) || 0) + '" onchange="updateRevenueRow(' + r.id + ', {discount_percent: Math.max(0, Math.min(100, Number(this.value) || 0))})"></td>' +
+              '<td><input type="number" min="1" class="wt-cell-input" style="width:48px; text-align:center; font-variant-numeric:tabular-nums;" value="' + (r.quantity || 1) + '" onchange="updateRevenueRow(' + r.id + ', {quantity: Math.max(1, Number(this.value) || 1)})"></td>' +
+              '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:104px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateRevenueRow(' + r.id + ', {unit_price_excl_vat: parseVndNumber(this.value)})"></td>' +
+              '<td><input type="number" min="0" max="100" step="0.5" class="wt-cell-input" style="width:54px; text-align:center; font-variant-numeric:tabular-nums;" title="Chiết khấu (%) — đơn giá sau CK: ' + Number(r.unit_after_discount || 0).toLocaleString('vi-VN') + '" value="' + (Number(r.discount_percent) || 0) + '" onchange="updateRevenueRow(' + r.id + ', {discount_percent: Math.max(0, Math.min(100, Number(this.value) || 0))})"></td>' +
               '<td><select class="select" style="height:30px; font-size:11.5px; width:68px; padding:0 6px;" onchange="updateRevenueRow(' + r.id + ', {vat_percent: Number(this.value) || 0})">' +
                 '<option value="0"' + (Number(r.vat_percent) === 0 ? ' selected' : '') + '>0%</option>' +
                 '<option value="8"' + (Number(r.vat_percent) === 8 ? ' selected' : '') + '>8%</option>' +
                 '<option value="10"' + (Number(r.vat_percent) === 10 ? ' selected' : '') + '>10%</option>' +
               '</select></td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(r.line_excl_vat) + '</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; white-space:nowrap;">' + fmtVnd(r.line_incl_vat) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(r.line_excl_vat) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap;">' + fmtVnd(r.line_incl_vat) + '</td>' +
               '<td><input class="wt-cell-input" style="min-width:90px; font-size:11.5px;" placeholder="Ghi chú..." value="' + esc(r.notes || '') + '" onchange="updateRevenueRow(' + r.id + ', {notes: this.value})"></td>' +
-              '<td style="text-align:center; position:sticky; right:0; background:#fff; box-shadow:-2px 0 4px rgba(15,23,42,0.05);"><button type="button" class="btn btn-sm" style="height:28px; color:#DC2626;" title="Xóa dòng doanh thu" onclick="deleteRevenueItem(' + r.id + ')">✕</button></td>' +
+              '<td style="text-align:center; position:sticky; right:0; background:#fff; box-shadow:-2px 0 4px rgba(43,40,35,0.05);"><button type="button" class="btn btn-sm" style="height:28px; color:#DC2626;" title="Xóa dòng doanh thu" onclick="deleteRevenueItem(' + r.id + ')">✕</button></td>' +
             '</tr>';
           }).join('');
         }
@@ -2521,25 +2530,25 @@ export function renderPortalHtml(): string {
           '<label style="display:inline-block; font-size:11px; color:var(--primary); cursor:pointer;"><svg class="ic"><use href="#ic-camera"/></svg> Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadCostProductImage(' + c.id + ', this)"></label>' +
         '</div>';
         var showChecked = Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0;
-        var rowStyle = showChecked ? '' : ' style="opacity:0.72; background:#F8FAFC;"';
+        var rowStyle = showChecked ? '' : ' style="opacity:0.72; background:#FAF9F6;"';
         return '<tr' + rowStyle + '>' +
           '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" title="Tick để đưa vào Báo giá" ' + (showChecked ? 'checked' : '') + ' onchange="toggleCostInQuote(' + c.id + ', this.checked)"></td>' +
           '<td><select class="select" style="height:30px; font-size:12px; max-width:135px;" onchange="onCostRowProductChange(' + c.id + ', Number(this.value) || null)">' + prodOpts + '</select></td>' +
           '<td>' + imgCellHtml + '</td>' +
           '<td><textarea class="wt-cell-input" rows="2" style="font-weight:600; min-width:230px; white-space:pre-wrap; resize:vertical; line-height:1.4;" onchange="updateCostRow(' + c.id + ', {item_name: this.value})">' + esc(c.item_name) + '</textarea></td>' +
           '<td><input class="wt-cell-input" style="min-width:120px;" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"></td>' +
-          '<td><input type="number" min="0" class="wt-cell-input" style="width:48px; font-family:JetBrains Mono,monospace;" value="' + (c.duration_days || 0) + '" onchange="updateCostRow(' + c.id + ', {duration_days: Number(this.value)})"></td>' +
-          '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:112px; font-family:JetBrains Mono,monospace; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"></td>' +
+          '<td><input type="number" min="0" class="wt-cell-input" style="width:48px; font-variant-numeric:tabular-nums;" value="' + (c.duration_days || 0) + '" onchange="updateCostRow(' + c.id + ', {duration_days: Number(this.value)})"></td>' +
+          '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:112px; font-variant-numeric:tabular-nums; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"></td>' +
           '<td><select class="select" style="height:30px; font-size:11.5px; min-width:96px;" onchange="updateCostRow(' + c.id + ', {vat_rate: this.value})">' +
             '<option value=""' + (!c.vat_rate ? ' selected' : '') + '>-- Chọn --</option>' +
             '<option value="none"' + (c.vat_rate === 'none' ? ' selected' : '') + '>Không VAT</option>' +
             '<option value="8"' + (c.vat_rate === '8' ? ' selected' : '') + '>8%</option>' +
             '<option value="10"' + (c.vat_rate === '10' ? ' selected' : '') + '>10%</option>' +
           '</select></td>' +
-          '<td><input type="number" min="1" class="wt-cell-input" style="width:44px; font-family:JetBrains Mono,monospace;" value="' + (c.quantity || 1) + '" onchange="updateCostRow(' + c.id + ', {quantity: Number(this.value)})"></td>' +
-          '<td><input type="number" min="0" step="0.05" class="wt-cell-input" style="width:52px; font-family:JetBrains Mono,monospace; color:var(--primary); font-weight:700;" value="' + ((c.markup_factor !== undefined && c.markup_factor !== null && c.markup_factor !== '') ? Number(c.markup_factor) : 0) + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Math.max(0, Number(this.value) || 0)})"></td>' +
-          '<td style="font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(c.quote_unit_price) + '</td>' +
-          '<td style="font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(c.quote_line_total) + '</td>' +
+          '<td><input type="number" min="1" class="wt-cell-input" style="width:44px; font-variant-numeric:tabular-nums;" value="' + (c.quantity || 1) + '" onchange="updateCostRow(' + c.id + ', {quantity: Number(this.value)})"></td>' +
+          '<td><input type="number" min="0" step="0.05" class="wt-cell-input" style="width:52px; font-variant-numeric:tabular-nums; color:var(--primary); font-weight:700;" value="' + ((c.markup_factor !== undefined && c.markup_factor !== null && c.markup_factor !== '') ? Number(c.markup_factor) : 0) + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Math.max(0, Number(this.value) || 0)})"></td>' +
+          '<td style="font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(c.quote_unit_price) + '</td>' +
+          '<td style="font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(c.quote_line_total) + '</td>' +
           '<td>' +
             '<input class="wt-cell-input" style="font-size:11.5px; min-width:130px; margin-bottom:3px;" placeholder="Số HĐ / Hóa đơn..." value="' + esc(c.contract_ref || '') + '" onchange="updateCostRow(' + c.id + ', {contract_ref: this.value})">' +
             attLink +
@@ -2946,24 +2955,24 @@ export function renderPortalHtml(): string {
               return '<tr>' +
                 '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
                 '<td><div style="font-weight:700; color:var(--text-main); cursor:pointer;" onclick="openProjectFromCustomer(' + p.id + ')">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">Tiến độ: ' + (p.overall_progress || 0) + '% • ' + esc(p.items_preview || '-') + '</div></td>' +
-                '<td><input class="wt-cell-input" style="font-family:JetBrains Mono,monospace; font-size:12px; min-width:110px;" placeholder="Mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
+                '<td><input class="wt-cell-input" style="font-variant-numeric:tabular-nums; font-size:12px; min-width:110px;" placeholder="Mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
                 '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
-                '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
-                '<td style="text-align:center;"><input type="number" min="0" max="30" class="wt-cell-input" style="width:54px; text-align:center; font-family:JetBrains Mono,monospace; border:1px solid var(--border);" value="' + vatPct + '" onchange="updateProjectVatInCustomerView(' + p.id + ', this.value)"></td>' +
-                '<td style="text-align:right; font-family:JetBrains Mono,monospace; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(vat) + '</td>' +
-                '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(cost) + '</td>' +
-                '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:800; color:' + (prof >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(prof) + '</td>' +
+                '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
+                '<td style="text-align:center;"><input type="number" min="0" max="30" class="wt-cell-input" style="width:54px; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--border);" value="' + vatPct + '" onchange="updateProjectVatInCustomerView(' + p.id + ', this.value)"></td>' +
+                '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(vat) + '</td>' +
+                '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(cost) + '</td>' +
+                '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:800; color:' + (prof >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(prof) + '</td>' +
                 '<td style="text-align:center;"><span class="badge ' + (prof >= 0 ? 'done' : 'err') + '">' + margin + '%</span></td>' +
                 '<td><button class="btn btn-soft btn-sm" onclick="openProjectFromCustomer(' + p.id + ')"><svg class="ic"><use href="#ic-wallet"/></svg> Chi tiết Chi phí →</button></td>' +
               '</tr>';
             }).join('');
             pTfoot.innerHTML = '<tr style="background:var(--aux-muted); font-weight:800;">' +
               '<td colspan="4" style="text-align:right; color:var(--text-main);">TỔNG CỘNG (' + cProjs.length + ' dự án):</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; color:var(--primary); white-space:nowrap;">' + fmtVnd(sumRev) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--primary); white-space:nowrap;">' + fmtVnd(sumRev) + '</td>' +
               '<td style="text-align:center;">—</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(sumVat) + '</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; white-space:nowrap;">' + fmtVnd(sumCost) + '</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; color:' + (sumProfit >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(sumProfit) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(sumVat) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;">' + fmtVnd(sumCost) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:' + (sumProfit >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(sumProfit) + '</td>' +
               '<td style="text-align:center;"><span class="badge ' + (sumProfit >= 0 ? 'done' : 'err') + '">' + sumMargin + '%</span></td>' +
               '<td></td>' +
             '</tr>';
@@ -3035,7 +3044,7 @@ export function renderPortalHtml(): string {
         var hCnt = row.projs.filter(function(p) { return p.business_unit === 'Homeplanner'; }).length;
         var badges = [];
         if (gCnt > 0) badges.push('<span class="badge"><svg class="ic"><use href="#ic-gift"/></svg> ' + gCnt + ' KM Gift</span>');
-        if (bCnt > 0) badges.push('<span class="badge" style="background:#EFF6FF; color:#1D4ED8;"><svg class="ic"><use href="#ic-sparkles"/></svg> ' + bCnt + ' KM Brand</span>');
+        if (bCnt > 0) badges.push('<span class="badge" style="background:#F2F0EB; color:#2B2823;"><svg class="ic"><use href="#ic-sparkles"/></svg> ' + bCnt + ' KM Brand</span>');
         if (hCnt > 0) badges.push('<span class="badge muted"><svg class="ic"><use href="#ic-home"/></svg> ' + hCnt + ' Homeplanner</span>');
         if (badges.length === 0) badges.push('<span class="badge muted">Chưa có dự án</span>');
         var repStr = [c.contact_name, c.contact_phone].filter(Boolean).join(' • ');
@@ -3048,8 +3057,8 @@ export function renderPortalHtml(): string {
           '<td><div style="display:flex;align-items:center;gap:8px;">' + logoThumb + '<div><div style="font-weight:700; color:var(--text-main);">' + esc(c.name) + typeBadge + '</div>' + (c.notes ? '<div style="font-size:11.5px; color:var(--text-muted);">' + esc(c.notes) + '</div>' : '') + '</div></div></td>' +
           '<td style="font-size:12px; color:var(--text-body);">' + (c.tax_code ? '<div>MST: ' + esc(c.tax_code) + '</div>' : '') + (repStr ? '<div style="color:var(--text-muted);">' + esc(repStr) + '</div>' : '<span style="color:var(--text-muted);">—</span>') + '</td>' +
           '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' + badges.join('') + '</div></td>' +
-          '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
-          '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(row.cost) + '</td>' +
+          '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
+          '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(row.cost) + '</td>' +
         '</tr>';
       }).join('');
     }
@@ -3439,9 +3448,9 @@ export function renderPortalHtml(): string {
               '<td style="border:1px solid #000;padding:8px 6px;text-align:center;vertical-align:middle;white-space:nowrap;">' + Number(item.quote_line_total || 0).toLocaleString('en-US') + ' ₫</td>' +
             '</tr>';
           }).join('')
-        : '<tr><td colspan="10" style="border:1px solid #000;text-align:center;color:#64748B;padding:18px;">Chưa có hạng mục nào để đưa vào Báo giá.</td></tr>';
+        : '<tr><td colspan="10" style="border:1px solid #000;text-align:center;color:#77726A;padding:18px;">Chưa có hạng mục nào để đưa vào Báo giá.</td></tr>';
 
-      var qrHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:96px;height:96px;object-fit:contain;border:1px solid #94a3b8;padding:3px;background:#fff;"></div>' : '';
+      var qrHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:96px;height:96px;object-fit:contain;border:1px solid #A8A296;padding:3px;background:#fff;"></div>' : '';
       var quoteHeading = 'BÁO GIÁ ' + String(ap.name || q.title || 'SẢN PHẨM & DỊCH VỤ').replace(/^BÁO GIÁ\\s*/i, '').toUpperCase();
       var kmLogoSrc = '${KM_LOGO_DATA_URL}';
       var custLogoUrl = projectCostsData.customer_logo_url || '';
@@ -4048,7 +4057,7 @@ export function renderPortalHtml(): string {
         var imgRows = imgRowsSource.map(function(item, idx) {
           var imgTag = item.product_image
             ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" style="max-width:160px;max-height:110px;object-fit:contain;display:block;margin:0 auto;">'
-            : '<span style="color:#64748B;font-size:10.5pt;font-style:italic;">(Chèn ảnh sản phẩm)</span>';
+            : '<span style="color:#77726A;font-size:10.5pt;font-style:italic;">(Chèn ảnh sản phẩm)</span>';
           return '<tr>' +
             '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;width:44px;">' + (idx + 1) + '</td>' +
             '<td style="border:1px solid #000;padding:6px 8px;vertical-align:middle;width:40%;">' + esc(item.item_name) + '</td>' +
@@ -4143,7 +4152,7 @@ export function renderPortalHtml(): string {
       '</div>';
     }
 
-    function renderActivePreviewSheet() {
+    function renderActivePreviewSheetBase() {
       var titleEl = document.getElementById('doc-preview-modal-title');
       var sheet = document.getElementById('doc-preview-sheet');
       var tplWrap = document.getElementById('doc-contract-template-wrap');
@@ -4162,26 +4171,90 @@ export function renderPortalHtml(): string {
         sheet.innerHTML = innerQuoteHtml;
       } else if (activePreviewDocType === 'contract') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 56px 48px 68px';
+        sheet.style.padding = '48px 60px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Hợp Đồng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('contract');
       } else if (activePreviewDocType === 'advance_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 56px 48px 68px';
+        sheet.style.padding = '48px 60px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Tạm Ứng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('advance_request');
       } else if (activePreviewDocType === 'payment_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 56px 48px 68px';
+        sheet.style.padding = '48px 60px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Thanh Toán';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('payment_request');
       } else {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '48px 56px 48px 68px';
+        sheet.style.padding = '48px 60px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Biên Bản Giao Nhận & Nghiệm Thu';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('acceptance');
       }
     }
+
+
+    /* ===== Tự lưu nháp chứng từ + Khôi phục bản gốc (localStorage, theo dự án + loại chứng từ + biến thể) ===== */
+    var docDraftKey = '';
+    var docOriginalHtml = '';
+    var docDraftTimer = null;
+    function computeDocDraftKey() {
+      var variant = '';
+      if (activePreviewDocType === 'contract') variant = activeContractTemplate;
+      else if (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request') variant = String(activeAdvancePercent);
+      return 'km_doc_draft:' + activeProjectId + ':' + activePreviewDocType + ':' + variant;
+    }
+    function setDocDraftStatus(text) {
+      var el = document.getElementById('doc-draft-status');
+      if (el) el.textContent = text || '';
+    }
+    function renderActivePreviewSheet() {
+      if (docDraftTimer) { clearTimeout(docDraftTimer); docDraftTimer = null; }
+      renderActivePreviewSheetBase();
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet) return;
+      docOriginalHtml = sheet.innerHTML;
+      docDraftKey = computeDocDraftKey();
+      setDocDraftStatus('');
+      try {
+        var raw = localStorage.getItem(docDraftKey);
+        if (!raw) return;
+        var d = JSON.parse(raw);
+        if (!d || typeof d.html !== 'string') { localStorage.removeItem(docDraftKey); return; }
+        if (d.base !== docOriginalHtml) {
+          var useOld = confirm('Dữ liệu dự án đã thay đổi kể từ lần bạn chỉnh sửa chứng từ này.\\n\\nOK = giữ bản bạn đã chỉnh sửa trước đó\\nHủy = tạo lại chứng từ từ dữ liệu mới nhất (bỏ bản nháp)');
+          if (!useOld) { localStorage.removeItem(docDraftKey); return; }
+        }
+        sheet.innerHTML = d.html;
+        setDocDraftStatus('Đang dùng bản đã chỉnh sửa (lưu lúc ' + new Date(d.savedAt).toLocaleString('vi-VN') + ')');
+      } catch (e) { /* localStorage không khả dụng */ }
+    }
+    function saveDocDraftNow() {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet || !docDraftKey) return;
+      try {
+        if (sheet.innerHTML === docOriginalHtml) {
+          localStorage.removeItem(docDraftKey);
+          setDocDraftStatus('');
+        } else {
+          localStorage.setItem(docDraftKey, JSON.stringify({ html: sheet.innerHTML, base: docOriginalHtml, savedAt: Date.now() }));
+          setDocDraftStatus('Đã tự động lưu bản chỉnh sửa ' + new Date().toLocaleTimeString('vi-VN'));
+        }
+      } catch (e) { setDocDraftStatus('Không thể tự lưu (bộ nhớ trình duyệt đầy hoặc bị chặn)'); }
+    }
+    function scheduleDocDraftSave() {
+      if (docDraftTimer) clearTimeout(docDraftTimer);
+      docDraftTimer = setTimeout(saveDocDraftNow, 600);
+    }
+    function restoreDocOriginal() {
+      if (!confirm('Khôi phục về bản gốc do hệ thống tạo từ dữ liệu dự án?\\nMọi chỉnh sửa tay trên chứng từ này sẽ bị xóa.')) return;
+      try { localStorage.removeItem(docDraftKey); } catch (e) {}
+      renderActivePreviewSheet();
+      showToast('Đã khôi phục bản gốc');
+    }
+    document.addEventListener('input', function(ev) {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (sheet && ev.target && sheet.contains(ev.target)) scheduleDocDraftSave();
+    });
 
     function openDocPreviewModal(docType) {
       if (!activeProjectId) return;
@@ -4194,6 +4267,7 @@ export function renderPortalHtml(): string {
     }
 
     function closeDocPreviewModal() {
+      if (docDraftTimer) { clearTimeout(docDraftTimer); docDraftTimer = null; saveDocDraftNow(); }
       var modal = document.getElementById('doc-preview-modal');
       if (modal) modal.style.display = 'none';
     }
@@ -4305,7 +4379,7 @@ export function renderPortalHtml(): string {
         sheet.style.padding = '0';
         var isQuoteLandscape = activePreviewDocType === 'quote';
         await html2pdfFn().set({
-          margin: isQuoteLandscape ? [8, 8, 8, 8] : [18, 16, 18, 22],
+          margin: isQuoteLandscape ? [8, 8, 8, 8] : [18, 19, 18, 19],
           filename: fileName,
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, letterRendering: true },
@@ -4592,7 +4666,7 @@ export function renderPortalHtml(): string {
         }
         return '<label style="display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; background:' + (item.done ? '#ECFDF5' : (item.keepActive ? '#FFFFFF' : '#FEF2F2')) + ';">' +
           '<input type="checkbox" style="width:17px; height:17px; cursor:pointer; flex-shrink:0;"' + (item.done ? ' checked' : '') + ' onchange="toggleModalChecklistCheck(' + idx + ', this.checked)">' +
-          '<span style="flex:1; font-size:13px; color:var(--text-main); ' + (!item.done && !item.keepActive ? 'text-decoration:line-through; color:#64748B;' : 'font-weight:600;') + '">' + esc(item.text) + '</span>' +
+          '<span style="flex:1; font-size:13px; color:var(--text-main); ' + (!item.done && !item.keepActive ? 'text-decoration:line-through; color:#77726A;' : 'font-weight:600;') + '">' + esc(item.text) + '</span>' +
           rightCtrl +
         '</label>';
       }).join('');
@@ -5014,8 +5088,8 @@ export function renderPortalHtml(): string {
         var isAct = Number(p.id) === Number(activeCatalogProductId);
         var thumb = p.image_url
           ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border); flex-shrink:0; background:#fff;">'
-          : '<div style="width:42px; height:42px; border-radius:8px; border:1px dashed var(--border); background:#f8fafc; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Ảnh</div>';
-        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#EFF6FF' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
+          : '<div style="width:42px; height:42px; border-radius:8px; border:1px dashed var(--border); background:#FAF9F6; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Ảnh</div>';
+        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#F2F0EB' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
           thumb +
           '<div style="min-width:0; flex:1;">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
@@ -5072,7 +5146,7 @@ export function renderPortalHtml(): string {
         return '<tr>' +
           '<td style="text-align:center; width:36px;">' + (idx + 1) + '</td>' +
           '<td><input class="wt-cell-input" value="' + esc(st.title || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'title\\', this.value)"></td>' +
-          '<td style="width:90px;"><input type="number" min="0" max="180" class="wt-cell-input" style="width:72px; text-align:center; font-family:JetBrains Mono,monospace;" value="' + (Number(st.slaDays) || 0) + '" onchange="updateCatalogStageField(' + idx + ', \\'slaDays\\', Math.max(0, Number(this.value) || 0))"></td>' +
+          '<td style="width:90px;"><input type="number" min="0" max="180" class="wt-cell-input" style="width:72px; text-align:center; font-variant-numeric:tabular-nums;" value="' + (Number(st.slaDays) || 0) + '" onchange="updateCatalogStageField(' + idx + ', \\'slaDays\\', Math.max(0, Number(this.value) || 0))"></td>' +
           '<td><input class="wt-cell-input" list="vendor-datalist" placeholder="Nhập NCC..." value="' + esc(st.vendorName || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'vendorName\\', this.value.trim())"></td>' +
           '<td style="width:44px; text-align:center;"><button type="button" class="btn btn-sm" style="color:#dc2626; height:26px;" onclick="removeCatalogStageRow(' + idx + ')">✕</button></td>' +
         '</tr>';
@@ -5426,7 +5500,7 @@ export function renderPortalHtml(): string {
             '<img src="' + esc(a.view_url) + '" alt="' + esc(a.title || 'Ảnh') + '" style="width:100%; height:100%; object-fit:cover; display:block;">' +
           '</a>';
         }
-        return '<a href="' + esc(a.view_url) + '" target="_blank" style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px; border:1px solid var(--border); background:#F8FAFC; font-size:11px; color:var(--primary); text-decoration:none;">' +
+        return '<a href="' + esc(a.view_url) + '" target="_blank" style="display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:6px; border:1px solid var(--border); background:#FAF9F6; font-size:11px; color:var(--primary); text-decoration:none;">' +
           '<svg class="ic" style="width:12px;height:12px;"><use href="#ic-file"/></svg> ' + esc(a.title || 'File Zalo') +
         '</a>';
       }).join('');
@@ -5465,7 +5539,7 @@ export function renderPortalHtml(): string {
         '<div style="margin-bottom:8px;">' +
           '<div class="progress-header">' +
             '<span>Tiến độ tự động: ' + clDone + '/' + clActive + ' đầu mục' + (clCancelled > 0 ? ' (Huỷ ' + clCancelled + ')' : '') + '</span>' +
-            '<span style="font-family:JetBrains Mono,monospace; color:' + (isDone ? '#059669' : 'var(--primary)') + ';">' + (t.progress || 0) + '%</span>' +
+            '<span style="font-variant-numeric:tabular-nums; color:' + (isDone ? '#059669' : 'var(--primary)') + ';">' + (t.progress || 0) + '%</span>' +
           '</div>' +
           '<div class="progress-track"><div class="progress-fill' + (isDone ? ' done' : '') + '" style="width:' + Math.min(100, Math.max(0, t.progress || 0)) + '%;"></div></div>' +
         '</div>' +
@@ -5627,12 +5701,12 @@ export function renderPortalHtml(): string {
             var profColor = profitVal < 0 ? '#DC2626' : (profitVal > 0 ? '#059669' : 'var(--text-main)');
             return '<tr style="cursor:pointer;" onclick="openProjectDetail(' + p.id + ')">' +
               '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
-              '<td onclick="event.stopPropagation()"><input class="wt-cell-input" style="font-family:JetBrains Mono,monospace; font-size:12px; min-width:120px;" placeholder="Nhập mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
+              '<td onclick="event.stopPropagation()"><input class="wt-cell-input" style="font-variant-numeric:tabular-nums; font-size:12px; min-width:120px;" placeholder="Nhập mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
               '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
               '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(p.total_cost) + '</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
-              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:' + profColor + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(p.total_cost) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
+              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:' + profColor + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
               '<td><div style="display:flex; gap:6px; flex-wrap:nowrap;">' +
                 '<button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
               '</div></td>' +
@@ -5751,7 +5825,7 @@ export function renderPortalHtml(): string {
             return '<div class="sla-node' + (isAnchor ? ' anchor' : '') + '">' +
               '<div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">' +
                 '<div class="sla-node-title" title="' + esc(st.title) + '">' + esc(st.step_order + '. ' + st.title) + '</div>' +
-                '<button type="button" style="border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:11px; padding:0 2px;" title="Xoá giai đoạn" onclick="deleteStageById(' + st.id + ')">✕</button>' +
+                '<button type="button" style="border:none; background:transparent; color:#A8A296; cursor:pointer; font-size:11px; padding:0 2px;" title="Xoá giai đoạn" onclick="deleteStageById(' + st.id + ')">✕</button>' +
               '</div>' +
               '<div class="sla-node-dates">' + fmtShortDate(st.start_date) + ' → ' + fmtShortDate(st.end_date) + '</div>' +
               '<div class="sla-days-row">' +
@@ -5824,7 +5898,7 @@ export function renderPortalHtml(): string {
           '<td><span class="badge muted">' + esc(t.stage_title || '-') + '</span></td>' +
           '<td>' + esc(t.assigned_name || t.assigned_phone || 'Chưa gán') + '</td>' +
           '<td>' + esc(t.deadline ? t.deadline.slice(0, 10) : '-') + '</td>' +
-          '<td><div style="display:inline-flex; align-items:center; gap:4px;"><input type="number" min="0" max="100" class="wt-cell-input" style="width:58px; border:1px solid var(--border); font-family:JetBrains Mono,monospace;" value="' + (t.progress || 0) + '" onchange="updateProjectTaskProgress(' + t.id + ', this.value)"><span>%</span></div></td>' +
+          '<td><div style="display:inline-flex; align-items:center; gap:4px;"><input type="number" min="0" max="100" class="wt-cell-input" style="width:58px; border:1px solid var(--border); font-variant-numeric:tabular-nums;" value="' + (t.progress || 0) + '" onchange="updateProjectTaskProgress(' + t.id + ', this.value)"><span>%</span></div></td>' +
           '<td>' + stBadge + '</td>' +
           '<td><button class="btn btn-soft btn-sm" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg> Tag nhắc nhóm</button></td>' +
         '</tr>';
@@ -6179,7 +6253,7 @@ export function renderPortalHtml(): string {
       for (var i = 0; i < tasks.length; i++) {
         var t = tasks[i];
         var mem = members.find(function(m) { return m.id === t.assigned_member_id; });
-        var barColor = mem ? mem.color_hex : '#2563EB';
+        var barColor = mem ? mem.color_hex : '#C9951B';
         var pct = Math.round((Number(t.progress) || 0) * 100);
 
         var memOpts = '<option value="">--</option>';
@@ -6193,7 +6267,7 @@ export function renderPortalHtml(): string {
           '<td><select class="select" style="height:30px; font-size:12px; width:100%;" onchange="updateWtTask(' + t.id + ', {assigned_member_id: Number(this.value) || null})">' + memOpts + '</select></td>' +
           '<td><input type="date" class="wt-cell-input" value="' + esc(t.start_date) + '" onchange="updateWtTask(' + t.id + ', {start_date: this.value})"></td>' +
           '<td><input type="date" class="wt-cell-input" value="' + esc(t.end_date) + '" onchange="updateWtTask(' + t.id + ', {end_date: this.value})"></td>' +
-          '<td><input type="number" min="0" max="100" class="wt-cell-input" style="font-family:JetBrains Mono,monospace;" value="' + pct + '" onchange="updateWtTask(' + t.id + ', {progress: Math.min(100, Math.max(0, Number(this.value)))/100})"></td>';
+          '<td><input type="number" min="0" max="100" class="wt-cell-input" style="font-variant-numeric:tabular-nums;" value="' + pct + '" onchange="updateWtTask(' + t.id + ', {progress: Math.min(100, Math.max(0, Number(this.value)))/100})"></td>';
 
         for (var k = 0; k < totalDays; k++) {
           var cellDate = new Date(startBase.getTime() + k * 86400000).toISOString().slice(0, 10);
@@ -6623,7 +6697,7 @@ export function renderPortalHtml(): string {
         if (msgEl) msgEl.focus();
         return false;
       }
-      setBotSendResult('<span style="color:#475569;"><svg class="ic"><use href="#ic-clock"/></svg> Đang gửi tin nhắn qua Zalo Bot...</span>', false);
+      setBotSendResult('<span style="color:#5C574F;"><svg class="ic"><use href="#ic-clock"/></svg> Đang gửi tin nhắn qua Zalo Bot...</span>', false);
       var res = await fetch('/portal/api/bot-forwarding/send', {
         method: 'POST',
         headers: adminHeaders({ 'Content-Type': 'application/json' }),
@@ -6973,8 +7047,8 @@ export function renderPortalHtml(): string {
         var users = data.users || [];
         var curId = window.__KM_PORTAL_USER ? window.__KM_PORTAL_USER.id : 0;
         var roleTagMap = {
-          admin: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#EEF2FF; color:#4338CA; font-weight:600;">Admin (Cao nhất)</span>',
-          pm: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#DBEAFE; color:#1D4ED8; font-weight:600;">PM (Quản lý dự án)</span>',
+          admin: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F2F0EB; color:#2B2823; font-weight:600;">Admin (Cao nhất)</span>',
+          pm: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3E3AE; color:#2B2823; font-weight:600;">PM (Quản lý dự án)</span>',
           lead: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; font-weight:600;">Phụ trách dự án</span>',
           executor: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Người thực hiện (Chỉ Zalo)</span>'
         };
@@ -6985,7 +7059,7 @@ export function renderPortalHtml(): string {
             : '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF2F2; color:#B91C1C; font-weight:600;">Đã khóa</span>';
           var roleTag = roleTagMap[u.role] || roleTagMap.lead;
           var zaloTag = u.zaloConnected
-            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#E0F2FE; color:#0369A1; font-weight:600;">Zalo đã kết nối</span>'
+            ? '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#EDF6F0; color:#2F7A4F; font-weight:600;">Zalo đã kết nối</span>'
             : '';
           var pwBtn = u.canLogin
             ? '<button class="btn btn-soft" data-id="' + u.id + '" data-username="' + esc(u.phone || u.username) + '" style="padding:4px 9px; font-size:11.5px;" onclick="resetPortalUserPassword(Number(this.dataset.id), this.dataset.username)">Đổi MK</button>'
@@ -7346,8 +7420,8 @@ export function renderPortalHtml(): string {
     loadCustomersTab();
     loadWorkTracker();
   </script>
-  <div id="doc-preview-modal" onclick="if(event.target===this) closeDocPreviewModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
-    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28); position:relative;">
+  <div id="doc-preview-modal" onclick="if(event.target===this) closeDocPreviewModal();" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#F2F0EB; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(43,40,35,0.28); position:relative;">
       <div style="background:#fff; padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
         <div style="flex:1; min-width:0;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -7376,7 +7450,7 @@ export function renderPortalHtml(): string {
         </div>
         <button class="btn btn-soft btn-sm" onclick="closeDocPreviewModal()" aria-label="Đóng" title="Đóng (Esc)" style="flex-shrink:0; width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:15px;">✕</button>
       </div>
-      <div style="background:#F8FAFC; padding:8px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <div style="background:#FAF9F6; padding:8px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span style="font-size:11.5px; font-weight:600; color:var(--text-muted); margin-right:2px;">Định dạng chữ:</span>
         <select class="select" title="Cỡ chữ (pt)" style="height:28px; font-size:12px; width:78px; padding:0 6px;" onchange="docApplyFontSize(this.value); this.value='';">
           <option value="">Cỡ chữ</option>
@@ -7409,14 +7483,17 @@ export function renderPortalHtml(): string {
         <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
         <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('undo')" title="Hoàn tác" style="height:28px; padding:0 8px; background:#fff;">↶</button>
         <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('redo')" title="Làm lại" style="height:28px; padding:0 8px; background:#fff;">↷</button>
+        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-sm" onclick="restoreDocOriginal()" title="Bỏ mọi chỉnh sửa tay, tạo lại từ dữ liệu dự án" style="height:28px; padding:0 10px; background:#fff; font-size:11.5px;">Khôi phục bản gốc</button>
+        <span id="doc-draft-status" style="font-size:11.5px; color:var(--text-muted); margin-left:6px;"></span>
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
-        <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #CBD5E1; border-radius:8px; box-shadow:0 4px 16px rgba(15,23,42,0.06); outline:none; min-height:500px; color:#000; font-family:Times New Roman,Times,serif;"></div>
+        <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #D5D1C7; border-radius:8px; box-shadow:0 4px 16px rgba(43,40,35,0.06); outline:none; min-height:500px; color:#000; font-family:Times New Roman,Times,serif;"></div>
       </div>
     </div>
   </div>
-  <div id="product-creator-modal" onclick="if(event.target===this) closeProductCreatorModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(3px); z-index:10001; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; padding:22px 24px; box-shadow:0 24px 60px rgba(15,23,42,0.25);">
+  <div id="product-creator-modal" onclick="if(event.target===this) closeProductCreatorModal();" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.5); backdrop-filter:blur(3px); z-index:10001; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; padding:22px 24px; box-shadow:0 24px 60px rgba(43,40,35,0.25);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <div>
           <h3 style="font-size:16px; font-weight:800; margin:0; color:var(--text-main);">Tạo sản phẩm mới</h3>
@@ -7464,8 +7541,8 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="stage-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+  <div id="stage-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
           <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thêm giai đoạn mới</h3>
@@ -7501,8 +7578,8 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="task-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:580px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+  <div id="task-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:580px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
           <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Tạo đầu mục công việc &amp; Giao việc</h3>
@@ -7543,8 +7620,8 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="cost-creator-box" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:640px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+  <div id="cost-creator-box" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:640px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
           <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thêm khoản chi / Hạng mục mới</h3>
@@ -7608,8 +7685,8 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="customer-quote-meta-modal" onclick="if(event.target===this) closeCustomerQuoteModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:860px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+  <div id="customer-quote-meta-modal" onclick="if(event.target===this) closeCustomerQuoteModal();" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:860px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
           <h3 style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Thông tin Khách hàng, Hợp đồng &amp; Cấu hình Báo giá</h3>
@@ -7728,8 +7805,8 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:600px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
+  <div id="portal-users-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:600px; max-height:90vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
           <h3 id="portal-users-modal-title" style="font-size:17px; font-weight:700; margin:0; color:var(--text);">Quản lý Tài khoản Con &amp; Bảo mật</h3>
@@ -7739,7 +7816,7 @@ export function renderPortalHtml(): string {
       </div>
 
       <div id="portal-users-admin-section" style="display:none; margin-bottom:18px;">
-        <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px;">
+        <div style="background:#FAF9F6; border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px;">
           <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Thêm nhân sự / tài khoản theo SĐT Zalo</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
             <div class="field">
@@ -7774,7 +7851,7 @@ export function renderPortalHtml(): string {
         <div id="portal-users-list" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 
-      <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:12px; padding:16px;">
+      <div style="background:#FAF9F6; border:1px solid var(--border); border-radius:12px; padding:16px;">
         <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text);">Đổi mật khẩu của tôi</div>
         <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end;">
           <div class="field">
