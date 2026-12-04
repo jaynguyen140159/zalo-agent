@@ -1324,7 +1324,12 @@ export function renderPortalHtml(): string {
                   <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
                 </div>
                 <div class="kpi-card">
-                  <div class="kpi-label">Tổng thu khách (Gồm VAT)</div>
+                  <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span id="cost-kpi-vat-label">Doanh thu (Gồm VAT)</span>
+                    <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
+                      <input type="checkbox" id="cost-kpi-rev-incl-vat" checked onchange="renderProjectCosts()" style="accent-color:var(--primary); cursor:pointer;"> Gồm VAT
+                    </label>
+                  </div>
                   <div class="kpi-val" id="cost-kpi-vat">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
@@ -1438,9 +1443,14 @@ export function renderPortalHtml(): string {
                 <div class="kpi-sub" id="cust-kpi-filter-lbl">Tất cả các mảng</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
+                <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span id="cust-kpi-rev-label">Tổng Doanh thu (Chưa VAT)</span>
+                  <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
+                    <input type="checkbox" id="cust-kpi-rev-incl-vat" onchange="renderCustomersTab()" style="accent-color:var(--primary); cursor:pointer;"> Gồm VAT
+                  </label>
+                </div>
                 <div class="kpi-val" id="cust-kpi-rev" style="font-size:20px; color:var(--primary);">0 ₫</div>
-                <div class="kpi-sub">Cộng gộp mọi dự án của khách</div>
+                <div class="kpi-sub" id="cust-kpi-rev-sub">Cộng gộp mọi dự án của khách</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
@@ -2313,8 +2323,14 @@ export function renderPortalHtml(): string {
 
       document.getElementById('cost-kpi-total').textContent = fmtVnd(sum.totalCost);
       document.getElementById('cost-kpi-quote').textContent = fmtVnd(totalRev);
-      document.getElementById('cost-kpi-vat').textContent = fmtVnd(sum.totalQuoteInclVat);
-      document.getElementById('cost-kpi-vat-sub').textContent = 'VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount);
+      var revInclVatCb = document.getElementById('cost-kpi-rev-incl-vat');
+      var showRevInclVat = !revInclVatCb || revInclVatCb.checked;
+      var revLabelEl = document.getElementById('cost-kpi-vat-label');
+      if (revLabelEl) revLabelEl.textContent = showRevInclVat ? 'Doanh thu (Gồm VAT)' : 'Doanh thu (Chưa VAT)';
+      document.getElementById('cost-kpi-vat').textContent = fmtVnd(showRevInclVat ? sum.totalQuoteInclVat : totalRev);
+      document.getElementById('cost-kpi-vat-sub').textContent = showRevInclVat
+        ? ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Chưa VAT: ' + fmtVnd(totalRev))
+        : ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Gồm VAT: ' + fmtVnd(sum.totalQuoteInclVat));
       var costProfVal = Number(sum.estimatedProfit) || 0;
       var costProfEl = document.getElementById('cost-kpi-profit');
       costProfEl.textContent = fmtVnd(costProfVal);
@@ -2874,12 +2890,21 @@ export function renderPortalHtml(): string {
       });
 
       var grandRev = filteredCustRows.reduce(function(s, r) { return s + r.rev; }, 0);
+      var grandVat = filteredCustRows.reduce(function(s, r) { return s + r.vat; }, 0);
       var grandCost = filteredCustRows.reduce(function(s, r) { return s + r.cost; }, 0);
       var grandProf = filteredCustRows.reduce(function(s, r) { return s + r.prof; }, 0);
+      var custRevInclCb = document.getElementById('cust-kpi-rev-incl-vat');
+      var showCustInclVat = !!(custRevInclCb && custRevInclCb.checked);
+      var custRevLblEl = document.getElementById('cust-kpi-rev-label');
+      var custRevSubEl = document.getElementById('cust-kpi-rev-sub');
+      if (custRevLblEl) custRevLblEl.textContent = showCustInclVat ? 'Tổng Doanh thu (Gồm VAT)' : 'Tổng Doanh thu (Chưa VAT)';
+      if (custRevSubEl) custRevSubEl.textContent = showCustInclVat
+        ? ('Chưa VAT: ' + fmtVnd(grandRev) + ' • VAT: ' + fmtVnd(grandVat))
+        : ('VAT: ' + fmtVnd(grandVat) + ' • Gồm VAT: ' + fmtVnd(grandRev + grandVat));
 
       document.getElementById('cust-kpi-count').textContent = String(filteredCustRows.length);
       document.getElementById('cust-kpi-filter-lbl').textContent = customerBuFilter === 'ALL' ? 'Tất cả các mảng (KM Gift, KM Brand, Homeplanner)' : ('Đang lọc mảng: ' + buDisplayName(customerBuFilter));
-      document.getElementById('cust-kpi-rev').textContent = fmtVnd(grandRev);
+      document.getElementById('cust-kpi-rev').textContent = fmtVnd(showCustInclVat ? (grandRev + grandVat) : grandRev);
       document.getElementById('cust-kpi-cost').textContent = fmtVnd(grandCost);
       var kpiProfEl = document.getElementById('cust-kpi-profit');
       kpiProfEl.textContent = fmtVnd(grandProf);
@@ -2909,7 +2934,7 @@ export function renderPortalHtml(): string {
           '<td><div style="font-weight:700; color:var(--text-main);">' + esc(c.name) + typeBadge + '</div>' + (c.notes ? '<div style="font-size:11.5px; color:var(--text-muted);">' + esc(c.notes) + '</div>' : '') + '</td>' +
           '<td style="font-size:12px; color:var(--text-body);">' + (c.tax_code ? '<div>MST: ' + esc(c.tax_code) + '</div>' : '') + (repStr ? '<div style="color:var(--text-muted);">' + esc(repStr) + '</div>' : '<span style="color:var(--text-muted);">—</span>') + '</td>' +
           '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' + badges.join('') + '</div></td>' +
-          '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(row.rev) + '</td>' +
+          '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
           '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:600; white-space:nowrap;">' + fmtVnd(row.cost) + '</td>' +
         '</tr>';
       }).join('');
