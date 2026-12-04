@@ -3944,8 +3944,8 @@ export function renderPortalHtml(): string {
           '<p style="margin:4px 0;text-align:justify;">Bên Nhận đồng ý nghiệm thu và nhận đủ ' + qtyPad + '/' + qtyPad + ' bộ hàng hóa đạt yêu cầu theo Hợp đồng. Biên bản này là căn cứ để Bên Giao xuất hóa đơn GTGT và đề nghị thanh toán. Khiếu nại về số lượng, chất lượng (nếu có) thực hiện theo Điều 5 của Hợp đồng.</p>' +
           '<p style="margin:6px 0;text-align:justify;">Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:22px;"><tr>' +
-            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN GIAO</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td>' +
-            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN NHẬN</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">' + esc(contactName) + '</div></td>' +
+            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:13pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN GIAO</div><div style="font-size:13pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:13pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td>' +
+            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:13pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN NHẬN</div><div style="font-size:13pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:13pt;font-weight:bold;color:#000;">' + esc(contactName) + '</div></td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -3974,7 +3974,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:15pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:13pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -4007,7 +4007,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:15pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:13pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -4127,7 +4127,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:8px 0 2px;text-align:justify;">5. Điều khoản chung</p>' +
           '<p style="margin:2px 0 14px 20px;text-align:justify;">- Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:20px;">' +
-            '<tr><td style="border:none;text-align:center;width:50%;font-size:15pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN A</td><td style="border:none;text-align:center;width:50%;font-size:15pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN B</td></tr>' +
+            '<tr><td style="border:none;text-align:center;width:50%;font-size:13pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN A</td><td style="border:none;text-align:center;width:50%;font-size:13pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN B</td></tr>' +
           '</table>' +
         '</div>';
       }
@@ -4148,7 +4148,7 @@ export function renderPortalHtml(): string {
         '<p style="text-align:justify;margin:8px 0;"><strong>Điều 2. Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' +
         qrDocHtml +
         '<p style="text-align:justify;margin:8px 0;"><strong>Điều 3. Hiệu lực hợp đồng:</strong> Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
-        '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN A</div><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN B</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td></tr></table>' +
+        '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:13pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN A</div><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:13pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN B</div><div style="font-size:13pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:13pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td></tr></table>' +
       '</div>';
     }
 
