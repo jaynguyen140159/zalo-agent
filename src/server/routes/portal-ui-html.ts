@@ -3666,11 +3666,15 @@ export function renderPortalHtml(): string {
         var selRevs = revenues.filter(function(r) { return Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0; });
         var useRevs = selRevs.length > 0 ? selRevs : revenues;
         useItems = useRevs.map(function(r) {
+          var matchedCost = costs.find(function(c) { return c.product_image && r.set_name && String(c.item_name || '').toLowerCase().indexOf(String(r.set_name || '').toLowerCase()) !== -1; });
           return {
             item_name: r.set_name,
-            unit: r.unit || 'bộ',
+            description_specs: r.notes || '',
+            product_image: matchedCost ? matchedCost.product_image : '',
+            unit: r.unit || 'Chiếc',
             quantity: r.quantity || 1,
             quote_unit_price: Number(r.unit_price_excl_vat) || 0,
+            discount_pct: 0,
             quote_line_total: Number(r.line_excl_vat) || 0
           };
         });
@@ -3678,7 +3682,18 @@ export function renderPortalHtml(): string {
         vatAmt = useRevs.reduce(function(s, r) { return s + (Number(r.line_vat) || 0); }, 0);
       } else {
         var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
-        useItems = selItems.length > 0 ? selItems : costs;
+        useItems = (selItems.length > 0 ? selItems : costs).map(function(c) {
+          return {
+            item_name: c.item_name || '',
+            description_specs: c.description_specs || '',
+            product_image: c.product_image || '',
+            unit: c.unit || 'Chiếc',
+            quantity: c.quantity || 1,
+            quote_unit_price: Number(c.quote_unit_price) || 0,
+            discount_pct: 0,
+            quote_line_total: Number(c.quote_line_total) || 0
+          };
+        });
         subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
         vatAmt = Math.round(subTotal * vatPct / 100);
       }
@@ -3693,57 +3708,57 @@ export function renderPortalHtml(): string {
       var totalQty = useItems.reduce(function(s, x) { return s + Math.max(1, Number(x.quantity) || 1); }, 0);
       var qrDocHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="VietQR" style="width:120px;height:120px;object-fit:contain;border:1px solid #cbd5e1;padding:4px;"></div>' : '';
 
-      // 1. BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA (Đúng mẫu chuẩn Khởi Minh CST)
+      // 1. BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA (Đúng 100% mẫu DOCX 0112 - BBNT Khởi Minh CST)
       if (docType === 'acceptance') {
         var bbntRows = useItems.map(function(item, idx) {
           var qStr = String(Math.max(1, Number(item.quantity) || 1)).padStart(2, '0');
           return '<tr>' +
             '<td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (idx + 1) + '</td>' +
-            '<td style="border:1px solid #000;padding:6px 8px;">' + esc(item.item_name) + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 8px;">' + esc(item.item_name) + (item.description_specs ? ' (' + esc(item.description_specs) + ')' : '') + '</td>' +
             '<td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + esc(item.unit || 'Chiếc') + '</td>' +
             '<td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + qStr + '</td>' +
             '<td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + qStr + '</td>' +
           '</tr>';
         }).join('');
         var qtyPad = String(totalQty).padStart(2, '0');
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:12.5pt;line-height:1.45;color:#000;">' +
-          '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">---------------o0o---------------</span></div>' +
-          '<div style="text-align:center;font-size:14pt;font-weight:bold;margin:14px 0 4px;">BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA</div>' +
-          '<div style="text-align:center;margin-bottom:12px;">Số: <strong>01/' + yyyy + '/BBNT/KMCST</strong></div>' +
-          '<p style="margin:3px 0;font-style:italic;text-align:justify;">- Căn cứ Hợp đồng cung cấp hàng hóa số <strong>' + esc(contractCode) + '</strong> (sau đây gọi là "Hợp đồng");</p>' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+          '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>---------------o0o---------------</div>' +
+          '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:14px 0 4px;">BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA</div>' +
+          '<div style="text-align:center;font-weight:bold;margin-bottom:12px;">Số: 01/' + yyyy + '/BBNT/KMCST</div>' +
+          '<p style="margin:3px 0;font-style:italic;text-align:justify;">- Căn cứ Hợp đồng cung cấp hàng hóa số ' + esc(contractCode) + ' ký ngày ' + dd + '/' + mm + '/' + yyyy + ' (sau đây gọi là &ldquo;Hợp đồng&rdquo;);</p>' +
           '<p style="margin:3px 0 10px;font-style:italic;text-align:justify;">- Căn cứ thực tế giao nhận hàng hóa giữa hai bên.</p>' +
-          '<p style="margin:6px 0;">Hôm nay, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + ', tại Hà Nội, chúng tôi gồm:</p>' +
-          '<p style="margin:8px 0;"><strong>BÊN GIAO: CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>' +
-            'Địa chỉ: Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, TP Hà Nội<br>' +
-            'Mã số thuế: 0109185207<br>' +
-            'Đại diện: Ông Trần Quý Văn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: Tổng Giám đốc</p>' +
-          '<p style="margin:8px 0;"><strong>BÊN NHẬN: ' + esc(custName.toUpperCase()) + '</strong><br>' +
-            'Địa chỉ: ...............................................................................................................<br>' +
-            'Mã số thuế: ' + esc(custTax) + '<br>' +
-            'Đại diện: ' + esc(contactName) + ' &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Điện thoại: ' + esc(contactPhone) + '</p>' +
-          '<p style="margin:8px 0;">Hai bên cùng kiểm tra, nghiệm thu và giao nhận hàng hóa theo Hợp đồng (' + qtyPad + ' bộ) như sau:</p>' +
-          '<p style="margin:8px 0 4px;"><strong>1. Hàng hóa giao nhận</strong></p>' +
+          '<p style="margin:6px 0;text-align:justify;">Hôm nay, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + ', tại Hà Nội, chúng tôi gồm:</p>' +
+          '<p style="margin:8px 0 2px;font-weight:bold;text-align:justify;">BÊN GIAO: CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</p>' +
+          '<p style="margin:2px 0;text-align:justify;">Địa chỉ: Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, TP Hà Nội</p>' +
+          '<p style="margin:2px 0;text-align:justify;">Mã số thuế: 0109185207</p>' +
+          '<p style="margin:2px 0 8px;text-align:justify;">Đại diện: Ông <strong>Trần Quý Văn</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: Tổng Giám đốc</p>' +
+          '<p style="margin:8px 0 2px;font-weight:bold;text-align:justify;">BÊN NHẬN: ' + esc(custName.toUpperCase()) + '</p>' +
+          '<p style="margin:2px 0;text-align:justify;">Địa chỉ: ...............................................................................................................</p>' +
+          '<p style="margin:2px 0;text-align:justify;">Mã số thuế: ' + esc(custTax) + '</p>' +
+          '<p style="margin:2px 0 8px;text-align:justify;">Đại diện: <strong>' + esc(contactName) + '</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: ........................</p>' +
+          '<p style="margin:8px 0;text-align:justify;">Hai bên cùng kiểm tra, nghiệm thu và giao nhận <strong>hàng hóa theo Hợp đồng (' + qtyPad + ' bộ)</strong> như sau:</p>' +
+          '<p style="margin:8px 0 4px;font-weight:bold;text-align:justify;">1. Hàng hóa giao nhận</p>' +
           '<table style="width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:12pt;">' +
-            '<thead><tr style="background:#f3f4f6;">' +
-              '<th style="border:1px solid #000;padding:6px;text-align:center;width:42px;">STT</th>' +
-              '<th style="border:1px solid #000;padding:6px;text-align:left;">Tên hàng hóa, quy cách</th>' +
-              '<th style="border:1px solid #000;padding:6px;text-align:center;width:64px;">ĐVT</th>' +
-              '<th style="border:1px solid #000;padding:6px;text-align:center;width:110px;">SL theo Hợp đồng</th>' +
-              '<th style="border:1px solid #000;padding:6px;text-align:center;width:96px;">SL thực giao</th>' +
+            '<thead><tr style="background:#E7E6E6;">' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;width:42px;font-weight:bold;">STT</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:left;font-weight:bold;">Tên hàng hóa, quy cách</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;width:64px;font-weight:bold;">ĐVT</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;width:115px;font-weight:bold;">SL theo Hợp đồng</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;width:100px;font-weight:bold;">SL thực giao</th>' +
             '</tr></thead>' +
             '<tbody>' + bbntRows + '</tbody>' +
           '</table>' +
-          '<p style="margin:8px 0 4px;"><strong>2. Kết quả kiểm tra, nghiệm thu</strong></p>' +
+          '<p style="margin:8px 0 4px;font-weight:bold;text-align:justify;">2. Kết quả kiểm tra, nghiệm thu</p>' +
           '<p style="margin:3px 0;">- Số lượng: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ☐ Đủ theo Hợp đồng &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ☐ Thiếu: ........ bộ</p>' +
           '<p style="margin:3px 0;">- Chất lượng, mẫu mã: ☐ Đạt, đúng mẫu đã duyệt &nbsp;&nbsp;&nbsp;&nbsp; ☐ Không đạt: ........ bộ</p>' +
           '<p style="margin:3px 0;">- Thời hạn giao hàng: ☐ Đúng hạn theo Hợp đồng &nbsp;&nbsp; ☐ Chậm: ........ ngày</p>' +
           '<p style="margin:3px 0 10px;">- Ý kiến khác (nếu có): ...............................................................................................................</p>' +
-          '<p style="margin:8px 0 4px;"><strong>3. Kết luận</strong></p>' +
+          '<p style="margin:8px 0 4px;font-weight:bold;text-align:justify;">3. Kết luận</p>' +
           '<p style="margin:4px 0;text-align:justify;">Bên Nhận đồng ý nghiệm thu và nhận đủ ' + qtyPad + '/' + qtyPad + ' bộ hàng hóa đạt yêu cầu theo Hợp đồng. Biên bản này là căn cứ để Bên Giao xuất hóa đơn GTGT và đề nghị thanh toán. Khiếu nại về số lượng, chất lượng (nếu có) thực hiện theo Điều 5 của Hợp đồng.</p>' +
-          '<p style="margin:6px 0;">Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>' +
-          '<table style="width:100%;border:none;margin-top:22px;"><tr>' +
+          '<p style="margin:6px 0;text-align:justify;">Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>' +
+          '<table style="width:100%;border:none;border-collapse:collapse;margin-top:22px;"><tr>' +
             '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN GIAO</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>Trần Quý Văn</strong></td>' +
-            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN NHẬN</strong><br><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em><br><br><br><br><strong>' + esc(contactName) + '</strong></td>' +
+            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN NHẬN</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>' + esc(contactName) + '</strong></td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -3759,9 +3774,9 @@ export function renderPortalHtml(): string {
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;"><strong style="font-style:italic;">Số:</strong>&nbsp;&nbsp;....../KM-VP-DNTT</td>' +
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;font-weight:bold;font-style:italic;">Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</td>' +
           '</tr></table>' +
-          '<div style="text-align:center;font-size:14.5pt;font-weight:bold;margin:22px 0 18px;">GIẤY ĐỀ NGHỊ TẠM ỨNG</div>' +
+          '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:22px 0 18px;">GIẤY ĐỀ NGHỊ TẠM ỨNG</div>' +
           '<p style="margin:0 0 14px 28px;text-indent:-16px;">-&nbsp;&nbsp;Kính gửi: <strong>' + esc(custName.toUpperCase()) + '</strong></p>' +
-          '<p style="text-align:justify;margin:8px 0;">Căn cứ Hợp đồng số ' + esc(contractCode) + ' giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ' về việc cung cấp dịch vụ “' + esc(ap.name || 'Thiết kế và sản xuất Bookmark') + '”, Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) đề nghị tạm ứng cụ thể như sau:</p>' +
+          '<p style="text-align:justify;margin:8px 0;">Căn cứ Hợp đồng số ' + esc(contractCode) + ' giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ' về việc cung cấp dịch vụ &ldquo;' + esc(ap.name || 'Thiết kế và sản xuất Bookmark') + '&rdquo;, Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) đề nghị tạm ứng cụ thể như sau:</p>' +
           '<p style="margin:8px 0 8px 34px;text-indent:-16px;text-align:justify;">-&nbsp;&nbsp;Tổng giá trị đơn hàng (đã bao gồm thuế GTGT ' + vatPct + '%): ' + grandTotal.toLocaleString('vi-VN') + ' VND (Bằng chữ: ' + esc(vndToVietnameseWords(grandTotal)) + ')</p>' +
           '<p style="margin:8px 0 18px 34px;text-indent:-16px;text-align:justify;font-weight:bold;font-style:italic;">-&nbsp;&nbsp;Đề nghị tạm ứng: Tạm ứng ' + advPct + '% giá trị hợp đồng (Đã bao gồm thuế GTGT ' + vatPct + '%): ' + advanceAmt.toLocaleString('vi-VN') + ' VNĐ (Bằng chữ: ' + esc(vndToVietnameseWords(advanceAmt)) + ')</p>' +
           '<p style="margin:6px 0;">Hình thức thanh toán: Chuyển khoản</p>' +
@@ -3770,67 +3785,183 @@ export function renderPortalHtml(): string {
           '<p style="margin:6px 0 12px;">Nội dung: ' + esc(transferNoteAdv) + '</p>' +
           qrDocHtml +
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
-          '<table style="width:100%;border:none;margin-top:6px;"><tr>' +
+          '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
             '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-weight:bold;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
 
-      // 3. GIẤY ĐỀ NGHỊ THANH TOÁN (Đúng 100% mẫu Khởi Minh CST)
+      // 3. GIẤY ĐỀ NGHỊ THANH TOÁN (Đúng 100% mẫu DOCX KM_x_LTV_-_DNTT Khởi Minh CST)
       if (docType === 'payment_request') {
         var transferNotePay = toUnsignedUpper(custName + ' TT HD ' + (ap.name || 'SAN XUAT BOOKMARK'));
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.55;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
           '<table style="width:100%;border:none;margin-bottom:6px;border-collapse:collapse;"><tr>' +
             '<td style="border:none;text-align:center;width:46%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
             '<td style="border:none;text-align:center;width:54%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
           '</tr><tr>' +
-            '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;"><strong style="font-style:italic;">Số:</strong>&nbsp;&nbsp;....../KM-VP-DNTT</td>' +
-            '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;font-weight:bold;font-style:italic;">Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</td>' +
+            '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;">Số: ....../KM-VP-DNTT</td>' +
+            '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;font-style:italic;">Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</td>' +
           '</tr></table>' +
-          '<div style="text-align:center;font-size:14.5pt;font-weight:bold;margin:22px 0 16px;">GIẤY ĐỀ NGHỊ THANH TOÁN</div>' +
-          '<p style="margin:0 0 12px;">Kính gửi: <strong>' + esc(custName.toUpperCase()) + '</strong></p>' +
-          '<p style="text-align:justify;margin:6px 0;">Căn cứ vào Hợp đồng số ' + esc(contractCode) + ' giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ' về việc “' + esc(ap.name || 'Sản xuất Bookmark') + '”;</p>' +
-          '<p style="text-align:justify;margin:6px 0;">Căn cứ vào Biên bản bàn giao giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ';</p>' +
-          '<p style="text-align:justify;margin:6px 0 12px;">Công ty Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) đề nghị quý Đối tác hoàn thiện thanh toán để thanh lý Hợp đồng, chi tiết như sau:</p>' +
-          '<p style="margin:5px 0;">Tổng giá trị hợp đồng (đã bao gồm thuế GTGT): <strong>' + grandTotal.toLocaleString('vi-VN') + ' đồng</strong></p>' +
-          '<p style="margin:5px 0;">Số tiền đã tạm ứng: <strong>' + advanceAmt.toLocaleString('vi-VN') + ' đồng</strong></p>' +
-          '<p style="margin:5px 0;">Tổng giá trị còn cần thanh toán: <strong>' + remainAmt.toLocaleString('vi-VN') + ' đồng</strong></p>' +
-          '<p style="margin:5px 0 14px;"><em>(Bằng chữ: ' + esc(vndToVietnameseWords(remainAmt)) + ')</em></p>' +
-          '<p style="margin:6px 0;">Hình thức thanh toán: Chuyển khoản</p>' +
-          '<p style="margin:6px 0;">Tài khoản thụ hưởng: Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh</p>' +
-          '<p style="margin:6px 0;">' + esc(bankInfo).replace(/\\n/g, '<br>') + '</p>' +
-          '<p style="margin:6px 0 12px;">Nội dung: ' + esc(transferNotePay) + '</p>' +
+          '<div style="text-align:center;font-size:16pt;font-weight:bold;margin:20px 0 16px;">GIẤY ĐỀ NGHỊ THANH TOÁN</div>' +
+          '<p style="margin:0 0 12px;font-size:12pt;">Kính gửi: <strong>' + esc(custName.toUpperCase()) + '</strong></p>' +
+          '<p style="text-align:justify;margin:5px 0 5px 24px;text-indent:-14px;">-&nbsp;Căn cứ vào Hợp đồng số ' + esc(contractCode) + ' giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ' về việc &ldquo;' + esc(ap.name || 'Sản xuất Bookmark') + '&rdquo;;</p>' +
+          '<p style="text-align:justify;margin:5px 0 10px 24px;text-indent:-14px;">-&nbsp;Căn cứ vào Biên bản bàn giao giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ';</p>' +
+          '<p style="text-align:justify;margin:6px 0 10px;">Công ty Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) đề nghị quý Đối tác hoàn thiện thanh toán để thanh lý Hợp đồng, chi tiết như sau:</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;text-align:justify;">-&nbsp;Tổng giá trị hợp đồng (đã bao gồm thuế GTGT): ' + grandTotal.toLocaleString('vi-VN') + ' đồng</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;text-align:justify;">-&nbsp;Số tiền đã tạm ứng: ' + advanceAmt.toLocaleString('vi-VN') + ' đồng</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;text-align:justify;font-weight:bold;">-&nbsp;Tổng giá trị còn cần thanh toán: ' + remainAmt.toLocaleString('vi-VN') + ' đồng</p>' +
+          '<p style="margin:5px 0 14px;font-weight:bold;font-style:italic;">(Bằng chữ: ' + esc(vndToVietnameseWords(remainAmt)) + ')</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;">-&nbsp;Hình thức thanh toán: Chuyển khoản</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;">-&nbsp;Tài khoản thụ hưởng: Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh</p>' +
+          '<p style="margin:5px 0 5px 24px;text-indent:-14px;text-align:justify;">-&nbsp;Số tài khoản: 6699666366666 tại Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm</p>' +
+          '<p style="margin:5px 0 12px 24px;text-indent:-14px;text-align:justify;">-&nbsp;Nội dung: ' + esc(transferNotePay) + '</p>' +
           qrDocHtml +
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
-          '<table style="width:100%;border:none;margin-top:6px;"><tr>' +
+          '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
             '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-weight:bold;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
 
-      // 4. HỢP ĐỒNG (Hỗ trợ chọn 2 mẫu: Mẫu 1 Cung cấp hàng hóa / Mẫu 2 Thiết kế & Sản xuất trọn gói — chuẩn Times New Roman 13pt)
+      // 4. HỢP ĐỒNG / ĐƠN ĐẶT HÀNG
+      // Mẫu 1: ĐƠN ĐẶT HÀNG (Đúng 100% mẫu DOCX 2310_KM_x_LTV_-_Hợp_đồng_Bookmark_.docx)
+      // Mẫu 2: HỢP ĐỒNG CUNG CẤP HÀNG HÓA (Chuẩn Khởi Minh CST Times New Roman 13pt)
       var isTpl2 = activeContractTemplate === 'template_2';
-      var docTitle = isTpl2 ? 'HỢP ĐỒNG THIẾT KẾ &amp; SẢN XUẤT TRỌN GÓI' : 'HỢP ĐỒNG CUNG CẤP HÀNG HÓA';
+      var partyATable = '<table style="width:100%;border-collapse:collapse;border:none;margin:6px 0;">' +
+        '<tr><td style="border:none;padding:2px 4px;width:168px;vertical-align:top;font-weight:bold;">BÊN A (Bên mua)</td><td style="border:none;padding:2px 4px;width:14px;vertical-align:top;font-weight:bold;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;font-weight:bold;">' + esc(custName.toUpperCase()) + '</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Đại diện</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">' + esc(contactName) + '<br>Chức vụ: ........................</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Địa chỉ</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">....................................................................................</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Mã số thuế</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">' + esc(custTax) + '</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Số tài khoản</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">................................................</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Tại</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">................................................</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Email nhận hóa đơn</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">................................................</td></tr>' +
+      '</table>';
+      var partyBTable = '<table style="width:100%;border-collapse:collapse;border:none;margin:6px 0 10px;">' +
+        '<tr><td style="border:none;padding:2px 4px;width:168px;vertical-align:top;font-weight:bold;">BÊN B (Bên bán)</td><td style="border:none;padding:2px 4px;width:14px;vertical-align:top;font-weight:bold;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;font-weight:bold;">Công ty cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khoi Minh CST)</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Đại diện</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">Ông Trần Quý Văn<br>Chức vụ: Tổng Giám đốc</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Địa chỉ</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, Thành phố Hà Nội, Việt Nam</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Văn phòng giao dịch</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">Số 38 Phố Huế, Phường Cửa Nam, Thành phố Hà Nội, Việt Nam</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Mã số thuế</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">0109185207</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Số tài khoản</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">6699666366666</td></tr>' +
+        '<tr><td style="border:none;padding:2px 4px;vertical-align:top;">Tại</td><td style="border:none;padding:2px 4px;vertical-align:top;">:</td><td style="border:none;padding:2px 4px;vertical-align:top;">Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm</td></tr>' +
+      '</table>';
+
+      if (!isTpl2) {
+        var orderRows = useItems.map(function(item, idx) {
+          var uPrice = Number(item.quote_unit_price) || 0;
+          var disc = Number(item.discount_pct) || 0;
+          var afterDisc = Math.round(uPrice * (1 - disc / 100));
+          var lineTot = Number(item.quote_line_total) || (afterDisc * (Number(item.quantity) || 1));
+          return '<tr>' +
+            '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;">' + (idx + 1) + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 6px;vertical-align:middle;">' + esc(item.item_name) + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 6px;vertical-align:middle;">' + esc(item.description_specs || '').replace(/\\n/g, '<br>') + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;">' + esc(item.unit || 'Chiếc') + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;">' + (item.quantity || 1) + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 5px;text-align:right;vertical-align:middle;white-space:nowrap;">' + uPrice.toLocaleString('en-US') + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;">' + (disc > 0 ? (disc + '%') : '0') + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 5px;text-align:right;vertical-align:middle;white-space:nowrap;">' + afterDisc.toLocaleString('en-US') + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 5px;text-align:right;vertical-align:middle;white-space:nowrap;">' + lineTot.toLocaleString('en-US') + '</td>' +
+          '</tr>';
+        }).join('');
+        var imgRowsSource = useItems.length > 0 ? useItems : [];
+        var imgRows = imgRowsSource.map(function(item, idx) {
+          var imgTag = item.product_image
+            ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" style="max-width:160px;max-height:110px;object-fit:contain;display:block;margin:0 auto;">'
+            : '<span style="color:#64748B;font-size:10.5pt;font-style:italic;">(Chèn ảnh sản phẩm)</span>';
+          return '<tr>' +
+            '<td style="border:1px solid #000;padding:6px 4px;text-align:center;vertical-align:middle;width:44px;">' + (idx + 1) + '</td>' +
+            '<td style="border:1px solid #000;padding:6px 8px;vertical-align:middle;width:40%;">' + esc(item.item_name) + '</td>' +
+            '<td style="border:1px solid #000;padding:8px;text-align:center;vertical-align:middle;">' + imgTag + '</td>' +
+          '</tr>';
+        }).join('');
+        var wordsClean = vndToVietnameseWords(grandTotal).replace(/\\.\\/\\.$/, '.');
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+          '<div style="text-align:center;line-height:1.35;">' +
+            '<div style="font-weight:bold;font-size:13pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>' +
+            '<div style="font-weight:bold;font-size:13pt;">Độc lập - Tự do - Hạnh phúc</div>' +
+            '<div style="font-size:13pt;">-----o0o-----</div>' +
+          '</div>' +
+          '<div style="text-align:center;font-size:18pt;font-weight:bold;margin:14px 0 4px;">ĐƠN ĐẶT HÀNG</div>' +
+          '<div style="text-align:center;font-size:14pt;font-style:italic;">V/v: ' + esc(ap.name || 'Sản xuất Bookmark') + '</div>' +
+          '<div style="text-align:center;font-size:14pt;margin-bottom:12px;">Số: ' + esc(contractCode) + '</div>' +
+          '<p style="margin:4px 0;">Hôm nay, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + ', tại Hà Nội.</p>' +
+          '<p style="margin:4px 0 6px;">Chúng tôi gồm:</p>' +
+          partyATable +
+          partyBTable +
+          '<p style="margin:8px 0 4px;font-style:italic;">Sau khi trao đổi, hai Bên đồng ý rằng Bên B sẽ cung cấp cho Bên A hàng hóa chi tiết như sau:</p>' +
+          '<p style="margin:6px 0 4px;font-style:italic;">1. Chi tiết sản phẩm:</p>' +
+          '<table style="width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:11pt;">' +
+            '<thead><tr>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;width:34px;">STT</th>' +
+              '<th style="border:1px solid #000;padding:6px 5px;text-align:center;font-weight:bold;background:#fff;">SẢN PHẨM</th>' +
+              '<th style="border:1px solid #000;padding:6px 5px;text-align:center;font-weight:bold;background:#fff;">MÔ TẢ</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;width:44px;">ĐV</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;width:40px;">SL</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;">ĐƠN GIÁ<br>(VND)</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;">CHIẾT<br>KHẤU</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;">ĐƠN GIÁ SAU CK (VND)</th>' +
+              '<th style="border:1px solid #000;padding:6px 4px;text-align:center;font-weight:bold;background:#fff;">THÀNH TIỀN (VND)</th>' +
+            '</tr></thead>' +
+            '<tbody>' + orderRows +
+              '<tr><td colspan="7" style="border:1px solid #000;padding:6px 8px;">Tổng giá trị đơn hàng (Chưa bao gồm ' + vatPct + '% VAT) (VND)</td><td style="border:1px solid #000;padding:6px 4px;"></td><td style="border:1px solid #000;padding:6px 5px;text-align:right;white-space:nowrap;">' + subTotal.toLocaleString('en-US') + '</td></tr>' +
+              '<tr><td colspan="7" style="border:1px solid #000;padding:6px 8px;">VAT (' + vatPct + '%) (VND)</td><td style="border:1px solid #000;padding:6px 4px;"></td><td style="border:1px solid #000;padding:6px 5px;text-align:right;white-space:nowrap;">' + vatAmt.toLocaleString('en-US') + '</td></tr>' +
+              '<tr><td colspan="7" style="border:1px solid #000;padding:6px 8px;font-weight:bold;">Tổng giá trị đơn hàng (VND) (Đã bao gồm ' + vatPct + '% VAT)</td><td style="border:1px solid #000;padding:6px 4px;"></td><td style="border:1px solid #000;padding:6px 5px;text-align:right;font-weight:bold;white-space:nowrap;">' + grandTotal.toLocaleString('en-US') + '</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<p style="margin:6px 0;font-weight:bold;font-style:italic;">Bằng chữ: ' + esc(wordsClean) + '</p>' +
+          '<p style="margin:6px 0 10px;text-align:justify;">Đơn giá trước thuế sau chiết khấu được cố định trong suốt thời gian thực hiện Hợp đồng. Thuế GTGT được xác định theo quy định pháp luật đối với từng mặt hàng tại thời điểm lập hóa đơn. Mọi thay đổi so với bảng giá phải được thông báo, đối chiếu và xác nhận bằng văn bản giữa hai bên trước khi thanh toán.</p>' +
+          '<p style="margin:8px 0 4px;font-style:italic;">2. Mô tả hình ảnh sản phẩm</p>' +
+          '<table style="width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:11.5pt;">' +
+            '<thead><tr>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;font-weight:bold;background:#fff;width:44px;">STT</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;font-weight:bold;background:#fff;">HẠNG MỤC</th>' +
+              '<th style="border:1px solid #000;padding:6px;text-align:center;font-weight:bold;background:#fff;">HÌNH ẢNH SẢN PHẨM</th>' +
+            '</tr></thead>' +
+            '<tbody>' + imgRows + '</tbody>' +
+          '</table>' +
+          '<p style="margin:8px 0 4px;font-style:italic;text-align:justify;">3. Thanh toán:</p>' +
+          '<p style="margin:4px 0;text-align:justify;">- Đợt 1: Khách hàng tạm ứng cho Khởi Minh ' + advPct + '% giá trị đơn hàng tương đương <strong>' + advanceAmt.toLocaleString('vi-VN') + ' VND</strong> trong vòng 03 (ba) ngày làm việc tính từ ngày đặt hàng và chốt duyệt thiết kế.</p>' +
+          '<p style="margin:4px 0 2px;text-align:justify;">- Đợt 2:</p>' +
+          '<p style="margin:2px 0;text-align:justify;">Bên A thanh toán giá trị còn lại của đơn hàng tương đương với <strong>' + remainAmt.toLocaleString('vi-VN') + ' VND</strong> trong vòng 05 ngày làm việc kể từ ngày đồng thời hoàn thành:</p>' +
+          '<p style="margin:2px 0 2px 24px;text-align:justify;">(i) Bên B giao đủ hàng hóa đúng mẫu và quy cách đã duyệt;</p>' +
+          '<p style="margin:2px 0 2px 24px;text-align:justify;">(ii) Hai bên ký biên bản nghiệm thu đạt yêu cầu;</p>' +
+          '<p style="margin:2px 0 6px 24px;text-align:justify;">(iii) Bên A nhận đầy đủ hồ sơ thanh toán hợp lệ gồm: biên bản giao nhận/nghiệm thu và hóa đơn điện tử hợp pháp. Thời hạn thanh toán được tính từ ngày hoàn thành điều kiện cuối cùng.</p>' +
+          '<p style="margin:4px 0 8px;text-align:justify;">Để tránh hiểu nhầm, trong Hợp Đồng này, &ldquo;Ngày Làm Việc&rdquo; có nghĩa là tất cả các ngày trừ thứ Bảy, Chủ Nhật và các ngày lễ được xác định hợp pháp.</p>' +
+          '<p style="margin:6px 0 2px;text-align:justify;"><strong>Hình thức thanh toán:</strong> Thanh toán bằng chuyển khoản vào tài khoản của bên B</p>' +
+          '<p style="margin:2px 0 2px 20px;text-align:justify;">- Tên chủ tài khoản: Công ty cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh</p>' +
+          '<p style="margin:2px 0 2px 20px;text-align:justify;">- Tài khoản số: 6699666366666 (VND)</p>' +
+          '<p style="margin:2px 0 8px 20px;text-align:justify;">- Tại: Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm</p>' +
+          qrDocHtml +
+          '<p style="margin:8px 0 2px;font-style:italic;text-align:justify;">4. Thời bàn giao sản phẩm</p>' +
+          '<p style="margin:2px 0 8px 20px;text-align:justify;">- Thời gian bàn giao dự kiến: .../.../' + yyyy + ' (33 - 35 ngày kể từ ngày tạm ứng và chốt mẫu thiết kế)</p>' +
+          '<p style="margin:8px 0 2px;text-align:justify;">5. Điều khoản chung</p>' +
+          '<p style="margin:2px 0 14px 20px;text-align:justify;">- Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
+          '<table style="width:100%;border:none;border-collapse:collapse;margin-top:20px;">' +
+            '<tr><td style="border:none;text-align:center;width:50%;font-weight:bold;padding-bottom:80px;">ĐẠI DIỆN BÊN A</td><td style="border:none;text-align:center;width:50%;font-weight:bold;padding-bottom:80px;">ĐẠI DIỆN BÊN B</td></tr>' +
+          '</table>' +
+        '</div>';
+      }
+
       var rowsHtml = useItems.map(function(item, idx) {
         return '<tr><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (idx + 1) + '</td><td style="border:1px solid #000;padding:6px 8px;">' + esc(item.item_name) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + esc(item.unit || 'Chiếc') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (item.quantity || 1) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;font-weight:bold;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
       }).join('');
-      var scopeClause = isTpl2
-        ? '<p style="text-align:justify;margin:8px 0;"><strong>Điều 1. Nội dung &amp; Quy trình thiết kế – sản xuất:</strong> Bên B chịu trách nhiệm thiết kế mẫu, sản xuất mẫu duyệt, sản xuất hàng loạt, kiểm kê đóng gói và bàn giao đúng tiến độ cho Bên A theo danh mục sau:</p>'
-        : '<p style="text-align:justify;margin:8px 0;"><strong>Điều 1. Hàng hóa cung cấp:</strong> Bên B đồng ý cung cấp và bàn giao cho Bên A các sản phẩm/hàng hóa theo đúng quy cách, số lượng và đơn giá sau:</p>';
-      return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
-        '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">---------------o0o---------------</span></div>' +
-        '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:14px 0 4px;">' + docTitle + '</div>' +
-        '<div style="text-align:center;margin-bottom:14px;font-style:italic;">Số: <strong>' + esc(contractCode) + '</strong> — Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</div>' +
-        '<p style="margin:8px 0;"><strong>BÊN A (BÊN MUA): ' + esc(custName.toUpperCase()) + '</strong><br>Mã số thuế: ' + esc(custTax) + '<br>Người đại diện: ' + esc(contactName) + ' &nbsp;&nbsp;&nbsp;&nbsp; Điện thoại: ' + esc(contactPhone) + '</p>' +
-        '<p style="margin:8px 0;"><strong>BÊN B (BÊN BÁN): CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>Địa chỉ: Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, TP Hà Nội<br>Mã số thuế: 0109185207 &nbsp;&nbsp;&nbsp;&nbsp; Đại diện: Ông Trần Quý Văn (Tổng Giám đốc)<br>' + esc(bankInfo).replace(/\\n/g, '<br>') + '</p>' +
-        scopeClause +
-        '<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:12pt;"><thead><tr style="background:#f3f4f6;"><th style="border:1px solid #000;padding:6px;text-align:center;">STT</th><th style="border:1px solid #000;padding:6px;text-align:left;">Hạng mục / Quy cách</th><th style="border:1px solid #000;padding:6px;text-align:center;">ĐVT</th><th style="border:1px solid #000;padding:6px;text-align:center;">SL</th><th style="border:1px solid #000;padding:6px;text-align:right;">Đơn giá</th><th style="border:1px solid #000;padding:6px;text-align:right;">Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.45;color:#000;">' +
+        '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">-----o0o-----</span></div>' +
+        '<div style="text-align:center;font-size:16pt;font-weight:bold;margin:14px 0 4px;">HỢP ĐỒNG CUNG CẤP HÀNG HÓA</div>' +
+        '<div style="text-align:center;font-size:13.5pt;margin-bottom:12px;">Số: <strong>' + esc(contractCode) + '</strong></div>' +
+        '<p style="margin:4px 0;">Hôm nay, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + ', tại Hà Nội. Chúng tôi gồm:</p>' +
+        partyATable +
+        partyBTable +
+        '<p style="text-align:justify;margin:8px 0;"><strong>Điều 1. Hàng hóa cung cấp:</strong> Bên B đồng ý cung cấp và bàn giao cho Bên A các sản phẩm/hàng hóa theo đúng quy cách, số lượng và đơn giá sau:</p>' +
+        '<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:12pt;"><thead><tr style="background:#E7E6E6;"><th style="border:1px solid #000;padding:6px;text-align:center;">STT</th><th style="border:1px solid #000;padding:6px;text-align:left;">Hạng mục / Quy cách</th><th style="border:1px solid #000;padding:6px;text-align:center;">ĐVT</th><th style="border:1px solid #000;padding:6px;text-align:center;">SL</th><th style="border:1px solid #000;padding:6px;text-align:right;">Đơn giá</th><th style="border:1px solid #000;padding:6px;text-align:right;">Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<p style="text-align:right;margin:8px 0;"><strong>Giá trị trước VAT:</strong> ' + fmtVnd(subTotal) + '<br><strong>VAT (' + vatPct + '%):</strong> ' + fmtVnd(vatAmt) + '<br><strong>TỔNG GIÁ TRỊ HỢP ĐỒNG:</strong> ' + fmtVnd(grandTotal) + '<br><em>(Bằng chữ: ' + esc(vndToVietnameseWords(grandTotal)) + ')</em></p>' +
         '<p style="text-align:justify;margin:8px 0;"><strong>Điều 2. Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' +
         qrDocHtml +
-        '<table style="width:100%;border:none;margin-top:26px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN B</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>Trần Quý Văn</strong></td></tr></table>' +
+        '<p style="text-align:justify;margin:8px 0;"><strong>Điều 3. Hiệu lực hợp đồng:</strong> Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
+        '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN B</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>Trần Quý Văn</strong></td></tr></table>' +
       '</div>';
     }
 
@@ -6928,8 +7059,8 @@ export function renderPortalHtml(): string {
           <div id="doc-contract-template-wrap" style="display:none; align-items:center; gap:6px;">
             <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Mẫu HĐ:</span>
             <select class="select" style="height:32px; font-size:12px;" onchange="activeContractTemplate=this.value; renderActivePreviewSheet();">
-              <option value="template_1">Mẫu 1: HĐ Cung cấp hàng hóa</option>
-              <option value="template_2">Mẫu 2: HĐ Thiết kế &amp; Sản xuất trọn gói</option>
+              <option value="template_1">Mẫu 1: Đơn đặt hàng (KMCST)</option>
+              <option value="template_2">Mẫu 2: Hợp đồng cung cấp hàng hóa</option>
             </select>
           </div>
           <div id="doc-advance-pct-wrap" style="display:none; align-items:center; gap:6px;">
