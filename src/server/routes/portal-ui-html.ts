@@ -92,13 +92,13 @@ export function renderPortalHtml(): string {
     }
     #doc-preview-sheet th {
       text-transform: none;
-      color: #000;
+      color: #000 !important;
       font-size: inherit;
       letter-spacing: normal;
       line-height: 1.35;
     }
     #doc-preview-sheet td {
-      color: #000;
+      color: #000 !important;
       font-size: inherit;
       line-height: 1.4;
     }
@@ -3895,8 +3895,8 @@ export function renderPortalHtml(): string {
           '<p style="margin:4px 0;text-align:justify;">Bên Nhận đồng ý nghiệm thu và nhận đủ ' + qtyPad + '/' + qtyPad + ' bộ hàng hóa đạt yêu cầu theo Hợp đồng. Biên bản này là căn cứ để Bên Giao xuất hóa đơn GTGT và đề nghị thanh toán. Khiếu nại về số lượng, chất lượng (nếu có) thực hiện theo Điều 5 của Hợp đồng.</p>' +
           '<p style="margin:6px 0;text-align:justify;">Biên bản được lập thành 02 (hai) bản có giá trị như nhau, mỗi bên giữ 01 (một) bản.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:22px;"><tr>' +
-            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN GIAO</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>Trần Quý Văn</strong></td>' +
-            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN NHẬN</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>' + esc(contactName) + '</strong></td>' +
+            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN GIAO</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td>' +
+            '<td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN NHẬN</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">' + esc(contactName) + '</div></td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -3925,7 +3925,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-weight:bold;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:15pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -3958,7 +3958,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-weight:bold;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:15pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -4078,7 +4078,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:8px 0 2px;text-align:justify;">5. Điều khoản chung</p>' +
           '<p style="margin:2px 0 14px 20px;text-align:justify;">- Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:20px;">' +
-            '<tr><td style="border:none;text-align:center;width:50%;font-weight:bold;padding-bottom:80px;">ĐẠI DIỆN BÊN A</td><td style="border:none;text-align:center;width:50%;font-weight:bold;padding-bottom:80px;">ĐẠI DIỆN BÊN B</td></tr>' +
+            '<tr><td style="border:none;text-align:center;width:50%;font-size:15pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN A</td><td style="border:none;text-align:center;width:50%;font-size:15pt;font-weight:bold;color:#000;padding-bottom:84px;">ĐẠI DIỆN BÊN B</td></tr>' +
           '</table>' +
         '</div>';
       }
@@ -4099,7 +4099,7 @@ export function renderPortalHtml(): string {
         '<p style="text-align:justify;margin:8px 0;"><strong>Điều 2. Điều khoản thanh toán:</strong> ' + esc(payTerms) + '</p>' +
         qrDocHtml +
         '<p style="text-align:justify;margin:8px 0;"><strong>Điều 3. Hiệu lực hợp đồng:</strong> Hợp đồng này được lập thành hai (02) bản, mỗi bên giữ một (01) bản và có giá trị pháp lý như nhau.</p>' +
-        '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN A</strong><br><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><strong>ĐẠI DIỆN BÊN B</strong><br><strong>TỔNG GIÁM ĐỐC</strong><br><br><br><br><strong>Trần Quý Văn</strong></td></tr></table>' +
+        '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN A</div><em>(Ký, ghi rõ họ tên &amp; đóng dấu)</em></td><td style="border:none;text-align:center;width:50%;vertical-align:top;"><div style="font-size:15pt;font-weight:bold;color:#000;">ĐẠI DIỆN BÊN B</div><div style="font-size:14.5pt;font-weight:bold;color:#000;margin-top:2px;">TỔNG GIÁM ĐỐC</div><br><br><br><br><div style="font-size:14pt;font-weight:bold;color:#000;">Trần Quý Văn</div></td></tr></table>' +
       '</div>';
     }
 
@@ -4157,6 +4157,12 @@ export function renderPortalHtml(): string {
       var modal = document.getElementById('doc-preview-modal');
       if (modal) modal.style.display = 'none';
     }
+    document.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape') {
+        var dm = document.getElementById('doc-preview-modal');
+        if (dm && dm.style.display !== 'none') closeDocPreviewModal();
+      }
+    });
 
     function getEditedPreviewDocumentHtml() {
       var sheet = document.getElementById('doc-preview-sheet');
@@ -7198,36 +7204,40 @@ export function renderPortalHtml(): string {
     loadCustomersTab();
     loadWorkTracker();
   </script>
-  <div id="doc-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
-    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
-      <div style="background:#fff; padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <h3 id="doc-preview-modal-title" style="font-size:16px; font-weight:700; margin:0; color:var(--text);">Xem trước &amp; Chỉnh sửa</h3>
-          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Bấm trực tiếp vào nội dung trên tờ giấy để chỉnh sửa chữ, số liệu hoặc điều khoản trước khi Tải PDF / In.</div>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <div id="doc-contract-template-wrap" style="display:none; align-items:center; gap:6px;">
-            <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Mẫu HĐ:</span>
-            <select class="select" style="height:32px; font-size:12px;" onchange="activeContractTemplate=this.value; renderActivePreviewSheet();">
-              <option value="template_1">Mẫu 1: Đơn đặt hàng (KMCST)</option>
-              <option value="template_2">Mẫu 2: Hợp đồng cung cấp hàng hóa</option>
-            </select>
+  <div id="doc-preview-modal" onclick="if(event.target===this) closeDocPreviewModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28); position:relative;">
+      <div style="background:#fff; padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 id="doc-preview-modal-title" style="font-size:16px; font-weight:700; margin:0; color:var(--text);">Xem trước &amp; Chỉnh sửa</h3>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Bấm trực tiếp vào nội dung trên tờ giấy để chỉnh sửa chữ, số liệu hoặc điều khoản trước khi Tải PDF / In.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div id="doc-contract-template-wrap" style="display:none; align-items:center; gap:6px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Mẫu HĐ:</span>
+                <select class="select" style="height:32px; font-size:12px;" onchange="activeContractTemplate=this.value; renderActivePreviewSheet();">
+                  <option value="template_1">Mẫu 1: Đơn đặt hàng (KMCST)</option>
+                  <option value="template_2">Mẫu 2: Hợp đồng cung cấp hàng hóa</option>
+                </select>
+              </div>
+              <div id="doc-advance-pct-wrap" style="display:none; align-items:center; gap:6px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Tạm ứng (%):</span>
+                <input type="number" min="0" max="100" class="input" style="height:32px; width:64px; text-align:center;" value="50" onchange="activeAdvancePercent=Math.max(0, Math.min(100, Number(this.value)||0)); renderActivePreviewSheet();">
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="downloadPreviewPdf()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Tải file PDF (.pdf)</button>
+              <button class="btn btn-soft btn-sm" onclick="printPreviewDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In A4</button>
+            </div>
           </div>
-          <div id="doc-advance-pct-wrap" style="display:none; align-items:center; gap:6px;">
-            <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Tạm ứng (%):</span>
-            <input type="number" min="0" max="100" class="input" style="height:32px; width:64px; text-align:center;" value="50" onchange="activeAdvancePercent=Math.max(0, Math.min(100, Number(this.value)||0)); renderActivePreviewSheet();">
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="downloadPreviewPdf()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Tải file PDF (.pdf)</button>
-          <button class="btn btn-soft btn-sm" onclick="printPreviewDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In A4</button>
-          <button class="btn btn-soft btn-sm" onclick="closeDocPreviewModal()" aria-label="Đóng">✕</button>
         </div>
+        <button class="btn btn-soft btn-sm" onclick="closeDocPreviewModal()" aria-label="Đóng" title="Đóng (Esc)" style="flex-shrink:0; width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:15px;">✕</button>
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
         <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #CBD5E1; border-radius:8px; box-shadow:0 4px 16px rgba(15,23,42,0.06); outline:none; min-height:500px; color:#000; font-family:Times New Roman,Times,serif;"></div>
       </div>
     </div>
   </div>
-  <div id="product-creator-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(3px); z-index:10001; align-items:center; justify-content:center; padding:20px;">
+  <div id="product-creator-modal" onclick="if(event.target===this) closeProductCreatorModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); backdrop-filter:blur(3px); z-index:10001; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:520px; padding:22px 24px; box-shadow:0 24px 60px rgba(15,23,42,0.25);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <div>
@@ -7420,7 +7430,7 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
-  <div id="customer-quote-meta-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
+  <div id="customer-quote-meta-modal" onclick="if(event.target===this) closeCustomerQuoteModal();" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); z-index:9998; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#fff; border:1px solid var(--border); border-radius:16px; width:100%; max-width:860px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px;">
         <div>
