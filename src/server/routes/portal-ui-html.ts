@@ -4281,6 +4281,63 @@ export function renderPortalHtml(): string {
       }
     }
 
+    function getPreviewExportPrefix() {
+      var prefixMap = {
+        quote: 'BaoGia_',
+        contract: 'HopDong_',
+        advance_request: 'GiayDeNghiTamUng_',
+        payment_request: 'GiayDeNghiThanhToan_',
+        acceptance: 'BienBanNghiemThu_'
+      };
+      return (prefixMap[activePreviewDocType] || 'ChungTu_') + (activeProjectId || 'du-an');
+    }
+
+    function downloadPreviewWord() {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet) return;
+      var isQuote = activePreviewDocType === 'quote';
+      var pageCss = isQuote
+        ? '@page Section1{size:29.7cm 21.0cm;mso-page-orientation:landscape;margin:1.0cm 1.0cm 1.0cm 1.0cm;}div.Section1{page:Section1;}'
+        : '@page Section1{size:21.0cm 29.7cm;mso-page-orientation:portrait;margin:1.8cm 1.6cm 1.8cm 2.2cm;}div.Section1{page:Section1;}';
+      var html = String.fromCharCode(0xFEFF) +
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="utf-8"><title>' + getPreviewExportPrefix() + '</title>' +
+        '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->' +
+        '<style>' + pageCss + 'body{font-family:"Times New Roman",Times,serif;font-size:' + (isQuote ? '11pt' : '13pt') + ';color:#000;}table{border-collapse:collapse;}</style>' +
+        '</head><body><div class="Section1">' + sheet.innerHTML + '</div></body></html>';
+      var blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = getPreviewExportPrefix() + '.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast('Đã tải file ' + getPreviewExportPrefix() + '.doc');
+    }
+
+    function downloadPreviewExcel() {
+      var sheet = document.getElementById('doc-preview-sheet');
+      if (!sheet) return;
+      var html = String.fromCharCode(0xFEFF) +
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8">' +
+        '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>ChungTu</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+        '<style>body,table,td,th{font-family:"Times New Roman",Times,serif;font-size:11pt;color:#000;}table{border-collapse:collapse;}</style>' +
+        '</head><body>' + sheet.innerHTML + '</body></html>';
+      var blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = getPreviewExportPrefix() + '.xls';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast('Đã tải file ' + getPreviewExportPrefix() + '.xls');
+    }
+
     function downloadProjectDoc(docType) {
       if (!activeProjectId) return;
       var q = projectCostsData.quotation || {};
@@ -7270,7 +7327,9 @@ export function renderPortalHtml(): string {
                 <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Tạm ứng (%):</span>
                 <input type="number" min="0" max="100" class="input" style="height:32px; width:64px; text-align:center;" value="50" onchange="activeAdvancePercent=Math.max(0, Math.min(100, Number(this.value)||0)); renderActivePreviewSheet();">
               </div>
-              <button class="btn btn-primary btn-sm" onclick="downloadPreviewPdf()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Tải file PDF (.pdf)</button>
+              <button class="btn btn-primary btn-sm" onclick="downloadPreviewPdf()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> PDF (.pdf)</button>
+              <button class="btn btn-soft btn-sm" onclick="downloadPreviewWord()" title="Xuất file Word để chỉnh sửa trong Microsoft Word / Google Docs">Word (.doc)</button>
+              <button class="btn btn-soft btn-sm" onclick="downloadPreviewExcel()" title="Xuất file Excel / Google Sheets">Excel (.xls)</button>
               <button class="btn btn-soft btn-sm" onclick="printPreviewDoc()"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In A4</button>
             </div>
           </div>
