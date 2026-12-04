@@ -3389,9 +3389,9 @@ export function renderPortalHtml(): string {
             product_image: '',
             unit: r.unit || 'bộ',
             quantity: Math.max(1, Number(r.quantity) || 1),
-            // Báo giá hiển thị đơn giá sau chiết khấu để SL × đơn giá = thành tiền
-            quote_unit_price: Number(r.unit_after_discount !== undefined ? r.unit_after_discount : r.unit_price_excl_vat) || 0,
-            discount_pct: 0,
+            // Đúng mẫu Google Sheet: hiện đủ ĐƠN GIÁ, CHIẾT KHẤU, ĐƠN GIÁ SAU CK (bảng tự tính sau CK từ 2 giá trị này)
+            quote_unit_price: Number(r.unit_price_excl_vat) || 0,
+            discount_pct: Number(r.discount_percent) || 0,
             quote_line_total: Number(r.line_excl_vat) || 0
           };
         });
