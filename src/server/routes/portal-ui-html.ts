@@ -7452,7 +7452,7 @@ export function renderPortalHtml(): string {
       </div>
       <div style="background:#FAF9F6; padding:8px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span style="font-size:11.5px; font-weight:600; color:var(--text-muted); margin-right:2px;">Định dạng chữ:</span>
-        <select class="select" title="Cỡ chữ (pt)" style="height:28px; font-size:12px; width:78px; padding:0 6px;" onchange="docApplyFontSize(this.value); this.value='';">
+        <select class="select" title="Cỡ chữ (pt)" style="height:32px; font-size:12px; width:78px; padding:0 6px;" onchange="docApplyFontSize(this.value); this.value='';">
           <option value="">Cỡ chữ</option>
           <option value="9pt">9 pt</option>
           <option value="10pt">10 pt</option>
@@ -7466,25 +7466,25 @@ export function renderPortalHtml(): string {
           <option value="20pt">20 pt</option>
           <option value="24pt">24 pt</option>
         </select>
-        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('bold')" title="In đậm (Ctrl/Cmd+B)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; font-weight:800;">B</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('italic')" title="In nghiêng (Ctrl/Cmd+I)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; font-style:italic; font-family:Georgia,serif;">I</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('underline')" title="Gạch chân (Ctrl/Cmd+U)" style="height:28px; min-width:28px; padding:0 8px; background:#fff; text-decoration:underline;">U</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('strikeThrough')" title="Gạch ngang chữ" style="height:28px; min-width:28px; padding:0 8px; background:#fff; text-decoration:line-through;">S</button>
-        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyLeft')" title="Căn trái" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Trái</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyCenter')" title="Căn giữa" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Giữa</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyRight')" title="Căn phải" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Phải</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyFull')" title="Căn đều 2 bên" style="height:28px; padding:0 8px; background:#fff; font-size:11.5px;">Đều</button>
-        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-        <label title="Màu chữ" style="display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 8px; background:#fff; border:1px solid var(--border); border-radius:6px; font-size:11.5px; cursor:pointer;">
-          Màu <input type="color" value="#000000" onchange="docExecCmd('foreColor', this.value)" style="width:18px; height:18px; border:none; padding:0; background:none; cursor:pointer;">
+        <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('bold')" title="In đậm (Ctrl/Cmd+B)" style="height:32px; min-width:32px; padding:0 8px; font-weight:800;">B</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('italic')" title="In nghiêng (Ctrl/Cmd+I)" style="height:32px; min-width:32px; padding:0 8px; font-style:italic; font-family:Georgia,serif;">I</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('underline')" title="Gạch chân (Ctrl/Cmd+U)" style="height:32px; min-width:32px; padding:0 8px; text-decoration:underline;">U</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('strikeThrough')" title="Gạch ngang chữ" style="height:32px; min-width:32px; padding:0 8px; text-decoration:line-through;">S</button>
+        <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyLeft')" title="Căn trái" style="height:32px; padding:0 8px; font-size:11.5px;">Trái</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyCenter')" title="Căn giữa" style="height:32px; padding:0 8px; font-size:11.5px;">Giữa</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyRight')" title="Căn phải" style="height:32px; padding:0 8px; font-size:11.5px;">Phải</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('justifyFull')" title="Căn đều 2 bên" style="height:32px; padding:0 8px; font-size:11.5px;">Đều</button>
+        <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
+        <label title="Màu chữ" style="display:inline-flex; align-items:center; gap:4px; height:32px; padding:0 8px; border:1px solid var(--border); border-radius:6px; font-size:11.5px; cursor:pointer;">
+          Màu <input type="color" value="#000000" onchange="docExecCmd('foreColor', this.value)" style="width:18px; height:20px; border:none; padding:0; background:none; cursor:pointer;">
         </label>
-        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('undo')" title="Hoàn tác" style="height:28px; padding:0 8px; background:#fff;">↶</button>
-        <button type="button" class="btn btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('redo')" title="Làm lại" style="height:28px; padding:0 8px; background:#fff;">↷</button>
-        <div style="width:1px; height:18px; background:var(--border); margin:0 2px;"></div>
-        <button type="button" class="btn btn-sm" onclick="restoreDocOriginal()" title="Bỏ mọi chỉnh sửa tay, tạo lại từ dữ liệu dự án" style="height:28px; padding:0 10px; background:#fff; font-size:11.5px;">Khôi phục bản gốc</button>
+        <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('undo')" title="Hoàn tác" style="height:32px; padding:0 8px;">↶</button>
+        <button type="button" class="btn btn-soft btn-sm" onmousedown="event.preventDefault()" onclick="docExecCmd('redo')" title="Làm lại" style="height:32px; padding:0 8px;">↷</button>
+        <div style="width:1px; height:20px; background:var(--border); margin:0 2px;"></div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="restoreDocOriginal()" title="Bỏ mọi chỉnh sửa tay, tạo lại từ dữ liệu dự án" style="height:32px; padding:0 10px; font-size:11.5px;">Khôi phục bản gốc</button>
         <span id="doc-draft-status" style="font-size:11.5px; color:var(--text-muted); margin-left:6px;"></span>
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
