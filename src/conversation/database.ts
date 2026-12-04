@@ -1187,6 +1187,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_customers", "customer_type", "TEXT DEFAULT 'enterprise'");
   ensureColumn("pm_products", "image_url", "TEXT DEFAULT ''");
   ensureColumn("pm_stages", "project_product_id", "INTEGER DEFAULT NULL");
+  ensureColumn("pm_stages", "vendor_name", "TEXT DEFAULT ''");
   ensureColumn("pm_projects", "contract_code", "TEXT DEFAULT ''");
   ensureColumn("pm_projects", "customer_id", "INTEGER DEFAULT NULL");
 
@@ -1195,6 +1196,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "show_in_quote", "INTEGER DEFAULT 1");
   ensureColumn("pm_project_costs", "product_image", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "product_id", "INTEGER DEFAULT NULL");
+  ensureColumn("pm_project_costs", "vat_rate", "TEXT DEFAULT ''");
 
   ensureColumn("pm_quotations", "customer_tax_code", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "contact_name", "TEXT DEFAULT ''");

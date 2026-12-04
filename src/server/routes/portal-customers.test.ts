@@ -263,5 +263,34 @@ describe("Portal Customers & Multi-Project Profit (KM Gift <-> KM Brand)", () =>
     const engraveStage = addReadyRes.stages.find((s) => s.title === "Khắc tên đế gỗ")!;
     const packStage = addReadyRes.stages.find((s) => s.title === "Đóng gói")!;
     assert.equal(packStage.startDate, engraveStage.endDate);
+
+    // Kiểm tra lưu VAT chi phí từng dòng (KM-03: phân biệt "" vs "none" vs "8" vs "10")
+    await app.request(`/portal/api/projects/${p1Json.id}/costs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        item_name: "Freelance thiết kế (10%)",
+        cost_amount: 2000000,
+        quantity: 1,
+        markup_factor: 1,
+        vat_rate: "10",
+      }),
+    });
+    await app.request(`/portal/api/projects/${p1Json.id}/costs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        item_name: "Chi phí không VAT",
+        cost_amount: 500000,
+        quantity: 1,
+        markup_factor: 1,
+        vat_rate: "none",
+      }),
+    });
+    const vatCheckCosts = (await (await app.request(`/portal/api/projects/${p1Json.id}/costs`)).json()) as {
+      costs: Array<{ item_name: string; vat_rate: string }>;
+    };
+    assert.equal(vatCheckCosts.costs.find((c) => c.item_name === "Freelance thiết kế (10%)")?.vat_rate, "10");
+    assert.equal(vatCheckCosts.costs.find((c) => c.item_name === "Chi phí không VAT")?.vat_rate, "none");
   });
 });

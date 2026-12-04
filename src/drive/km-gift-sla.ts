@@ -7,6 +7,7 @@ export type SlaStageTemplate = {
   phase: "pre_deposit" | "deposit" | "post_deposit";
   defaultTaskTitle: string;
   defaultChecklist: string[];
+  vendorName?: string;
 };
 
 export type CalculatedSlaStage = SlaStageTemplate & {
@@ -156,6 +157,7 @@ export type ProductStageDef = {
   defaultTaskTitle?: string;
   defaultChecklist?: string[];
   kind?: "normal" | "gold_plating" | "shipping" | "wood_engraving";
+  vendorName?: string;
 };
 
 export const BOOKMARK_CUSTOM_STAGES: ProductStageDef[] = [
@@ -298,6 +300,7 @@ export function calculateProductSchedule(params: {
         phase: def.phase || "post_deposit",
         defaultTaskTitle: def.defaultTaskTitle || def.title,
         defaultChecklist: def.defaultChecklist || [],
+        vendorName: def.vendorName || "",
       });
       continue;
     }
@@ -317,6 +320,7 @@ export function calculateProductSchedule(params: {
         phase: def.phase || "post_deposit",
         defaultTaskTitle: `${def.defaultTaskTitle || def.title} — ${shipLabel}`,
         defaultChecklist: def.defaultChecklist || [],
+        vendorName: def.vendorName || "",
       });
       continue;
     }
@@ -334,6 +338,7 @@ export function calculateProductSchedule(params: {
         phase: def.phase || "post_deposit",
         defaultTaskTitle: def.defaultTaskTitle || def.title,
         defaultChecklist: def.defaultChecklist || [],
+        vendorName: def.vendorName || "",
       });
       continue;
     }
@@ -345,6 +350,7 @@ export function calculateProductSchedule(params: {
       phase: def.phase || "post_deposit",
       defaultTaskTitle: def.defaultTaskTitle || def.title,
       defaultChecklist: def.defaultChecklist || [],
+      vendorName: def.vendorName || "",
     });
   }
 

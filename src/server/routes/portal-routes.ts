@@ -1402,15 +1402,15 @@ export const portalRoutes = new Hono()
     });
 
     const insStage = db.prepare(
-      `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date, vendor_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     );
     const insTask = db.prepare(
       `INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
        VALUES (?, ?, ?, ?, NULL, ?, 0, 'pending', ?)`,
     );
 
-    const createdStages: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string }> = [];
+    const createdStages: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string; vendorName: string }> = [];
     for (const st of stages) {
       const sRow = insStage.get(
         projectId,
@@ -1422,6 +1422,7 @@ export const portalRoutes = new Hono()
         st.phase,
         st.startDate,
         st.endDate,
+        st.vendorName || "",
       ) as { id: number };
       const checklistJson = JSON.stringify(
         (st.defaultChecklist || []).map((txt, idx) => ({
@@ -1444,6 +1445,7 @@ export const portalRoutes = new Hono()
         slaDays: st.slaDays,
         startDate: st.startDate,
         endDate: st.endDate,
+        vendorName: st.vendorName || "",
       });
     }
 
@@ -1479,7 +1481,7 @@ export const portalRoutes = new Hono()
       flowType?: KmGiftFlowType;
       options?: ProductSlaOptions;
       rebuildStages?: boolean;
-      stageSlaUpdates?: Array<{ id: number; slaDays: number; title?: string }>;
+      stageSlaUpdates?: Array<{ id: number; slaDays: number; title?: string; vendorName?: string }>;
     }>();
 
     let prevOpts: ProductSlaOptions = {};
@@ -1544,15 +1546,15 @@ export const portalRoutes = new Hono()
       });
 
       const insStage = db.prepare(
-        `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO pm_stages (project_id, project_product_id, step_order, title, description, sla_days, phase, start_date, end_date, vendor_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       );
       const insTask = db.prepare(
         `INSERT INTO pm_tasks (project_id, stage_id, title, description, assigned_phone, deadline, progress, status, checklist)
          VALUES (?, ?, ?, ?, NULL, ?, 0, 'pending', ?)`,
       );
 
-      const rebuilt: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string }> = [];
+      const rebuilt: Array<{ id: number; title: string; slaDays: number; startDate: string; endDate: string; vendorName: string }> = [];
       for (const st of stages) {
         const sRow = insStage.get(
           projectId,
@@ -1564,6 +1566,7 @@ export const portalRoutes = new Hono()
           st.phase,
           st.startDate,
           st.endDate,
+          st.vendorName || "",
         ) as { id: number };
         const checklistJson = JSON.stringify(
           (st.defaultChecklist || []).map((txt, idx) => ({
@@ -1586,6 +1589,7 @@ export const portalRoutes = new Hono()
           slaDays: st.slaDays,
           startDate: st.startDate,
           endDate: st.endDate,
+          vendorName: st.vendorName || "",
         });
       }
 
@@ -1594,12 +1598,13 @@ export const portalRoutes = new Hono()
 
     if (Array.isArray(body.stageSlaUpdates)) {
       const updSla = db.prepare(
-        "UPDATE pm_stages SET sla_days = ?, title = COALESCE(?, title) WHERE id = ? AND project_id = ? AND project_product_id = ?",
+        "UPDATE pm_stages SET sla_days = ?, title = COALESCE(?, title), vendor_name = COALESCE(?, vendor_name) WHERE id = ? AND project_id = ? AND project_product_id = ?",
       );
       for (const u of body.stageSlaUpdates) {
         updSla.run(
           Math.max(0, Number(u.slaDays) || 0),
           u.title && u.title.trim() ? u.title.trim() : null,
+          u.vendorName !== undefined ? u.vendorName.trim() : null,
           u.id,
           projectId,
           ppId,
@@ -1964,7 +1969,8 @@ export const portalRoutes = new Hono()
                 pc.description_specs, pc.payment_status, pc.contract_ref, pc.attachment_name,
                 CASE WHEN pc.attachment_data IS NOT NULL AND pc.attachment_data != '' THEN 1 ELSE 0 END as has_attachment,
                 COALESCE(pc.show_in_quote, 1) as show_in_quote,
-                COALESCE(pc.product_image, '') as product_image
+                COALESCE(pc.product_image, '') as product_image,
+                COALESCE(pc.vat_rate, '') as vat_rate
          FROM pm_project_costs pc
          LEFT JOIN pm_stages s ON pc.stage_id = s.id
          WHERE pc.project_id = ?
@@ -1975,6 +1981,7 @@ export const portalRoutes = new Hono()
         project_id: number;
         stage_id: number | null;
         product_id?: number | null;
+        vat_rate?: string;
         stage_title?: string;
         category: string;
         item_name: string;
@@ -2134,20 +2141,28 @@ export const portalRoutes = new Hono()
       attachment_data?: string;
       show_in_quote?: number;
       product_image?: string;
+      vat_rate?: string;
     }>();
 
     if (!body.item_name?.trim()) return c.json({ ok: false, error: "Thiếu tên hạng mục" }, 400);
 
+    const normalizeVatRate = (v: unknown): string => {
+      const s = String(v ?? "").trim().toLowerCase();
+      if (s === "none" || s === "0" || s === "8" || s === "10") return s === "0" ? "none" : s;
+      return "";
+    };
+
     if (body.id) {
       const existing = db
-        .prepare("SELECT product_id, attachment_name, attachment_data, show_in_quote, product_image FROM pm_project_costs WHERE id = ? AND project_id = ?")
+        .prepare("SELECT product_id, attachment_name, attachment_data, show_in_quote, product_image, vat_rate FROM pm_project_costs WHERE id = ? AND project_id = ?")
         .get(body.id, projectId) as
-        | { product_id?: number | null; attachment_name?: string; attachment_data?: string; show_in_quote?: number; product_image?: string }
+        | { product_id?: number | null; attachment_name?: string; attachment_data?: string; show_in_quote?: number; product_image?: string; vat_rate?: string }
         | undefined;
       const attName = body.attachment_name !== undefined ? body.attachment_name : existing?.attachment_name || "";
       const attData = body.attachment_data !== undefined ? body.attachment_data : existing?.attachment_data || "";
       const prodImg = body.product_image !== undefined ? body.product_image : existing?.product_image || "";
       const prodId = body.product_id !== undefined ? (body.product_id ? Number(body.product_id) : null) : existing?.product_id ?? null;
+      const vatRate = body.vat_rate !== undefined ? normalizeVatRate(body.vat_rate) : normalizeVatRate(existing?.vat_rate);
       const showQuote =
         body.show_in_quote !== undefined ? (Number(body.show_in_quote) ? 1 : 0) : existing?.show_in_quote ?? 1;
 
@@ -2155,7 +2170,7 @@ export const portalRoutes = new Hono()
         `UPDATE pm_project_costs
          SET stage_id = ?, product_id = ?, category = ?, item_name = ?, vendor_name = ?, cost_amount = ?, quantity = ?, unit = ?,
              duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, contract_ref = ?,
-             attachment_name = ?, attachment_data = ?, show_in_quote = ?, product_image = ?
+             attachment_name = ?, attachment_data = ?, show_in_quote = ?, product_image = ?, vat_rate = ?
          WHERE id = ? AND project_id = ?`,
       ).run(
         body.stage_id ?? null,
@@ -2175,6 +2190,7 @@ export const portalRoutes = new Hono()
         attData,
         showQuote,
         prodImg,
+        vatRate,
         body.id,
         projectId,
       );
@@ -2184,8 +2200,8 @@ export const portalRoutes = new Hono()
     const row = db
       .prepare(
         `INSERT INTO pm_project_costs
-          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, contract_ref, attachment_name, attachment_data, show_in_quote, product_image)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, contract_ref, attachment_name, attachment_data, show_in_quote, product_image, vat_rate)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         projectId,
@@ -2206,6 +2222,7 @@ export const portalRoutes = new Hono()
         body.attachment_data || "",
         body.show_in_quote !== undefined ? (Number(body.show_in_quote) ? 1 : 0) : 1,
         body.product_image || "",
+        normalizeVatRate(body.vat_rate),
       ) as { id: number };
 
     return c.json({ ok: true, id: row.id });
