@@ -1116,13 +1116,14 @@ export const portalRoutes = new Hono()
       contact_name?: string;
       contact_phone?: string;
       notes?: string;
+      logo_url?: string;
     }>();
     if (!body.name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên khách hàng / doanh nghiệp" }, 400);
     const customerType = body.customer_type === "retail" ? "retail" : "enterprise";
     const row = db
       .prepare(
-        `INSERT INTO pm_customers (name, customer_type, tax_code, contact_name, contact_phone, notes)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO pm_customers (name, customer_type, tax_code, contact_name, contact_phone, notes, logo_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
       .get(
         body.name.trim(),
@@ -1131,7 +1132,8 @@ export const portalRoutes = new Hono()
         (body.contact_name || "").trim(),
         (body.contact_phone || "").trim(),
         (body.notes || "").trim(),
-      ) as { id: number; name: string; customer_type: string };
+        (body.logo_url || "").trim(),
+      ) as { id: number; name: string; customer_type: string; logo_url?: string };
     return c.json({ ok: true, id: row.id, customer: row });
   })
 
@@ -1146,6 +1148,7 @@ export const portalRoutes = new Hono()
           contact_name?: string;
           contact_phone?: string;
           notes?: string;
+          logo_url?: string;
         }
       | undefined;
     if (!existing) return c.json({ ok: false, error: "Không tìm thấy khách hàng" }, 404);
@@ -1157,6 +1160,7 @@ export const portalRoutes = new Hono()
       contact_name?: string;
       contact_phone?: string;
       notes?: string;
+      logo_url?: string;
     }>();
     const nextName = body.name !== undefined ? body.name.trim() || existing.name : existing.name;
     const nextType =
@@ -1171,13 +1175,14 @@ export const portalRoutes = new Hono()
     const nextContact = body.contact_name !== undefined ? body.contact_name.trim() : existing.contact_name || "";
     const nextPhone = body.contact_phone !== undefined ? body.contact_phone.trim() : existing.contact_phone || "";
     const nextNotes = body.notes !== undefined ? body.notes.trim() : existing.notes || "";
+    const nextLogo = body.logo_url !== undefined ? body.logo_url.trim() : existing.logo_url || "";
 
     db.prepare(
       `UPDATE pm_customers
-       SET name = ?, customer_type = ?, tax_code = ?, contact_name = ?, contact_phone = ?, notes = ?,
+       SET name = ?, customer_type = ?, tax_code = ?, contact_name = ?, contact_phone = ?, notes = ?, logo_url = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
-    ).run(nextName, nextType, nextTax, nextContact, nextPhone, nextNotes, id);
+    ).run(nextName, nextType, nextTax, nextContact, nextPhone, nextNotes, nextLogo, id);
 
     // Đồng bộ thông tin khách hàng sang bảng báo giá của các dự án thuộc khách hàng này
     const combinedRep = [nextContact, nextPhone].filter(Boolean).join(" - ");
@@ -2153,8 +2158,18 @@ export const portalRoutes = new Hono()
     const profitMarginPct = totalQuoteExclVat > 0 ? Math.round((estimatedProfit / totalQuoteExclVat) * 100) : 0;
 
     const knownCustomers = db
-      .prepare("SELECT id, name, tax_code, contact_name, contact_phone FROM pm_customers ORDER BY name ASC")
-      .all() as Array<{ id: number; name: string; tax_code?: string; contact_name?: string; contact_phone?: string }>;
+      .prepare("SELECT id, name, tax_code, contact_name, contact_phone, logo_url FROM pm_customers ORDER BY name ASC")
+      .all() as Array<{ id: number; name: string; tax_code?: string; contact_name?: string; contact_phone?: string; logo_url?: string }>;
+    let customerLogoUrl = "";
+    if (proj && (proj as { customer_id?: number }).customer_id) {
+      const mc = knownCustomers.find((cu) => cu.id === Number((proj as { customer_id?: number }).customer_id));
+      if (mc?.logo_url) customerLogoUrl = mc.logo_url;
+    }
+    if (!customerLogoUrl && quotation.customer_name) {
+      const qn = String(quotation.customer_name).trim().toLowerCase();
+      const mc = knownCustomers.find((cu) => String(cu.name || "").trim().toLowerCase() === qn);
+      if (mc?.logo_url) customerLogoUrl = mc.logo_url;
+    }
     const vendorRows = db
       .prepare("SELECT DISTINCT trim(vendor_name) as v FROM pm_project_costs WHERE trim(vendor_name) != '' ORDER BY v ASC")
       .all() as Array<{ v: string }>;
@@ -2166,6 +2181,7 @@ export const portalRoutes = new Hono()
     return c.json({
       ok: true,
       contract_code: proj?.contract_code || "",
+      customer_logo_url: customerLogoUrl,
       revenueSource: hasIndependentRevenues ? "revenues" : "costs",
       revenues: enrichedRevenues,
       costs: enriched,

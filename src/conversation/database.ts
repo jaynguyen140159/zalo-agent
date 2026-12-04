@@ -1199,6 +1199,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   };
 
   ensureColumn("pm_customers", "customer_type", "TEXT DEFAULT 'enterprise'");
+  ensureColumn("pm_customers", "logo_url", "TEXT DEFAULT ''");
   ensureColumn("pm_products", "image_url", "TEXT DEFAULT ''");
   ensureColumn("pm_stages", "project_product_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_stages", "vendor_name", "TEXT DEFAULT ''");
