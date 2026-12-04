@@ -1,3 +1,4 @@
+import { KM_LOGO_DATA_URL } from "./km-logo-data.js";
 import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 
 export function renderPortalHtml(): string {
@@ -3272,80 +3273,92 @@ export function renderPortalHtml(): string {
       var rows = quoteItems.length > 0
         ? quoteItems.map(function(item, idx) {
             var imgCell = item.product_image
-              ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" style="width:58px;height:58px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;display:block;margin:0 auto;">'
-              : '<span style="color:#94a3b8;font-size:10px;">—</span>';
+              ? '<img src="' + esc(item.product_image) + '" alt="' + esc(item.item_name) + '" style="width:76px;height:76px;object-fit:cover;display:block;margin:0 auto;">'
+              : '';
             var unitPrice = Number(item.quote_unit_price) || 0;
             var discPct = Number(item.discount_pct) || 0;
             var afterDisc = Math.round(unitPrice * (1 - discPct / 100));
             return '<tr>' +
-              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + (idx + 1) + '</td>' +
-              '<td style="border:1px solid #334155;padding:7px 8px;font-weight:700;">' + esc(item.item_name).replace(/\\n/g, '<br>') + '</td>' +
-              '<td style="border:1px solid #334155;padding:7px 8px;font-size:11.5px;color:#334155;">' + esc(item.description_specs || '').replace(/\\n/g, '<br>') + '</td>' +
-              '<td style="border:1px solid #334155;padding:5px;text-align:center;vertical-align:middle;width:70px;">' + imgCell + '</td>' +
-              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + esc(item.unit || 'chiếc') + '</td>' +
-              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + item.quantity + '</td>' +
-              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + unitPrice.toLocaleString('vi-VN') + ' ₫</td>' +
-              '<td style="border:1px solid #334155;padding:7px 5px;text-align:center;">' + discPct + '%</td>' +
-              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + afterDisc.toLocaleString('vi-VN') + ' ₫</td>' +
-              '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;font-weight:700;white-space:nowrap;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + ' ₫</td>' +
+              '<td style="border:1px solid #000;padding:8px 5px;text-align:center;vertical-align:middle;">' + (idx + 1) + '</td>' +
+              '<td style="border:1px solid #000;padding:8px 8px;vertical-align:middle;">' + esc(item.item_name).replace(/\\n/g, '<br>') + '</td>' +
+              '<td style="border:1px solid #000;padding:8px 8px;vertical-align:middle;">' + esc(item.description_specs || '').replace(/\\n/g, '<br>') + '</td>' +
+              '<td style="border:1px solid #000;padding:6px;text-align:center;vertical-align:middle;width:96px;">' + imgCell + '</td>' +
+              '<td style="border:1px solid #000;padding:8px 5px;text-align:center;vertical-align:middle;">' + esc(item.unit || 'chiếc') + '</td>' +
+              '<td style="border:1px solid #000;padding:8px 5px;text-align:center;vertical-align:middle;">' + item.quantity + '</td>' +
+              '<td style="border:1px solid #000;padding:8px 6px;text-align:center;vertical-align:middle;white-space:nowrap;">' + unitPrice.toLocaleString('en-US') + ' ₫</td>' +
+              '<td style="border:1px solid #000;padding:8px 5px;text-align:center;vertical-align:middle;">' + discPct + '%</td>' +
+              '<td style="border:1px solid #000;padding:8px 6px;text-align:center;vertical-align:middle;white-space:nowrap;">' + afterDisc.toLocaleString('en-US') + ' ₫</td>' +
+              '<td style="border:1px solid #000;padding:8px 6px;text-align:center;vertical-align:middle;white-space:nowrap;">' + Number(item.quote_line_total || 0).toLocaleString('en-US') + ' ₫</td>' +
             '</tr>';
           }).join('')
-        : '<tr><td colspan="10" style="border:1px solid #334155;text-align:center;color:#64748B;padding:16px;">Chưa có hạng mục nào để đưa vào Báo giá.</td></tr>';
+        : '<tr><td colspan="10" style="border:1px solid #000;text-align:center;color:#64748B;padding:18px;">Chưa có hạng mục nào để đưa vào Báo giá.</td></tr>';
 
-      var qrHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:105px;height:105px;object-fit:contain;border:1px solid #CBD5E1;padding:3px;background:#fff;"></div>' : '';
+      var qrHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="QR Thanh toán" style="width:96px;height:96px;object-fit:contain;border:1px solid #94a3b8;padding:3px;background:#fff;"></div>' : '';
       var quoteHeading = 'BÁO GIÁ ' + String(ap.name || q.title || 'SẢN PHẨM & DỊCH VỤ').replace(/^BÁO GIÁ\\s*/i, '').toUpperCase();
+      var kmLogoSrc = '${KM_LOGO_DATA_URL}';
 
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + esc(quoteHeading) + '</title>' +
-        '<style>@page{size:A4 portrait;margin:12mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:16px;background:#fff;font-size:12px;line-height:1.45;}table{width:100%;border-collapse:collapse;}th{background:#1E3A5F;color:#fff;border:1px solid #334155;padding:8px 5px;text-align:center;font-size:11px;text-transform:uppercase;}td{font-size:12px;}</style></head><body>' +
-        '<div style="font-family:Segoe UI,Arial,sans-serif;color:#0F172A;font-size:12px;line-height:1.5;">' +
-          '<table style="width:100%;border:none;margin-bottom:12px;"><tr>' +
-            '<td style="border:none;vertical-align:top;width:66%;padding:0;">' +
-              '<div style="font-size:13.5px;font-weight:800;color:#1E3A5F;">CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)</div>' +
-              '<div style="font-size:11.5px;color:#334155;margin-top:3px;">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>Liên hệ: 079.338.1666</div>' +
+        '<style>@page{size:A4 landscape;margin:10mm;}body{font-family:Times New Roman,Times,serif;color:#000;margin:0;padding:12px;background:#fff;font-size:11pt;line-height:1.4;}table{width:100%;border-collapse:collapse;}</style></head><body>' +
+        '<div style="font-family:Times New Roman,Times,serif;color:#000;font-size:11pt;line-height:1.4;">' +
+          '<table style="width:100%;border:none;margin-bottom:4px;border-collapse:collapse;"><tr>' +
+            '<td style="border:none;vertical-align:top;width:62px;padding:0 10px 0 0;">' +
+              '<img src="' + kmLogoSrc + '" alt="Khởi Minh" style="width:54px;height:54px;object-fit:contain;display:block;">' +
             '</td>' +
-            '<td style="border:none;vertical-align:top;width:34%;padding:0;text-align:right;font-size:12px;">' +
-              '<div><strong>Khách hàng:</strong> ' + esc(custName) + '</div>' +
-              '<div style="margin-top:4px;"><strong>Ngày báo giá:</strong> ' + esc(quoteDateStr) + '</div>' +
+            '<td style="border:none;vertical-align:top;padding:0;">' +
+              '<div style="font-size:10.5pt;font-weight:bold;color:#000;">CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)</div>' +
+              '<div style="font-size:9.5pt;color:#434343;line-height:1.35;margin-top:2px;">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>Liên hệ: 079.338.1666</div>' +
+            '</td>' +
+            '<td style="border:none;vertical-align:top;width:230px;padding:0;font-size:10pt;">' +
+              '<table style="width:100%;border:none;border-collapse:collapse;">' +
+                '<tr><td style="border:none;padding:2px 6px;font-weight:bold;color:#000;white-space:nowrap;">Khách hàng:</td><td style="border:none;padding:2px 0;font-weight:bold;color:#000;text-align:right;">' + esc(custName.toUpperCase()) + '</td></tr>' +
+                '<tr><td style="border:none;padding:8px 6px 2px;font-weight:bold;color:#434343;white-space:nowrap;">Ngày báo giá:</td><td style="border:none;padding:8px 0 2px;font-weight:bold;color:#000;text-align:right;">' + esc(quoteDateStr) + '</td></tr>' +
+              '</table>' +
             '</td>' +
           '</tr></table>' +
-          '<div style="text-align:center;font-size:16px;font-weight:800;color:#1E3A5F;margin:12px 0 8px;padding:6px 0;border-top:2px solid #1E3A5F;border-bottom:1px solid #cbd5e1;">' + esc(quoteHeading) + '</div>' +
-          '<p style="margin:8px 0 10px;font-style:italic;">Kính gửi: Đại diện <strong>' + esc(custName) + '</strong>, Khởi Minh CST xin gửi Quý đối tác báo giá &amp; mô tả chi tiết sản phẩm như sau:</p>' +
-          '<table style="width:100%;border-collapse:collapse;margin-bottom:0;">' +
-            '<thead><tr>' +
-              '<th style="width:32px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">NO.</th>' +
-              '<th style="min-width:120px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 5px;text-align:center;font-size:10.5px;">HẠNG MỤC</th>' +
-              '<th style="min-width:130px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 5px;text-align:center;font-size:10.5px;">MÔ TẢ</th>' +
-              '<th style="width:70px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">HÌNH ẢNH</th>' +
-              '<th style="width:42px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐV</th>' +
-              '<th style="width:36px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">SL</th>' +
-              '<th style="width:82px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐƠN GIÁ</th>' +
-              '<th style="width:52px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">CHIẾT KHẤU</th>' +
-              '<th style="width:84px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">ĐƠN GIÁ SAU CK</th>' +
-              '<th style="width:90px;background:#1E3A5F;color:#fff;border:1px solid #334155;padding:7px 4px;text-align:center;font-size:10.5px;">THÀNH TIỀN</th>' +
-            '</tr></thead>' +
+          '<div style="text-align:center;font-size:15pt;font-weight:bold;color:#000;text-decoration:underline;margin:6px 0 6px;">' + esc(quoteHeading) + '</div>' +
+          '<table style="width:100%;border-collapse:collapse;margin-bottom:0;font-size:10.5pt;">' +
+            '<thead>' +
+              '<tr>' +
+                '<td colspan="10" style="background:#F1C232;color:#000;border:1px solid #000;padding:6px 10px;font-weight:bold;font-style:italic;text-align:left;font-size:11pt;">' +
+                  'Kính gửi: Đại diện ' + esc(custName) + ', Khởi Minh CST xin gửi Quý đối tác báo giá &amp; mô tả chi tiết sản phẩm như sau:' +
+                '</td>' +
+              '</tr>' +
+              '<tr style="background:#fff;color:#000;">' +
+                '<th style="width:36px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;text-transform:none;">No.</th>' +
+                '<th style="min-width:140px;background:#fff;color:#000;border:1px solid #000;padding:8px 6px;text-align:center;font-weight:bold;font-size:10.5pt;">HẠNG MỤC</th>' +
+                '<th style="min-width:160px;background:#fff;color:#000;border:1px solid #000;padding:8px 6px;text-align:center;font-weight:bold;font-size:10.5pt;">MÔ TẢ</th>' +
+                '<th style="width:96px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">HÌNH ẢNH</th>' +
+                '<th style="width:46px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">ĐV</th>' +
+                '<th style="width:42px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">SL</th>' +
+                '<th style="width:88px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">ĐƠN GIÁ</th>' +
+                '<th style="width:74px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">CHIẾT KHẤU</th>' +
+                '<th style="width:92px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">ĐƠN GIÁ<br>SAU CK</th>' +
+                '<th style="width:96px;background:#fff;color:#000;border:1px solid #000;padding:8px 4px;text-align:center;font-weight:bold;font-size:10.5pt;">THÀNH TIỀN</th>' +
+              '</tr>' +
+            '</thead>' +
             '<tbody>' + rows +
-              '<tr style="background:#F8FAFC;font-weight:700;">' +
-                '<td colspan="9" style="border:1px solid #334155;padding:7px 10px;text-align:left;">TỔNG GIÁ TRỊ ĐƠN HÀNG (CHƯA BAO GỒM ' + vatPct + '% VAT)</td>' +
-                '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + quoteSubTotal.toLocaleString('vi-VN') + ' ₫</td>' +
+              '<tr style="background:#fff;color:#000;">' +
+                '<td colspan="9" style="border:1px solid #000;padding:7px 10px;text-align:right;">TỔNG GIÁ TRỊ ĐƠN HÀNG (CHƯA BAO GỒM ' + vatPct + '% VAT)</td>' +
+                '<td style="border:1px solid #000;padding:7px 6px;text-align:center;white-space:nowrap;">' + quoteSubTotal.toLocaleString('en-US') + ' ₫</td>' +
               '</tr>' +
-              '<tr style="background:#F8FAFC;font-weight:700;">' +
-                '<td colspan="9" style="border:1px solid #334155;padding:7px 10px;text-align:left;">THUẾ GTGT (' + vatPct + '%)</td>' +
-                '<td style="border:1px solid #334155;padding:7px 6px;text-align:right;white-space:nowrap;">' + quoteVatAmt.toLocaleString('vi-VN') + ' ₫</td>' +
+              '<tr style="background:#fff;color:#000;">' +
+                '<td colspan="9" style="border:1px solid #000;padding:7px 10px;text-align:right;">THUẾ GTGT (' + vatPct + '%)</td>' +
+                '<td style="border:1px solid #000;padding:7px 6px;text-align:center;white-space:nowrap;">' + quoteVatAmt.toLocaleString('en-US') + ' ₫</td>' +
               '</tr>' +
-              '<tr style="background:#EFF6FF;font-weight:800;color:#1E3A5F;">' +
-                '<td colspan="9" style="border:1px solid #334155;padding:8px 10px;text-align:left;">TỔNG GIÁ TRỊ ĐƠN HÀNG (ĐÃ BAO GỒM ' + vatPct + '% VAT)</td>' +
-                '<td style="border:1px solid #334155;padding:8px 6px;text-align:right;white-space:nowrap;">' + quoteGrandTotal.toLocaleString('vi-VN') + ' ₫</td>' +
+              '<tr style="background:#fff;color:#000;font-weight:bold;">' +
+                '<td colspan="9" style="border:1px solid #000;padding:7px 10px;text-align:right;font-weight:bold;">TỔNG GIÁ TRỊ ĐƠN HÀNG (ĐÃ BAO GỒM ' + vatPct + '% VAT)</td>' +
+                '<td style="border:1px solid #000;padding:7px 6px;text-align:center;font-weight:bold;white-space:nowrap;">' + quoteGrandTotal.toLocaleString('en-US') + ' ₫</td>' +
               '</tr>' +
             '</tbody>' +
           '</table>' +
-          '<table style="width:100%;border:none;margin-top:14px;"><tr>' +
-            '<td style="border:none;vertical-align:top;width:62%;padding:0 12px 0 0;font-size:11.5px;line-height:1.55;">' +
-              '<div style="font-weight:700;margin-bottom:4px;">Note:</div>' +
+          '<table style="width:100%;border:none;margin-top:8px;border-collapse:collapse;"><tr>' +
+            '<td style="border:none;vertical-align:top;width:64%;padding:0 12px 0 0;font-size:10.5pt;line-height:1.45;">' +
+              '<div style="font-weight:bold;text-decoration:underline;margin-bottom:3px;">Note:</div>' +
               '<div>- Vận chuyển: Giá trên đã bao gồm chi phí vận chuyển đến 1 địa điểm trong nội thành Hà Nội.</div>' +
-              '<div style="margin-top:6px;">' + esc(bankInfo).replace(/\\n/g, '<br>') + '</div>' +
+              '<div style="margin-top:4px;">' + esc(bankInfo).replace(/\\n/g, '<br>') + '</div>' +
               qrHtml +
             '</td>' +
-            '<td style="border:none;vertical-align:top;width:38%;padding:0;text-align:center;font-weight:700;font-size:12px;">' +
+            '<td style="border:none;vertical-align:top;width:36%;padding:12px 0 0;text-align:center;font-weight:bold;font-size:10.5pt;line-height:1.45;">' +
               'CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)' +
             '</td>' +
           '</tr></table>' +
@@ -3830,10 +3843,12 @@ export function renderPortalHtml(): string {
 
       if (activePreviewDocType === 'quote') {
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Báo Giá';
+        sheet.style.maxWidth = '1060px';
         var fullHtml = buildQuotationDocumentHtml(true);
         var bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\\/body>/i);
         sheet.innerHTML = bodyMatch ? bodyMatch[1] : fullHtml;
       } else if (activePreviewDocType === 'contract') {
+        sheet.style.maxWidth = '840px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Hợp Đồng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('contract');
       } else if (activePreviewDocType === 'advance_request') {
@@ -3868,7 +3883,7 @@ export function renderPortalHtml(): string {
       var content = sheet ? sheet.innerHTML : '';
       var isQuote = activePreviewDocType === 'quote';
       var styleCss = isQuote
-        ? '@page{size:A4 portrait;margin:14mm;}body{font-family:Segoe UI,Arial,sans-serif;color:#0F172A;margin:0;padding:16px;background:#fff;}.sheet{max-width:860px;margin:0 auto;}.header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #2563EB;padding-bottom:16px;margin-bottom:20px;}.co-name{font-size:15px;font-weight:800;color:#2563EB;margin-bottom:6px;}.co-meta,.cust-box{font-size:12.5px;color:#475569;line-height:1.6;}h1{text-align:center;font-size:19px;font-weight:800;margin:10px 0 6px;}table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}th{background:#EFF6FF;border:1px solid #CBD5E1;padding:9px;text-align:left;}td{border:1px solid #CBD5E1;padding:9px;}.totals{width:340px;margin-left:auto;font-size:13.5px;}.totals td{border:none;padding:5px 8px;}.totals tr.grand td{border-top:2px solid #2563EB;font-weight:800;color:#2563EB;}.pay-box{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:12.5px;background:#F8FAFC;padding:14px;border:1px solid #E2E8F0;border-radius:6px;line-height:1.6;}'
+        ? '@page{size:A4 landscape;margin:10mm;}body{font-family:"Times New Roman",Times,serif;color:#000;margin:0;padding:12px;background:#fff;font-size:11pt;line-height:1.4;}table{width:100%;border-collapse:collapse;}'
         : '@page{size:A4 portrait;margin:16mm;}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:16px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
@@ -3915,12 +3930,13 @@ export function renderPortalHtml(): string {
         sheet.style.boxShadow = 'none';
         sheet.style.border = 'none';
         sheet.style.borderRadius = '0';
+        var isQuoteLandscape = activePreviewDocType === 'quote';
         await html2pdfFn().set({
-          margin: [12, 12, 12, 15],
+          margin: isQuoteLandscape ? [8, 8, 8, 8] : [12, 12, 12, 15],
           filename: fileName,
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          jsPDF: { unit: 'mm', format: 'a4', orientation: isQuoteLandscape ? 'landscape' : 'portrait' }
         }).from(sheet).save();
         sheet.style.boxShadow = prevShadow;
         sheet.style.border = prevBorder;
@@ -6900,7 +6916,7 @@ export function renderPortalHtml(): string {
     loadWorkTracker();
   </script>
   <div id="doc-preview-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
-    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:960px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
+    <div style="background:#F1F5F9; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(15,23,42,0.28);">
       <div style="background:#fff; padding:14px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h3 id="doc-preview-modal-title" style="font-size:16px; font-weight:700; margin:0; color:var(--text);">Xem trước &amp; Chỉnh sửa</h3>
