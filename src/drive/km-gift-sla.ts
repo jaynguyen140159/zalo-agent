@@ -144,6 +144,7 @@ export function addDaysIso(isoDate: string, days: number): string {
 export type ProductSlaOptions = {
   goldPlating?: boolean;
   goldPlatingDays?: number;
+  includeShipping?: boolean;
   shippingMethod?: "official" | "unofficial";
   shippingDays?: number;
   woodEngraving?: boolean;
@@ -306,6 +307,7 @@ export function calculateProductSchedule(params: {
     }
 
     if (def.kind === "shipping") {
+      if (opts.includeShipping === false) continue;
       const method = opts.shippingMethod === "unofficial" ? "unofficial" : "official";
       const defaultShipDays = method === "unofficial" ? 3 : 18;
       const shipDays =

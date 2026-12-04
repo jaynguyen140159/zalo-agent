@@ -292,5 +292,74 @@ describe("Portal Customers & Multi-Project Profit (KM Gift <-> KM Brand)", () =>
     };
     assert.equal(vatCheckCosts.costs.find((c) => c.item_name === "Freelance thiết kế (10%)")?.vat_rate, "10");
     assert.equal(vatCheckCosts.costs.find((c) => c.item_name === "Chi phí không VAT")?.vat_rate, "none");
+
+    // KM-05 (Phương án B): Tắt bước Ship từ Trung Quốc về (includeShipping: false) -> bỏ bước ship TQ (34 ngày)
+    const noShipRes = (await (
+      await app.request(`/portal/api/projects/${p1Json.id}/products`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          productId: bookmark.id,
+          flowType: "customised",
+          startDate: "2026-12-01",
+          options: { goldPlating: false, includeShipping: false },
+        }),
+      })
+    ).json()) as { ok: boolean; totalDays: number; stages: Array<{ title: string }> };
+    assert.equal(noShipRes.ok, true);
+    assert.equal(noShipRes.totalDays, 34);
+    assert.equal(noShipRes.stages.some((s) => s.title.includes("Ship từ Trung Quốc")), false);
+
+    // KM-01: Tách Doanh thu (SET A/B/C) độc lập khỏi Chi phí từng món — thêm chi phí không ghi đè doanh thu SET
+    const pvepRes = (await (
+      await app.request("/portal/api/projects/km-gift-template", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Dự án PVEP Demo", businessUnit: "KM Gift", customerId }),
+      })
+    ).json()) as { ok: boolean; id: number };
+    assert.equal(pvepRes.ok, true);
+
+    // Nhập Doanh thu SET A khi chưa có bất kỳ chi phí nào
+    const revRes = await app.request(`/portal/api/projects/${pvepRes.id}/revenues`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        set_name: "SET A - Quà tặng PVEP",
+        unit: "bộ",
+        quantity: 100,
+        unit_price_excl_vat: 500000,
+        vat_percent: 8,
+      }),
+    });
+    assert.equal(revRes.status, 200);
+
+    const pvepBeforeCost = (await (await app.request(`/portal/api/projects/${pvepRes.id}/costs`)).json()) as {
+      revenueSource: string;
+      summary: { totalRevenue: number; totalCost: number; vatAmount: number; totalQuoteInclVat: number; estimatedProfit: number };
+    };
+    assert.equal(pvepBeforeCost.revenueSource, "revenues");
+    assert.equal(pvepBeforeCost.summary.totalRevenue, 50000000);
+    assert.equal(pvepBeforeCost.summary.vatAmount, 4000000);
+    assert.equal(pvepBeforeCost.summary.totalQuoteInclVat, 54000000);
+    assert.equal(pvepBeforeCost.summary.totalCost, 0);
+    assert.equal(pvepBeforeCost.summary.estimatedProfit, 50000000);
+
+    // Bổ sung chi phí từng món sau -> KHÔNG ghi đè Doanh thu SET A, chỉ trừ ra Lợi nhuận dự án
+    await app.request(`/portal/api/projects/${pvepRes.id}/costs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ item_name: "Tượng PVEP", cost_amount: 20000000, quantity: 1, markup_factor: 2.0 }),
+    });
+    await app.request(`/portal/api/projects/${pvepRes.id}/costs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ item_name: "Hộp quà PVEP", cost_amount: 15000000, quantity: 1, markup_factor: 1.5 }),
+    });
+
+    const pvepAfterCost = (await (await app.request(`/portal/api/projects/${pvepRes.id}/costs`)).json()) as typeof pvepBeforeCost;
+    assert.equal(pvepAfterCost.summary.totalRevenue, 50000000);
+    assert.equal(pvepAfterCost.summary.totalCost, 35000000);
+    assert.equal(pvepAfterCost.summary.estimatedProfit, 15000000);
   });
 });

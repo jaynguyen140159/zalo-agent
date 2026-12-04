@@ -253,6 +253,18 @@ function buildEnrichedProjectsAndCustomers() {
       if (cItem.vendor_name) vendors.add(cItem.vendor_name);
     }
 
+    const pRevs = db
+      .prepare(
+        "SELECT set_name, quantity, unit_price_excl_vat, vat_percent, show_in_quote FROM pm_project_revenues WHERE project_id = ? ORDER BY id ASC",
+      )
+      .all(p.id) as Array<{
+      set_name: string;
+      quantity: number;
+      unit_price_excl_vat: number;
+      vat_percent: number;
+      show_in_quote: number;
+    }>;
+
     const qMeta = db
       .prepare(
         "SELECT customer_name, customer_tax_code, contact_name, contact_phone, vat_percent FROM pm_quotations WHERE project_id = ?",
@@ -268,10 +280,27 @@ function buildEnrichedProjectsAndCustomers() {
       | undefined;
 
     const vatPct = qMeta?.vat_percent !== undefined && qMeta?.vat_percent !== null ? Number(qMeta.vat_percent) : 8;
-    const vat_amount = Math.round((total_quote * vatPct) / 100);
+    let total_revenue = total_quote;
+    let vat_amount = Math.round((total_quote * vatPct) / 100);
+    if (pRevs.length > 0) {
+      let revExcl = 0;
+      let revVat = 0;
+      for (const rItem of pRevs) {
+        if (Number(rItem.show_in_quote ?? 1) === 0) continue;
+        const rQty = Math.max(1, Number(rItem.quantity) || 1);
+        const rUnit = Math.max(0, Number(rItem.unit_price_excl_vat) || 0);
+        const rVatPct = Math.max(0, Number(rItem.vat_percent) || 0);
+        const rLine = rUnit * rQty;
+        revExcl += rLine;
+        revVat += Math.round((rLine * rVatPct) / 100);
+      }
+      total_revenue = revExcl;
+      total_quote = revExcl;
+      vat_amount = revVat;
+    }
     // Lợi nhuận ròng = Doanh thu (chưa VAT) - Tổng chi phí
-    const estimated_profit = total_quote - total_cost;
-    const profit_margin_pct = total_quote > 0 ? Math.round((estimated_profit / total_quote) * 100) : 0;
+    const estimated_profit = total_revenue - total_cost;
+    const profit_margin_pct = total_revenue > 0 ? Math.round((estimated_profit / total_revenue) * 100) : 0;
 
     const linkedCustomer = p.customer_id ? customersById.get(Number(p.customer_id)) : undefined;
     const customer_name = (linkedCustomer?.name || qMeta?.customer_name || "").trim();
@@ -1942,6 +1971,7 @@ export const portalRoutes = new Hono()
     }
     db.prepare("DELETE FROM pm_expenses WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_project_costs WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_project_revenues WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_quotations WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_tasks WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_stages WHERE project_id = ?").run(projectId);
@@ -2056,11 +2086,69 @@ export const portalRoutes = new Hono()
       };
     });
 
-    const totalQuoteExclVat = quotation.display_mode === "selected" ? selectedQuoteExclVat : allQuoteExclVat;
+    const rawRevenues = db
+      .prepare(
+        `SELECT id, project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent,
+                COALESCE(show_in_quote, 1) as show_in_quote, COALESCE(notes, '') as notes
+         FROM pm_project_revenues
+         WHERE project_id = ?
+         ORDER BY id ASC`,
+      )
+      .all(projectId) as Array<{
+      id: number;
+      project_id: number;
+      set_name: string;
+      unit: string;
+      quantity: number;
+      unit_price_excl_vat: number;
+      vat_percent: number;
+      show_in_quote: number;
+      notes: string;
+    }>;
+
+    let revAllExclVat = 0;
+    let revSelectedExclVat = 0;
+    let revSelectedVat = 0;
+    let revAllVat = 0;
+    let revSelectedCount = 0;
+    const enrichedRevenues = rawRevenues.map((r) => {
+      const qty = Math.max(1, Number(r.quantity) || 1);
+      const unitExcl = Math.max(0, Number(r.unit_price_excl_vat) || 0);
+      const rVatPct = Math.max(0, Number(r.vat_percent) || 0);
+      const lineExcl = unitExcl * qty;
+      const lineVat = Math.round((lineExcl * rVatPct) / 100);
+      const lineIncl = lineExcl + lineVat;
+      revAllExclVat += lineExcl;
+      revAllVat += lineVat;
+      if (Number(r.show_in_quote ?? 1) !== 0) {
+        revSelectedExclVat += lineExcl;
+        revSelectedVat += lineVat;
+        revSelectedCount++;
+      }
+      return {
+        ...r,
+        line_excl_vat: lineExcl,
+        line_vat: lineVat,
+        line_incl_vat: lineIncl,
+      };
+    });
+
+    const hasIndependentRevenues = enrichedRevenues.length > 0;
     const vatPct = Number(quotation.vat_percent) || 0;
-    const vatAmount = Math.round((totalQuoteExclVat * vatPct) / 100);
+    const totalQuoteExclVat = hasIndependentRevenues
+      ? quotation.display_mode === "selected"
+        ? revSelectedExclVat
+        : revAllExclVat
+      : quotation.display_mode === "selected"
+        ? selectedQuoteExclVat
+        : allQuoteExclVat;
+    const vatAmount = hasIndependentRevenues
+      ? quotation.display_mode === "selected"
+        ? revSelectedVat
+        : revAllVat
+      : Math.round((totalQuoteExclVat * vatPct) / 100);
     const totalQuoteInclVat = totalQuoteExclVat + vatAmount;
-    // Lợi nhuận ròng = Doanh thu (chưa VAT) - Tổng chi phí
+    // Lợi nhuận ròng = Doanh thu (chưa VAT) - Tổng chi phí (2 bảng hoàn toàn độc lập)
     const estimatedProfit = totalQuoteExclVat - totalCost;
     const profitMarginPct = totalQuoteExclVat > 0 ? Math.round((estimatedProfit / totalQuoteExclVat) * 100) : 0;
 
@@ -2078,6 +2166,8 @@ export const portalRoutes = new Hono()
     return c.json({
       ok: true,
       contract_code: proj?.contract_code || "",
+      revenueSource: hasIndependentRevenues ? "revenues" : "costs",
+      revenues: enrichedRevenues,
       costs: enriched,
       quotation,
       knownCustomers,
@@ -2086,16 +2176,79 @@ export const portalRoutes = new Hono()
         totalCost,
         totalRevenue: totalQuoteExclVat,
         totalQuoteExclVat,
-        allQuoteExclVat,
-        selectedQuoteExclVat,
-        selectedCount,
-        totalCount: enriched.length,
+        allQuoteExclVat: hasIndependentRevenues ? revAllExclVat : allQuoteExclVat,
+        selectedQuoteExclVat: hasIndependentRevenues ? revSelectedExclVat : selectedQuoteExclVat,
+        selectedCount: hasIndependentRevenues ? revSelectedCount : selectedCount,
+        totalCount: hasIndependentRevenues ? enrichedRevenues.length : enriched.length,
         vatAmount,
         totalQuoteInclVat,
         estimatedProfit,
         profitMarginPct,
       },
     });
+  })
+
+  // API Quản lý Bảng Doanh thu độc lập theo SET (KM-01)
+  .post("/api/projects/:id/revenues", async (c) => {
+    const projectId = Number(c.req.param("id"));
+    const body = await c.req.json<{
+      id?: number;
+      set_name?: string;
+      unit?: string;
+      quantity?: number;
+      unit_price_excl_vat?: number;
+      vat_percent?: number;
+      show_in_quote?: number;
+      notes?: string;
+    }>();
+    if (!body.set_name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên SET / Hạng mục doanh thu" }, 400);
+
+    const qty = Math.max(1, Number(body.quantity) || 1);
+    const unitPrice = Math.max(0, Number(body.unit_price_excl_vat) || 0);
+    const vatPct = Math.max(0, Math.min(30, body.vat_percent !== undefined ? Number(body.vat_percent) || 0 : 8));
+    const showQuote = body.show_in_quote !== undefined ? (Number(body.show_in_quote) ? 1 : 0) : 1;
+
+    if (body.id) {
+      db.prepare(
+        `UPDATE pm_project_revenues
+         SET set_name = ?, unit = ?, quantity = ?, unit_price_excl_vat = ?, vat_percent = ?, show_in_quote = ?, notes = ?
+         WHERE id = ? AND project_id = ?`,
+      ).run(
+        body.set_name.trim(),
+        (body.unit || "bộ").trim(),
+        qty,
+        unitPrice,
+        vatPct,
+        showQuote,
+        (body.notes || "").trim(),
+        body.id,
+        projectId,
+      );
+      return c.json({ ok: true, id: body.id });
+    }
+
+    const row = db
+      .prepare(
+        `INSERT INTO pm_project_revenues (project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent, show_in_quote, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .get(
+        projectId,
+        body.set_name.trim(),
+        (body.unit || "bộ").trim(),
+        qty,
+        unitPrice,
+        vatPct,
+        showQuote,
+        (body.notes || "").trim(),
+      ) as { id: number };
+    return c.json({ ok: true, id: row.id });
+  })
+
+  .delete("/api/projects/revenues/:revId", (c) => {
+    const revId = Number(c.req.param("revId"));
+    db.prepare("DELETE FROM pm_project_revenues WHERE id = ?").run(revId);
+    return c.json({ ok: true });
   })
 
   .get("/api/projects/costs/:costId/attachment", (c) => {

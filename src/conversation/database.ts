@@ -665,6 +665,20 @@ function taoBangWorkTracker(database: DatabaseSync): void {
     );
     CREATE INDEX IF NOT EXISTS idx_pm_costs_proj ON pm_project_costs(project_id);
 
+    CREATE TABLE IF NOT EXISTS pm_project_revenues (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      set_name TEXT NOT NULL DEFAULT '',
+      unit TEXT DEFAULT 'bộ',
+      quantity INTEGER DEFAULT 1,
+      unit_price_excl_vat REAL DEFAULT 0,
+      vat_percent REAL DEFAULT 8,
+      show_in_quote INTEGER DEFAULT 1,
+      notes TEXT DEFAULT '',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_pm_revenues_proj ON pm_project_revenues(project_id);
+
     CREATE TABLE IF NOT EXISTS pm_quotations (
       project_id INTEGER PRIMARY KEY,
       customer_name TEXT DEFAULT '',

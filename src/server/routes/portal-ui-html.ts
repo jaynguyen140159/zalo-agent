@@ -1201,7 +1201,7 @@ export function renderPortalHtml(): string {
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
                   <button class="btn btn-soft btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 1. Chọn sản phẩm &amp; SLA</button>
-                  <button class="btn btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 2. Chi phí &amp; Báo giá</button>
+                  <button class="btn btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 2. Doanh thu &amp; Chi phí</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1248,7 +1248,9 @@ export function renderPortalHtml(): string {
                     <input class="input" type="number" min="1" max="30" id="pick-opt-gold-days" value="5" placeholder="4-5 ngày" onchange="updateProjectProductPickerPreview()">
                   </div>
                   <div class="field" id="pick-opt-ship-wrap">
-                    <label>Ship từ Trung Quốc về</label>
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                      <input type="checkbox" id="pick-opt-include-ship" checked onchange="updateProjectProductPickerPreview()"> Ship từ Trung Quốc về
+                    </label>
                     <select class="select" id="pick-opt-ship" onchange="onPickShipMethodChange()">
                       <option value="official">Chính ngạch (~18 ngày)</option>
                       <option value="unofficial">Tiểu ngạch (3 ngày)</option>
@@ -1350,9 +1352,78 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
 
+              <!-- BẢNG 1 (ĐỘC LẬP): DOANH THU DỰ ÁN THEO SET / HẠNG MỤC BÁN HÀNG (KM-01) -->
+              <div style="margin-bottom:20px; padding:14px 16px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <div style="font-size:14px; font-weight:700; color:var(--text-main);">1. Bảng Doanh thu Dự án (Theo SET / Hạng mục bán hàng — Độc lập với Chi phí)</div>
+                    <div id="revenue-set-summary-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;">Nhập trực tiếp Doanh thu theo SET A/B/C mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="toggleRevenueCreator()">+ Thêm dòng Doanh thu (SET)</button>
+                </div>
+                <div id="revenue-creator-inline" style="display:none; padding:12px; background:#fff; border:1px solid var(--border); border-radius:10px; margin-bottom:10px;">
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end;">
+                    <div class="field" style="grid-column:span 2;">
+                      <label>Tên SET / Hạng mục doanh thu (*)</label>
+                      <input class="input" id="new-rev-name" placeholder="VD: SET A - Quà tặng cao cấp PVEP">
+                    </div>
+                    <div class="field">
+                      <label>ĐVT</label>
+                      <input class="input" id="new-rev-unit" value="bộ" placeholder="bộ / chiếc">
+                    </div>
+                    <div class="field">
+                      <label>SL</label>
+                      <input class="input" type="number" min="1" id="new-rev-qty" value="1">
+                    </div>
+                    <div class="field">
+                      <label>Đơn giá chưa VAT (VND)</label>
+                      <input class="input" id="new-rev-price" inputmode="numeric" placeholder="VD: 1.500.000" oninput="formatVndInputLive(this)">
+                    </div>
+                    <div class="field">
+                      <label>VAT (%)</label>
+                      <select class="select" id="new-rev-vat">
+                        <option value="8" selected>8%</option>
+                        <option value="10">10%</option>
+                        <option value="0">0% (Không VAT)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Ghi chú</label>
+                      <input class="input" id="new-rev-notes" placeholder="Ghi chú SET...">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="btn btn-primary btn-sm" style="height:36px;" onclick="submitNewRevenueItem()">Lưu SET</button>
+                      <button type="button" class="btn btn-sm" style="height:36px;" onclick="toggleRevenueCreator(false)">Đóng</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="table-scroll" style="background:#fff; border:1px solid var(--border); border-radius:8px;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style="width:68px;">Báo giá</th>
+                        <th style="min-width:220px;">Tên SET / Hạng mục Doanh thu</th>
+                        <th style="width:72px;">ĐVT</th>
+                        <th style="width:68px;">SL</th>
+                        <th style="min-width:130px;">Đơn giá chưa VAT</th>
+                        <th style="width:92px;">VAT (%)</th>
+                        <th style="min-width:130px;">Thành tiền chưa VAT</th>
+                        <th style="min-width:130px;">Thành tiền có VAT</th>
+                        <th style="min-width:140px;">Ghi chú</th>
+                        <th style="width:52px;">Xóa</th>
+                      </tr>
+                    </thead>
+                    <tbody id="project-revenues-tbody">
+                      <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:16px;">Chưa có dòng doanh thu theo SET. Bấm "+ Thêm dòng Doanh thu (SET)" để nhập doanh thu độc lập.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- BẢNG 2 (ĐỘC LẬP): CHI PHÍ TỪNG MÓN CẤU THÀNH & NCC -->
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
                 <div>
-                  <div style="font-size:14px; font-weight:700;">Chi tiết Chi phí từng Hạng mục &amp; Chứng từ (Đã gồm VAT/Thuế TNCN)</div>
+                  <div style="font-size:14px; font-weight:700;">2. Bảng Chi phí Dự án từng Món cấu thành &amp; Chứng từ (Đã gồm VAT/Thuế TNCN)</div>
                   <div id="cost-quote-selection-pill" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:2px;"></div>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -2344,6 +2415,42 @@ export function renderPortalHtml(): string {
           : '';
       }
 
+      var revTbody = document.getElementById('project-revenues-tbody');
+      var revenues = projectCostsData.revenues || [];
+      var revPill = document.getElementById('revenue-set-summary-pill');
+      if (revPill) {
+        if (revenues.length > 0) {
+          revPill.textContent = 'Đang dùng Bảng Doanh thu SET (' + revenues.length + ' dòng) — Tổng chưa VAT: ' + fmtVnd(sum.totalQuoteExclVat) + ' • Có VAT: ' + fmtVnd(sum.totalQuoteInclVat) + ' (không bị Chi phí bên dưới ghi đè)';
+        } else {
+          revPill.textContent = 'Nhập trực tiếp Doanh thu theo SET A/B/C mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.';
+        }
+      }
+      if (revTbody) {
+        if (revenues.length === 0) {
+          revTbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:16px;">Chưa có dòng doanh thu theo SET. Bấm "+ Thêm dòng Doanh thu (SET)" để nhập doanh thu độc lập.</td></tr>';
+        } else {
+          revTbody.innerHTML = revenues.map(function(r) {
+            var checked = Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0;
+            return '<tr' + (checked ? '' : ' style="opacity:0.7; background:#F8FAFC;"') + '>' +
+              '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" ' + (checked ? 'checked' : '') + ' onchange="updateRevenueRow(' + r.id + ', {show_in_quote: this.checked ? 1 : 0})"></td>' +
+              '<td><input class="wt-cell-input" style="font-weight:700; min-width:200px;" value="' + esc(r.set_name || '') + '" onchange="updateRevenueRow(' + r.id + ', {set_name: this.value})"></td>' +
+              '<td><input class="wt-cell-input" style="width:60px; text-align:center;" value="' + esc(r.unit || 'bộ') + '" onchange="updateRevenueRow(' + r.id + ', {unit: this.value})"></td>' +
+              '<td><input type="number" min="1" class="wt-cell-input" style="width:56px; text-align:center; font-family:JetBrains Mono,monospace;" value="' + (r.quantity || 1) + '" onchange="updateRevenueRow(' + r.id + ', {quantity: Math.max(1, Number(this.value) || 1)})"></td>' +
+              '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:118px; text-align:right; font-family:JetBrains Mono,monospace; font-weight:600;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateRevenueRow(' + r.id + ', {unit_price_excl_vat: parseVndNumber(this.value)})"></td>' +
+              '<td><select class="select" style="height:30px; font-size:11.5px; width:82px;" onchange="updateRevenueRow(' + r.id + ', {vat_percent: Number(this.value) || 0})">' +
+                '<option value="0"' + (Number(r.vat_percent) === 0 ? ' selected' : '') + '>0%</option>' +
+                '<option value="8"' + (Number(r.vat_percent) === 8 ? ' selected' : '') + '>8%</option>' +
+                '<option value="10"' + (Number(r.vat_percent) === 10 ? ' selected' : '') + '>10%</option>' +
+              '</select></td>' +
+              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(r.line_excl_vat) + '</td>' +
+              '<td style="text-align:right; font-family:JetBrains Mono,monospace; font-weight:700; white-space:nowrap;">' + fmtVnd(r.line_incl_vat) + '</td>' +
+              '<td><input class="wt-cell-input" style="min-width:120px; font-size:11.5px;" placeholder="Ghi chú..." value="' + esc(r.notes || '') + '" onchange="updateRevenueRow(' + r.id + ', {notes: this.value})"></td>' +
+              '<td style="text-align:center;"><button type="button" class="btn btn-sm" style="height:28px; color:#DC2626;" onclick="deleteRevenueItem(' + r.id + ')">✕</button></td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
         tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
@@ -2947,6 +3054,87 @@ export function renderPortalHtml(): string {
       if (imgInp && prod.image_url) imgInp.value = prod.image_url;
     }
 
+    function toggleRevenueCreator(forceState) {
+      var box = document.getElementById('revenue-creator-inline');
+      if (!box) return;
+      var show = typeof forceState === 'boolean' ? forceState : (box.style.display === 'none' || !box.style.display);
+      box.style.display = show ? 'block' : 'none';
+      if (show) {
+        var inp = document.getElementById('new-rev-name');
+        if (inp) setTimeout(function() { inp.focus(); }, 40);
+      }
+    }
+
+    async function submitNewRevenueItem() {
+      if (!activeProjectId) return;
+      var name = (document.getElementById('new-rev-name').value || '').trim();
+      if (!name) { showToast('Vui lòng nhập tên SET / Hạng mục doanh thu', true); return; }
+      var unit = (document.getElementById('new-rev-unit').value || 'bộ').trim();
+      var qty = Math.max(1, Number(document.getElementById('new-rev-qty').value) || 1);
+      var unitPrice = parseVndNumber(document.getElementById('new-rev-price').value);
+      var vatPct = Number(document.getElementById('new-rev-vat').value) || 0;
+      var notes = (document.getElementById('new-rev-notes').value || '').trim();
+      setSaveStatus('saving', 'Đang lưu doanh thu...');
+      var res = await fetch('/portal/api/projects/' + activeProjectId + '/revenues', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          set_name: name,
+          unit: unit,
+          quantity: qty,
+          unit_price_excl_vat: unitPrice,
+          vat_percent: vatPct,
+          show_in_quote: 1,
+          notes: notes
+        })
+      });
+      var data = await res.json();
+      if (res.ok && data.ok) {
+        document.getElementById('new-rev-name').value = '';
+        document.getElementById('new-rev-price').value = '';
+        document.getElementById('new-rev-notes').value = '';
+        document.getElementById('new-rev-qty').value = '1';
+        toggleRevenueCreator(false);
+        setSaveStatus('saved');
+        showToast('Đã thêm dòng Doanh thu "' + name + '"');
+        await loadProjectCosts();
+        loadProjectsData(activeProjectId);
+      } else {
+        setSaveStatus('error', 'Lưu lỗi');
+        showToast((data && data.error) || 'Lỗi lưu doanh thu', true);
+      }
+    }
+
+    async function updateRevenueRow(revId, patch) {
+      if (!activeProjectId || !projectCostsData) return;
+      var cur = (projectCostsData.revenues || []).find(function(r) { return Number(r.id) === Number(revId); });
+      if (!cur) return;
+      var payload = Object.assign({}, cur, patch, { id: revId });
+      setSaveStatus('saving', 'Đang lưu...');
+      try {
+        var res = await fetch('/portal/api/projects/' + activeProjectId + '/revenues', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSaveStatus('saved');
+        await loadProjectCosts();
+        loadProjectsData(activeProjectId);
+      } catch (err) {
+        setSaveStatus('error', 'Lưu lỗi');
+        showToast('Không lưu được dòng doanh thu', true);
+      }
+    }
+
+    async function deleteRevenueItem(revId) {
+      if (!confirm('Xóa dòng doanh thu này?')) return;
+      await fetch('/portal/api/projects/revenues/' + revId, { method: 'DELETE' });
+      showToast('Đã xóa dòng doanh thu');
+      await loadProjectCosts();
+      loadProjectsData(activeProjectId);
+    }
+
     function toggleCostCreator() {
       var box = document.getElementById('cost-creator-box');
       if (!box) return;
@@ -3431,6 +3619,7 @@ export function renderPortalHtml(): string {
     function buildContractOrAcceptanceInnerHtml(docType) {
       var q = projectCostsData.quotation || {};
       var costs = projectCostsData.costs || [];
+      var revenues = projectCostsData.revenues || [];
       var ap = pmData.activeProject || {};
       var vatPct = Number(document.getElementById('q-vat-percent').value || q.vat_percent || 8);
       var custName = document.getElementById('q-cust-name').value.trim() || q.customer_name || 'QUÝ KHÁCH HÀNG';
@@ -3441,10 +3630,29 @@ export function renderPortalHtml(): string {
       var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Tạm ứng 50% giá trị hợp đồng sau khi ký, thanh toán 50% còn lại sau khi nghiệm thu bàn giao.';
       var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || 'Số tài khoản: 6699666366666 tại Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm.';
       var bankQr = document.getElementById('q-bank-qr-url').value.trim() || q.bank_qr_url || '';
-      var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
-      var useItems = selItems.length > 0 ? selItems : costs;
-      var subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
-      var vatAmt = Math.round(subTotal * vatPct / 100);
+      var useItems = [];
+      var subTotal = 0;
+      var vatAmt = 0;
+      if (revenues.length > 0) {
+        var selRevs = revenues.filter(function(r) { return Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0; });
+        var useRevs = selRevs.length > 0 ? selRevs : revenues;
+        useItems = useRevs.map(function(r) {
+          return {
+            item_name: r.set_name,
+            unit: r.unit || 'bộ',
+            quantity: r.quantity || 1,
+            quote_unit_price: Number(r.unit_price_excl_vat) || 0,
+            quote_line_total: Number(r.line_excl_vat) || 0
+          };
+        });
+        subTotal = useRevs.reduce(function(s, r) { return s + (Number(r.line_excl_vat) || 0); }, 0);
+        vatAmt = useRevs.reduce(function(s, r) { return s + (Number(r.line_vat) || 0); }, 0);
+      } else {
+        var selItems = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; });
+        useItems = selItems.length > 0 ? selItems : costs;
+        subTotal = useItems.reduce(function(s, x) { return s + (Number(x.quote_line_total) || 0); }, 0);
+        vatAmt = Math.round(subTotal * vatPct / 100);
+      }
       var grandTotal = subTotal + vatAmt;
       var now = new Date();
       var dd = String(now.getDate()).padStart(2, '0');
@@ -4134,6 +4342,7 @@ export function renderPortalHtml(): string {
           if (!o.goldPlating) continue;
           days = Math.max(1, Number(o.goldPlatingDays !== undefined ? o.goldPlatingDays : days) || 5);
         } else if (st.kind === 'shipping') {
+          if (o.includeShipping === false) continue;
           var method = o.shippingMethod === 'unofficial' ? 'unofficial' : 'official';
           days = Number(o.shippingDays) > 0 ? Number(o.shippingDays) : (method === 'unofficial' ? 3 : 18);
           title = title + ' (' + (method === 'unofficial' ? 'Tiểu ngạch' : 'Chính ngạch') + ')';
@@ -4354,9 +4563,10 @@ export function renderPortalHtml(): string {
     function renderProductSlaInspector(prod) {
       var inspEl = document.getElementById('product-sla-inspector');
       if (!inspEl) return;
-      var opts = Object.assign({ goldPlating: false, goldPlatingDays: 5, shippingMethod: 'official', shippingDays: 18, woodEngraving: false, woodEngravingDays: 2 }, prod.options || {});
+      var opts = Object.assign({ goldPlating: false, goldPlatingDays: 5, includeShipping: true, shippingMethod: 'official', shippingDays: 18, woodEngraving: false, woodEngravingDays: 2 }, prod.options || {});
       var sim = simulateProductScheduleClient(prod, catalogInspectorFlow, catalogInspectorStartDate, opts);
       var rawStages = catalogInspectorFlow === 'ready_stock' ? (prod.ready_stages || []) : (prod.custom_stages || []);
+      var hasShipOpt = opts.includeShipping !== false;
 
       var optControls = catalogInspectorFlow === 'customised'
         ? '<label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
@@ -4364,12 +4574,14 @@ export function renderPortalHtml(): string {
             '<input type="number" min="1" max="30" style="width:48px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px; margin-left:4px;" value="' + (opts.goldPlatingDays || 5) + '" onchange="updateCatalogInspectorOpt(\\'goldPlatingDays\\', Number(this.value) || 5)"> ngày' +
           '</label>' +
           '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
-            'Ship TQ:' +
-            '<select style="border:none; background:transparent; font-weight:600; color:var(--primary);" onchange="updateCatalogInspectorShip(this.value)">' +
-              '<option value="official"' + (opts.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
-              '<option value="unofficial"' + (opts.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
-            '</select>' +
-            '<input type="number" min="1" max="60" style="width:50px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px;" value="' + (opts.shippingDays || (opts.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateCatalogInspectorOpt(\\'shippingDays\\', Number(this.value) || 18)"> ngày' +
+            '<input type="checkbox" ' + (hasShipOpt ? 'checked' : '') + ' onchange="updateCatalogInspectorOpt(\\'includeShipping\\', this.checked)"> Ship TQ' +
+            (hasShipOpt
+              ? '<select style="border:none; background:transparent; font-weight:600; color:var(--primary);" onchange="updateCatalogInspectorShip(this.value)">' +
+                  '<option value="official"' + (opts.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
+                  '<option value="unofficial"' + (opts.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
+                '</select>' +
+                '<input type="number" min="1" max="60" style="width:50px; height:24px; text-align:center; border:1px solid var(--border); border-radius:6px;" value="' + (opts.shippingDays || (opts.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateCatalogInspectorOpt(\\'shippingDays\\', Number(this.value) || 18)"> ngày'
+              : '<span style="color:var(--text-muted); font-size:11.5px;">(Hàng nội địa / bỏ qua bước ship TQ)</span>') +
           '</label>'
         : '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer; background:#fff; padding:5px 10px; border:1px solid var(--border); border-radius:8px;">' +
             '<input type="checkbox" ' + (opts.woodEngraving ? 'checked' : '') + ' onchange="updateCatalogInspectorOpt(\\'woodEngraving\\', this.checked)"> Khắc tên đế gỗ' +
@@ -4541,9 +4753,12 @@ export function renderPortalHtml(): string {
     function updateProjectProductPickerPreview() {
       var flow = document.getElementById('pick-prod-flow').value;
       var isCustom = flow !== 'ready_stock';
+      var includeShipEl = document.getElementById('pick-opt-include-ship');
+      var includeShip = !includeShipEl || includeShipEl.checked;
       document.getElementById('pick-opt-gold-wrap').style.display = isCustom ? 'block' : 'none';
       document.getElementById('pick-opt-ship-wrap').style.display = isCustom ? 'block' : 'none';
-      document.getElementById('pick-opt-ship-days-wrap').style.display = isCustom ? 'block' : 'none';
+      document.getElementById('pick-opt-ship').style.display = (isCustom && includeShip) ? 'block' : 'none';
+      document.getElementById('pick-opt-ship-days-wrap').style.display = (isCustom && includeShip) ? 'block' : 'none';
       document.getElementById('pick-opt-engrave-wrap').style.display = isCustom ? 'none' : 'block';
 
       var pid = Number(document.getElementById('pick-prod-id').value);
@@ -4552,6 +4767,7 @@ export function renderPortalHtml(): string {
       var opts = {
         goldPlating: document.getElementById('pick-opt-gold').checked,
         goldPlatingDays: Number(document.getElementById('pick-opt-gold-days').value) || 5,
+        includeShipping: includeShip,
         shippingMethod: document.getElementById('pick-opt-ship').value,
         shippingDays: Number(document.getElementById('pick-opt-ship-days').value) || 18,
         woodEngraving: document.getElementById('pick-opt-engrave').checked,
@@ -4569,9 +4785,11 @@ export function renderPortalHtml(): string {
       var prodId = Number(document.getElementById('pick-prod-id').value) || null;
       var flowType = document.getElementById('pick-prod-flow').value;
       var startDate = document.getElementById('pick-prod-start').value || new Date().toISOString().slice(0, 10);
+      var includeShipEl = document.getElementById('pick-opt-include-ship');
       var options = {
         goldPlating: document.getElementById('pick-opt-gold').checked,
         goldPlatingDays: Number(document.getElementById('pick-opt-gold-days').value) || 5,
+        includeShipping: !includeShipEl || includeShipEl.checked,
         shippingMethod: document.getElementById('pick-opt-ship').value,
         shippingDays: Number(document.getElementById('pick-opt-ship-days').value) || 18,
         woodEngraving: document.getElementById('pick-opt-engrave').checked,
@@ -5022,6 +5240,7 @@ export function renderPortalHtml(): string {
                   '<input type="number" min="0" max="60" class="input" style="height:28px; width:64px;" value="' + (o.woodEngravingDays !== undefined ? o.woodEngravingDays : 2) + '" onchange="updateActiveProjectProductOptions({woodEngravingDays: Math.max(0, Number(this.value) || 0)}, true)">'
                 : '<span style="font-size:12px; color:var(--text-muted);">(Khách không có nhu cầu khắc tên)</span>');
           } else {
+            var activeHasShip = o.includeShipping !== false;
             optsControls.innerHTML =
               '<label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer;">' +
                 '<input type="checkbox" ' + (o.goldPlating ? 'checked' : '') + ' onchange="updateActiveProjectProductOptions({goldPlating: this.checked}, true)"> Mạ vàng (đồng/vàng)' +
@@ -5029,12 +5248,16 @@ export function renderPortalHtml(): string {
               (o.goldPlating
                 ? '<input type="number" min="1" max="30" class="input" style="height:28px; width:58px;" value="' + (o.goldPlatingDays || 5) + '" onchange="updateActiveProjectProductOptions({goldPlatingDays: Math.max(1, Number(this.value) || 5)}, true)"><span style="font-size:12px; color:var(--text-muted);">ngày</span>'
                 : '') +
-              '<span style="font-size:12px; color:var(--text-muted); margin-left:4px;">Ship TQ:</span>' +
-              '<select class="select" style="height:28px; font-size:12px;" onchange="updateActiveProjectProductOptions({shippingMethod: this.value, shippingDays: this.value === \\'unofficial\\' ? 3 : 18}, true)">' +
-                '<option value="official"' + (o.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
-                '<option value="unofficial"' + (o.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
-              '</select>' +
-              '<input type="number" min="1" max="60" class="input" style="height:28px; width:58px;" value="' + (o.shippingDays || (o.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateActiveProjectProductOptions({shippingDays: Math.max(1, Number(this.value) || 18)}, true)"><span style="font-size:12px; color:var(--text-muted);">ngày</span>';
+              '<label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer; margin-left:6px;">' +
+                '<input type="checkbox" ' + (activeHasShip ? 'checked' : '') + ' onchange="updateActiveProjectProductOptions({includeShipping: this.checked}, true)"> Ship TQ' +
+              '</label>' +
+              (activeHasShip
+                ? '<select class="select" style="height:28px; font-size:12px;" onchange="updateActiveProjectProductOptions({shippingMethod: this.value, shippingDays: this.value === \\'unofficial\\' ? 3 : 18}, true)">' +
+                    '<option value="official"' + (o.shippingMethod !== 'unofficial' ? ' selected' : '') + '>Chính ngạch (14-20 ngày)</option>' +
+                    '<option value="unofficial"' + (o.shippingMethod === 'unofficial' ? ' selected' : '') + '>Tiểu ngạch (3 ngày)</option>' +
+                  '</select>' +
+                  '<input type="number" min="1" max="60" class="input" style="height:28px; width:58px;" value="' + (o.shippingDays || (o.shippingMethod === 'unofficial' ? 3 : 18)) + '" onchange="updateActiveProjectProductOptions({shippingDays: Math.max(1, Number(this.value) || 18)}, true)"><span style="font-size:12px; color:var(--text-muted);">ngày</span>'
+                : '<span style="font-size:12px; color:var(--text-muted);">(Không ship TQ)</span>');
           }
         } else {
           optsWrap.style.display = 'none';
