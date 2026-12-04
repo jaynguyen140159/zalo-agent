@@ -1220,6 +1220,16 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_quotations", "bank_info", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "bank_qr_url", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "display_mode", "TEXT DEFAULT 'selected'");
+  // Thông tin Bên A & mốc ngày cho Hợp đồng / BBNT / Đề nghị tạm ứng - thanh toán (đúng mẫu Khởi Minh CST)
+  ensureColumn("pm_quotations", "contact_position", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "customer_address", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "customer_bank_account", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "customer_bank_name", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "customer_invoice_email", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "contract_date", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "delivery_date", "TEXT DEFAULT ''");
+  // Chiết khấu từng dòng doanh thu (%): đơn giá sau CK = đơn giá × (1 − CK%)
+  ensureColumn("pm_project_revenues", "discount_percent", "REAL DEFAULT 0");
   ensureColumn("pm_collected_assets", "project_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_collected_assets", "task_id", "INTEGER DEFAULT NULL");
 

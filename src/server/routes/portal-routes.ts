@@ -2044,6 +2044,13 @@ export const portalRoutes = new Hono()
       customer_tax_code: String(rawQ?.customer_tax_code || linkedCust?.tax_code || ""),
       contact_name: String(rawQ?.contact_name || linkedCust?.contact_name || ""),
       contact_phone: String(rawQ?.contact_phone || linkedCust?.contact_phone || ""),
+      contact_position: String(rawQ?.contact_position || ""),
+      customer_address: String(rawQ?.customer_address || ""),
+      customer_bank_account: String(rawQ?.customer_bank_account || ""),
+      customer_bank_name: String(rawQ?.customer_bank_name || ""),
+      customer_invoice_email: String(rawQ?.customer_invoice_email || ""),
+      contract_date: String(rawQ?.contract_date || ""),
+      delivery_date: String(rawQ?.delivery_date || ""),
       customer_rep: String(
         rawQ?.customer_rep ||
           [linkedCust?.contact_name || "", linkedCust?.contact_phone || ""].filter(Boolean).join(" - "),
@@ -2094,7 +2101,8 @@ export const portalRoutes = new Hono()
     const rawRevenues = db
       .prepare(
         `SELECT id, project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent,
-                COALESCE(show_in_quote, 1) as show_in_quote, COALESCE(notes, '') as notes
+                COALESCE(show_in_quote, 1) as show_in_quote, COALESCE(notes, '') as notes,
+                COALESCE(discount_percent, 0) as discount_percent
          FROM pm_project_revenues
          WHERE project_id = ?
          ORDER BY id ASC`,
@@ -2109,6 +2117,7 @@ export const portalRoutes = new Hono()
       vat_percent: number;
       show_in_quote: number;
       notes: string;
+      discount_percent: number;
     }>;
 
     let revAllExclVat = 0;
@@ -2120,7 +2129,10 @@ export const portalRoutes = new Hono()
       const qty = Math.max(1, Number(r.quantity) || 1);
       const unitExcl = Math.max(0, Number(r.unit_price_excl_vat) || 0);
       const rVatPct = Math.max(0, Number(r.vat_percent) || 0);
-      const lineExcl = unitExcl * qty;
+      const discountPct = Math.max(0, Math.min(100, Number(r.discount_percent) || 0));
+      // Đơn giá sau chiết khấu (làm tròn đồng) - cố định theo đúng mẫu Đơn đặt hàng KMCST
+      const unitAfterDiscount = discountPct > 0 ? Math.round(unitExcl * (1 - discountPct / 100)) : unitExcl;
+      const lineExcl = unitAfterDiscount * qty;
       const lineVat = Math.round((lineExcl * rVatPct) / 100);
       const lineIncl = lineExcl + lineVat;
       revAllExclVat += lineExcl;
@@ -2132,6 +2144,8 @@ export const portalRoutes = new Hono()
       }
       return {
         ...r,
+        discount_percent: discountPct,
+        unit_after_discount: unitAfterDiscount,
         line_excl_vat: lineExcl,
         line_vat: lineVat,
         line_incl_vat: lineIncl,
@@ -2216,6 +2230,7 @@ export const portalRoutes = new Hono()
       vat_percent?: number;
       show_in_quote?: number;
       notes?: string;
+      discount_percent?: number;
     }>();
     if (!body.set_name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên SET / Hạng mục doanh thu" }, 400);
 
@@ -2225,9 +2240,17 @@ export const portalRoutes = new Hono()
     const showQuote = body.show_in_quote !== undefined ? (Number(body.show_in_quote) ? 1 : 0) : 1;
 
     if (body.id) {
+      // Không gửi discount_percent thì giữ nguyên chiết khấu đã lưu (tránh client cũ ghi đè về 0)
+      const prevDiscount = db
+        .prepare("SELECT COALESCE(discount_percent, 0) as d FROM pm_project_revenues WHERE id = ? AND project_id = ?")
+        .get(body.id, projectId) as { d: number } | undefined;
+      const discountPct =
+        body.discount_percent !== undefined
+          ? Math.max(0, Math.min(100, Number(body.discount_percent) || 0))
+          : Number(prevDiscount?.d) || 0;
       db.prepare(
         `UPDATE pm_project_revenues
-         SET set_name = ?, unit = ?, quantity = ?, unit_price_excl_vat = ?, vat_percent = ?, show_in_quote = ?, notes = ?
+         SET set_name = ?, unit = ?, quantity = ?, unit_price_excl_vat = ?, vat_percent = ?, show_in_quote = ?, notes = ?, discount_percent = ?
          WHERE id = ? AND project_id = ?`,
       ).run(
         body.set_name.trim(),
@@ -2237,16 +2260,18 @@ export const portalRoutes = new Hono()
         vatPct,
         showQuote,
         (body.notes || "").trim(),
+        discountPct,
         body.id,
         projectId,
       );
       return c.json({ ok: true, id: body.id });
     }
 
+    const newDiscountPct = Math.max(0, Math.min(100, Number(body.discount_percent) || 0));
     const row = db
       .prepare(
-        `INSERT INTO pm_project_revenues (project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent, show_in_quote, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO pm_project_revenues (project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent, show_in_quote, notes, discount_percent)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         projectId,
@@ -2257,6 +2282,7 @@ export const portalRoutes = new Hono()
         vatPct,
         showQuote,
         (body.notes || "").trim(),
+        newDiscountPct,
       ) as { id: number };
     return c.json({ ok: true, id: row.id });
   })
@@ -2431,6 +2457,13 @@ export const portalRoutes = new Hono()
       bank_qr_url?: string;
       display_mode?: string;
       applyMarkupToAll?: boolean;
+      contact_position?: string;
+      customer_address?: string;
+      customer_bank_account?: string;
+      customer_bank_name?: string;
+      customer_invoice_email?: string;
+      contract_date?: string;
+      delivery_date?: string;
     }>();
 
     if (body.contract_code !== undefined) {
@@ -2504,6 +2537,23 @@ export const portalRoutes = new Hono()
       body.bank_info ?? existing?.bank_info ?? "",
       body.bank_qr_url ?? existing?.bank_qr_url ?? "",
       body.display_mode ?? existing?.display_mode ?? "selected",
+    );
+
+    // Thông tin Bên A + ngày ký HĐ / ngày bàn giao (chỉ ghi đè trường client thực sự gửi lên)
+    db.prepare(
+      `UPDATE pm_quotations SET
+         contact_position = ?, customer_address = ?, customer_bank_account = ?, customer_bank_name = ?,
+         customer_invoice_email = ?, contract_date = ?, delivery_date = ?
+       WHERE project_id = ?`,
+    ).run(
+      String(body.contact_position ?? existing?.contact_position ?? "").trim(),
+      String(body.customer_address ?? existing?.customer_address ?? "").trim(),
+      String(body.customer_bank_account ?? existing?.customer_bank_account ?? "").trim(),
+      String(body.customer_bank_name ?? existing?.customer_bank_name ?? "").trim(),
+      String(body.customer_invoice_email ?? existing?.customer_invoice_email ?? "").trim(),
+      String(body.contract_date ?? existing?.contract_date ?? "").trim(),
+      String(body.delivery_date ?? existing?.delivery_date ?? "").trim(),
+      projectId,
     );
 
     if (body.applyMarkupToAll) {
