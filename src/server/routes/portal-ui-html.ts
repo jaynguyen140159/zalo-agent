@@ -104,6 +104,9 @@ export function renderPortalHtml(): string {
     #doc-preview-sheet p {
       margin: 4px 0;
     }
+    @media (max-width: 900px) {
+      #doc-preview-sheet { padding: 36px 22px !important; }
+    }
 
     /* KHỐI NỘI DUNG THỐNG NHẤT (cùng cấp = cùng giao diện) */
     .section { margin-bottom:20px; padding:14px 16px; background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
@@ -621,7 +624,7 @@ export function renderPortalHtml(): string {
       font-size: 11.5px;
       letter-spacing: 0.02em;
       text-transform: uppercase;
-      text-align: center !important;
+      text-align: center;
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
@@ -2591,9 +2594,12 @@ export function renderPortalHtml(): string {
             canvas.height = Math.max(1, Math.round(h * ratio));
             var ctx = canvas.getContext('2d');
             if (!ctx) { resolve(rawUrl); return; }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             try {
-              resolve(canvas.toDataURL('image/jpeg', 0.85));
+              resolve(canvas.toDataURL('image/jpeg', 0.88));
             } catch (e) {
               resolve(rawUrl);
             }
@@ -3908,8 +3914,8 @@ export function renderPortalHtml(): string {
           '</tr>';
         }).join('');
         var qtyPad = String(totalQty).padStart(2, '0');
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
-          '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>---------------o0o---------------</div>' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.15;color:#000;">' +
+          '<div style="text-align:center;font-weight:bold;line-height:1.4;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>---------------o0o---------------</div>' +
           '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:14px 0 4px;">BIÊN BẢN GIAO NHẬN VÀ NGHIỆM THU HÀNG HÓA</div>' +
           '<div style="text-align:center;font-weight:bold;margin-bottom:12px;">Số: ' + esc(bbntNo) + '</div>' +
           '<p style="margin:3px 0;font-style:italic;text-align:justify;">- Căn cứ Hợp đồng cung cấp hàng hóa số ' + esc(contractCode) + ' ký ngày ' + cdd + '/' + cmm + '/' + cyyyy + ' (sau đây gọi là &ldquo;Hợp đồng&rdquo;);</p>' +
@@ -3953,15 +3959,15 @@ export function renderPortalHtml(): string {
       // 2. GIẤY ĐỀ NGHỊ TẠM ỨNG (Đúng 100% mẫu PDF Khởi Minh CST)
       if (docType === 'advance_request') {
         var transferNoteAdv = toUnsignedUpper(custName + ' TAM UNG ' + advPct + 'PT DON HANG ' + (ap.name || 'BOOKMARK'));
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.5;color:#000;">' +
           '<table style="width:100%;border:none;margin-bottom:6px;border-collapse:collapse;"><tr>' +
-            '<td style="border:none;text-align:center;width:46%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
-            '<td style="border:none;text-align:center;width:54%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
+            '<td style="border:none;text-align:center;width:44%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
+            '<td style="border:none;text-align:center;width:56%;vertical-align:top;font-weight:bold;font-size:11pt;line-height:1.45;white-space:nowrap;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
           '</tr><tr>' +
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;"><strong style="font-style:italic;">Số:</strong>&nbsp;&nbsp;....../KM-VP-DNTT</td>' +
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;font-weight:bold;font-style:italic;">Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</td>' +
           '</tr></table>' +
-          '<div style="text-align:center;font-size:15pt;font-weight:bold;margin:22px 0 18px;">GIẤY ĐỀ NGHỊ TẠM ỨNG</div>' +
+          '<div style="text-align:center;font-size:16pt;font-weight:bold;margin:22px 0 18px;">GIẤY ĐỀ NGHỊ TẠM ỨNG</div>' +
           '<p style="margin:0 0 14px 28px;text-indent:-16px;">-&nbsp;&nbsp;Kính gửi: <strong>' + esc(custName.toUpperCase()) + '</strong></p>' +
           '<p style="text-align:justify;margin:8px 0;">Căn cứ Hợp đồng số ' + esc(contractCode) + ' giữa Công ty Cổ phần Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) và ' + esc(custName) + ' về việc cung cấp dịch vụ &ldquo;' + esc(ap.name || 'Thiết kế và sản xuất Bookmark') + '&rdquo;, Công ty Tư vấn, Dịch vụ và Thương mại Khởi Minh (Khởi Minh CST) đề nghị tạm ứng cụ thể như sau:</p>' +
           '<p style="margin:8px 0 8px 34px;text-indent:-16px;text-align:justify;">-&nbsp;&nbsp;Tổng giá trị đơn hàng (đã bao gồm thuế GTGT ' + vatPct + '%): ' + grandTotal.toLocaleString('vi-VN') + ' VND (Bằng chữ: ' + esc(vndToVietnameseWords(grandTotal)) + ')</p>' +
@@ -3974,7 +3980,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:13pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:12pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -3982,10 +3988,10 @@ export function renderPortalHtml(): string {
       // 3. GIẤY ĐỀ NGHỊ THANH TOÁN (Đúng 100% mẫu DOCX KM_x_LTV_-_DNTT Khởi Minh CST)
       if (docType === 'payment_request') {
         var transferNotePay = toUnsignedUpper(custName + ' TT HD ' + (ap.name || 'SAN XUAT BOOKMARK'));
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.5;color:#000;">' +
           '<table style="width:100%;border:none;margin-bottom:6px;border-collapse:collapse;"><tr>' +
-            '<td style="border:none;text-align:center;width:46%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
-            '<td style="border:none;text-align:center;width:54%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
+            '<td style="border:none;text-align:center;width:44%;vertical-align:top;font-weight:bold;font-size:11.5pt;line-height:1.45;">CÔNG TY CP TƯ VẤN, DỊCH VỤ<br>VÀ THƯƠNG MẠI KHỞI MINH</td>' +
+            '<td style="border:none;text-align:center;width:56%;vertical-align:top;font-weight:bold;font-size:11pt;line-height:1.45;white-space:nowrap;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</td>' +
           '</tr><tr>' +
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;">Số: ....../KM-VP-DNTT</td>' +
             '<td style="border:none;text-align:center;padding-top:10px;font-size:12pt;font-style:italic;">Hà Nội, ngày ' + dd + ' tháng ' + mm + ' năm ' + yyyy + '</td>' +
@@ -4007,7 +4013,7 @@ export function renderPortalHtml(): string {
           '<p style="margin:10px 0 12px 36px;">Trân trọng./.</p>' +
           '<table style="width:100%;border:none;border-collapse:collapse;margin-top:6px;"><tr>' +
             '<td style="border:none;width:52%;vertical-align:top;font-size:12pt;">Nơi nhận:<ul style="margin:6px 0 0 36px;padding:0;"><li>Lưu VP</li><li>Các cá nhân liên quan</li></ul></td>' +
-            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:13pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
+            '<td style="border:none;text-align:center;width:48%;vertical-align:top;font-size:12pt;font-weight:bold;color:#000;">TỔNG GIÁM ĐỐC</td>' +
           '</tr></table>' +
         '</div>';
       }
@@ -4065,9 +4071,9 @@ export function renderPortalHtml(): string {
           '</tr>';
         }).join('');
         var wordsClean = vndToVietnameseWords(grandTotal).replace(/\\.\\/\\.$/, '.');
-        return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
+        return '<div style="font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.15;color:#000;">' +
           '<div style="text-align:center;line-height:1.35;">' +
-            '<div style="font-weight:bold;font-size:13pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>' +
+            '<div style="font-weight:bold;;font-size:13pt;white-space:nowrap">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>' +
             '<div style="font-weight:bold;font-size:13pt;">Độc lập - Tự do - Hạnh phúc</div>' +
             '<div style="font-size:13pt;">-----o0o-----</div>' +
           '</div>' +
@@ -4135,8 +4141,8 @@ export function renderPortalHtml(): string {
       var rowsHtml = useItems.map(function(item, idx) {
         return '<tr><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (idx + 1) + '</td><td style="border:1px solid #000;padding:6px 8px;">' + esc(item.item_name) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + esc(item.unit || 'Chiếc') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:center;">' + (item.quantity || 1) + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;">' + Number(item.quote_unit_price || 0).toLocaleString('vi-VN') + '</td><td style="border:1px solid #000;padding:6px 8px;text-align:right;font-weight:bold;">' + Number(item.quote_line_total || 0).toLocaleString('vi-VN') + '</td></tr>';
       }).join('');
-      return '<div style="font-family:Times New Roman,Times,serif;font-size:13pt;line-height:1.5;color:#000;">' +
-        '<div style="text-align:center;font-weight:bold;line-height:1.4;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">-----o0o-----</span></div>' +
+      return '<div style="font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.15;color:#000;">' +
+        '<div style="text-align:center;font-weight:bold;line-height:1.4;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br><span style="font-weight:normal;">-----o0o-----</span></div>' +
         '<div style="text-align:center;font-size:16pt;font-weight:bold;margin:14px 0 4px;">HỢP ĐỒNG CUNG CẤP HÀNG HÓA</div>' +
         '<div style="text-align:center;font-size:13.5pt;margin-bottom:12px;">Số: <strong>' + esc(contractCode) + '</strong></div>' +
         '<p style="margin:4px 0;">Hôm nay, ngày ' + cdd + ' tháng ' + cmm + ' năm ' + cyyyy + ', tại Hà Nội. Chúng tôi gồm:</p>' +
@@ -4171,22 +4177,22 @@ export function renderPortalHtml(): string {
         sheet.innerHTML = innerQuoteHtml;
       } else if (activePreviewDocType === 'contract') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '76px 76px 76px 113px';
+        sheet.style.padding = '57px 57px 57px 94px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Hợp Đồng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('contract');
       } else if (activePreviewDocType === 'advance_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '76px 76px 76px 113px';
+        sheet.style.padding = '48px 72px 96px 120px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Tạm Ứng';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('advance_request');
       } else if (activePreviewDocType === 'payment_request') {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '76px 76px 76px 113px';
+        sheet.style.padding = '48px 72px 96px 120px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Giấy Đề Nghị Thanh Toán';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('payment_request');
       } else {
         sheet.style.maxWidth = '794px';
-        sheet.style.padding = '76px 76px 76px 113px';
+        sheet.style.padding = '57px 38px 38px 76px';
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Biên Bản Giao Nhận & Nghiệm Thu';
         sheet.innerHTML = buildContractOrAcceptanceInnerHtml('acceptance');
       }
@@ -4255,6 +4261,56 @@ export function renderPortalHtml(): string {
       var sheet = document.getElementById('doc-preview-sheet');
       if (sheet && ev.target && sheet.contains(ev.target)) scheduleDocDraftSave();
     });
+
+
+    /* Căn tiêu đề cột theo đúng căn lề của ô dữ liệu bên dưới (tránh header giữa, số liệu phải) */
+    var alignHeadersQueued = false;
+    function alignTableHeaders() {
+      alignHeadersQueued = false;
+      var tables = document.querySelectorAll('table');
+      for (var t = 0; t < tables.length; t++) {
+        var tb = tables[t];
+        if (tb.closest('#doc-preview-sheet') || tb.closest('#doc-preview-modal')) continue;
+        var ths = tb.querySelectorAll('thead tr:last-child th');
+        var body = tb.tBodies && tb.tBodies[0];
+        if (!ths.length || !body) continue;
+        var row = null;
+        for (var r = 0; r < body.rows.length; r++) {
+          if (body.rows[r].cells.length === ths.length) { row = body.rows[r]; break; }
+        }
+        if (!row) continue;
+        for (var c = 0; c < ths.length; c++) {
+          var cell = row.cells[c];
+          var ta = getComputedStyle(cell).textAlign;
+          var ctl = cell.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea');
+          var txt = (cell.innerText || '').trim();
+          var isNum = !ctl && /^-?[\\d.,\\s]*\\d[\\d.,\\s]*(₫|đ|%)?$/.test(txt) && !/^\\d{1,3}$/.test(txt);
+          var isIdx = !ctl && /^\\d{1,3}$/.test(txt);
+          if (ctl) { ta = getComputedStyle(ctl).textAlign; }
+          else if (isNum) {
+            ta = 'right';
+            for (var rr = 0; rr < body.rows.length; rr++) {
+              var cc = body.rows[rr].cells[c];
+              if (cc && body.rows[rr].cells.length === ths.length && cc.style.textAlign !== 'right') cc.style.textAlign = 'right';
+            }
+          } else if (isIdx) { ta = 'center';
+          } else if (!cell.querySelector('select') && cell.querySelector('button') && !txt.replace(/\\s/g, '').length) { ta = 'center'; }
+          ta = (ta === 'right' || ta === 'end') ? 'right' : (ta === 'center' ? 'center' : 'left');
+          if (ths[c].style.textAlign !== ta) ths[c].style.textAlign = ta;
+        }
+        var dcells = body.querySelectorAll('td');
+        for (var dc = 0; dc < dcells.length; dc++) {
+          if (/^\\d{4}-\\d{2}-\\d{2}$/.test((dcells[dc].textContent || '').trim()) && dcells[dc].style.whiteSpace !== 'nowrap') dcells[dc].style.whiteSpace = 'nowrap';
+        }
+      }
+    }
+    function queueAlignHeaders() {
+      if (alignHeadersQueued) return;
+      alignHeadersQueued = true;
+      setTimeout(alignTableHeaders, 60);
+    }
+    new MutationObserver(queueAlignHeaders).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('load', queueAlignHeaders);
 
     function openDocPreviewModal(docType) {
       if (!activeProjectId) return;
@@ -4361,7 +4417,7 @@ export function renderPortalHtml(): string {
       var common = '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;}html,body{margin:0;padding:0;background:#fff;}body{font-family:"Times New Roman",Times,serif;color:#000;}img{max-width:100%;}tr,img{page-break-inside:avoid;break-inside:avoid;}thead{display:table-header-group;}p{orphans:3;widows:3;}';
       var styleCss = isQuote
         ? '@page{size:A4 landscape;margin:8mm;}' + common + 'body{font-size:11pt;line-height:1.4;}'
-        : '@page{size:A4 portrait;margin:20mm 20mm 20mm 30mm;}' + common + 'body{font-size:13pt;line-height:1.5;}';
+        : '@page{size:A4 portrait;margin:' + (activePreviewDocType === 'acceptance' ? '15mm 10mm 10mm 20mm' : (activePreviewDocType === 'contract' ? '15mm 15mm 15mm 25mm' : '12.7mm 19mm 25.4mm 31.75mm')) + ';}' + common + 'body{font-size:' + (activePreviewDocType === 'acceptance' ? '13pt' : '12pt') + ';line-height:' + (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request' ? '1.5' : '1.15') + ';}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
 
@@ -4484,7 +4540,7 @@ export function renderPortalHtml(): string {
       var qrDocHtml = bankQr ? '<div style="margin-top:8px;"><img src="' + esc(bankQr) + '" alt="VietQR" style="width:120px;height:120px;object-fit:contain;border:1px solid #cbd5e1;padding:4px;"></div>' : '';
       var html = String.fromCharCode(0xFEFF) + '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>' + docTitle + '</title>' +
         '<style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111;margin:24px;}h1{text-align:center;font-size:16pt;margin:12px 0;}table{width:100%;border-collapse:collapse;margin:12px 0;}th,td{border:1px solid #333;padding:6px 8px;font-size:11.5pt;}th{background:#f1f5f9;}</style></head><body>' +
-        '<div style="text-align:center;font-weight:bold;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>-----o0o-----</div>' +
+        '<div style="text-align:center;font-weight:bold;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>-----o0o-----</div>' +
         '<h1>' + docTitle + '</h1>' +
         '<div style="text-align:center;margin-bottom:14px;">Số: <strong>' + esc(contractCode) + '</strong> — Dự án: <strong>' + esc(ap.name || '') + '</strong></div>' +
         '<p><strong>BÊN A (KHÁCH HÀNG): ' + esc(custName) + '</strong><br>Mã số thuế: ' + esc(custTax) + '<br>Người đại diện: ' + esc(contactName) + ' — Điện thoại: ' + esc(contactPhone) + '</p>' +
