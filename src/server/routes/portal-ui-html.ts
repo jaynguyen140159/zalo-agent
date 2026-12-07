@@ -933,6 +933,8 @@ export function renderPortalHtml(): string {
     .nav-list { padding: 0; gap: 0; }
     .nav-item { height: 42px; border-width: 1px 0; padding: 0 18px; }
     .segmented-tabs { padding: 0; gap: 0; }
+    .nav-item .nav-icon { opacity: 0.5; }
+    .nav-item:hover .nav-icon, .nav-item.active .nav-icon { opacity: 1; }
     .cust-info { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
     .cust-logo-box { position: relative; display: flex; align-items: center; justify-content: center; width: 140px; height: 112px; border: 1px dashed var(--border); text-align: center; font-size: 12px; color: var(--text-muted); cursor: pointer; }
     .cust-logo-box:hover { border-color: var(--primary); color: var(--primary); }
@@ -1724,7 +1726,7 @@ export function renderPortalHtml(): string {
               <div class="card-body">
                 <div class="cust-info">
                   <div class="field">
-                    <label>Logo (hiện trên báo giá)</label>
+                    <label>Logo báo giá</label>
                     <input type="hidden" id="cust-edit-logo">
                     <label class="cust-logo-box" title="Bấm để tải logo từ máy">
                       <span><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg><br>Tải logo</span>
@@ -7582,11 +7584,44 @@ export function renderPortalHtml(): string {
     }
 
     // Init: mở thẳng luồng mới Khách hàng -> Chọn dự án -> Chọn sản phẩm -> SLA & Giai đoạn
-    initAdminMode();
+    var bootLoads = [initAdminMode(), loadProjectsData(), loadCustomersTab()];
     loadPersonalStatus();
-    loadProjectsData();
-    loadCustomersTab();
     loadWorkTracker();
+
+    // Tải lại trang (F5) vẫn ở đúng màn đang xem
+    var VIEW_KEY = 'km_portal_view';
+    window.addEventListener('pagehide', function() {
+      var panel = document.querySelector('.panel.active');
+      if (!panel) return;
+      var detail = document.getElementById('vendor-detail-view');
+      try {
+        sessionStorage.setItem(VIEW_KEY, JSON.stringify({
+          tab: panel.id.replace('panel-', ''), bu: activeBu, scrollY: window.scrollY,
+          project: projectLevel === 'detail' ? activeProjectId : 0, projectView: projectViewMode,
+          customer: customerLevel === 'detail' ? activeCustomerId : 0,
+          vendor: detail && detail.style.display !== 'none' && vendorDetail ? vendorDetail.vendor.id : 0
+        }));
+      } catch (e) {}
+    });
+    window.addEventListener('load', async function() {
+      var view = null;
+      try { view = JSON.parse(sessionStorage.getItem(VIEW_KEY)); } catch (e) {}
+      if (!view) return;
+      await Promise.allSettled(bootLoads);
+      if (view.tab === 'projects') {
+        if (view.project) {
+          await openProjectFromCustomer(view.project);
+          setProjectView(view.projectView);
+        } else {
+          openBusinessUnit(view.bu);
+        }
+      } else {
+        switchTab(view.tab);
+        if (view.tab === 'customers' && view.customer) { await loadCustomersTab(); openCustomerDetail(view.customer); }
+        if (view.tab === 'vendors' && view.vendor) await openVendor(view.vendor);
+      }
+      setTimeout(function() { window.scrollTo(0, view.scrollY); }, 600);
+    });
   </script>
   <div id="doc-preview-modal" onclick="if(event.target===this) closeDocPreviewModal();" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
     <div style="background:#F2F0EB; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(43,40,35,0.28); position:relative;">
