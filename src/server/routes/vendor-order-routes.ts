@@ -64,6 +64,14 @@ const orderValues = (body: Record<string, unknown>) => [
   text(body.payment_terms),
   text(body.title),
 ];
+// Nhà cung cấp: DDH-<id>. Freelancer: số thứ tự trong năm ký, dạng 01/2026/HĐDV-KM
+function autoCode(vendor: { id: number; partner_type: string }, orderId: number, orderDate: string) {
+  if (vendor.partner_type !== "freelancer") return `DDH-${orderId}`;
+  const suffix = `/${orderDate.slice(0, 4) || new Date().getFullYear()}/HĐDV-KM`;
+  const rows = db.prepare("SELECT code FROM pm_orders WHERE code LIKE ?").all(`%${suffix}`) as Array<{ code: string }>;
+  const next = Math.max(0, ...rows.map((r) => parseInt(r.code, 10) || 0)) + 1;
+  return `${String(next).padStart(2, "0")}${suffix}`;
+}
 const ITEMS_ERROR = "Mỗi đơn cần ít nhất một mặt hàng, số lượng lớn hơn 0";
 
 export const vendorOrderRoutes = new Hono()
@@ -95,7 +103,9 @@ export const vendorOrderRoutes = new Hono()
 
   .post("/", async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
-    const vendor = db.prepare("SELECT id FROM pm_vendors WHERE id = ?").get(num(body.vendor_id)) as { id: number } | undefined;
+    const vendor = db.prepare("SELECT id, partner_type FROM pm_vendors WHERE id = ?").get(num(body.vendor_id)) as
+      | { id: number; partner_type: string }
+      | undefined;
     if (!vendor) return c.json({ ok: false, error: "Không tìm thấy nhà cung cấp" }, 404);
     const items = parseItems(body.items);
     if (!items) return c.json({ ok: false, error: ITEMS_ERROR }, 400);
@@ -112,7 +122,7 @@ export const vendorOrderRoutes = new Hono()
        WHERE id = ? AND order_id IS NULL AND trim(vendor_name) = (SELECT name FROM pm_vendors WHERE id = ?)`,
     );
     for (const costId of Array.isArray(body.cost_ids) ? body.cost_ids : []) link.run(row.id, num(costId), vendor.id);
-    if (!text(body.code)) db.prepare("UPDATE pm_orders SET code = ? WHERE id = ?").run(`DDH-${row.id}`, row.id);
+    if (!text(body.code)) db.prepare("UPDATE pm_orders SET code = ? WHERE id = ?").run(autoCode(vendor, row.id, text(body.order_date)), row.id);
     return c.json({ ok: true, id: row.id });
   })
 

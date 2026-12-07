@@ -58,7 +58,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
         '<button class="btn btn-sm" onclick="deleteOrder(' + o.id + ')">Xoá</button></div></td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có ' + (free ? 'hợp đồng' : 'đơn đặt hàng') + ' nào.</td></tr>';
     box.innerHTML = '<div class="section-head"><div><div class="section-title">' + (free ? 'Hợp đồng &amp; Nghiệm thu' : 'Đơn đặt hàng &amp; Giao hàng') + '</div>' +
-      '<div class="section-hint">Văn bản đang là bản tạm, sẽ chỉnh theo mẫu công ty.</div></div><div class="section-actions">' +
+      '<div class="section-hint">' + (free ? 'Hợp đồng theo mẫu công ty; biên bản nghiệm thu đang là bản tạm.' : 'Văn bản đang là bản tạm, sẽ chỉnh theo mẫu công ty.') + '</div></div><div class="section-actions">' +
       '<button class="btn btn-primary btn-sm" onclick="openOrderForm(0)">' + (free ? '+ Tạo hợp đồng' : '+ Tạo đơn đặt hàng') + '</button></div></div>' +
       '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:43%"></colgroup>' +
       '<thead><tr><th>' + (free ? 'Số HĐ' : 'Số đơn') + '</th><th>' + (free ? 'Ngày ký' : 'Ngày đặt') + '</th><th>Dự án</th><th>' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</th><th class="num">' + (free ? 'Thù lao' : 'Tổng tiền') + '</th><th class="num">Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -119,7 +119,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   }
   function openOrderForm(id, preset) {
     if (!preset) orderCostIds = [];
-    var o = id ? findOrder(id) : Object.assign({ order_date: new Date().toLocaleDateString('en-CA'), items: [{}], delivery_address: KM_PARTY.address }, preset || {});
+    var o = id ? findOrder(id) : Object.assign({ order_date: new Date().toLocaleDateString('en-CA'), items: [{}], delivery_address: isFreelancer() ? '' : KM_PARTY.address }, preset || {});
     if (id && o.deliveries.length) { showToast('Đơn đã có đợt giao nên không sửa được. Xoá các đợt giao trước.', true); return; }
     var projects = '<option value="">— Không gắn dự án —</option>' + vendorProjects.map(function(p) {
       return '<option value="' + p.id + '"' + (p.id === o.project_id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
@@ -131,7 +131,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       '<div class="field"><label>Dự án</label><select class="select" id="of-project">' + projects + '</select></div>' +
       (free ? field('Tên dịch vụ (VD: Tư vấn - Xây dựng concept thương hiệu)', 'of-title', o.title, 'text', true) : '') +
       field(free ? 'Ngày ký' : 'Ngày đặt', 'of-date', o.order_date, 'date') + field(free ? 'Hạn hoàn thành' : 'Ngày giao dự kiến', 'of-delivery', o.delivery_date, 'date') +
-      field(free ? 'Địa điểm làm việc / bàn giao' : 'Địa điểm giao hàng', 'of-address', o.delivery_address, 'text', true) + field('Điều khoản thanh toán', 'of-terms', o.payment_terms, 'text', true) + '</div>' +
+      field(free ? 'Địa điểm làm việc / bàn giao' : 'Địa điểm giao hàng', 'of-address', o.delivery_address, 'text', true) + field(free ? 'Điều khoản thanh toán (để trống: 50% khi ký, 50% sau nghiệm thu; nhiều đợt cách nhau bằng dấu ;)' : 'Điều khoản thanh toán', 'of-terms', o.payment_terms, 'text', true) + '</div>' +
       '<div class="table-scroll" style="margin-top:14px;"><table class="grid-table"><colgroup><col style="width:29%"><col style="width:10%"><col style="width:11%"><col style="width:15%"><col style="width:10%"><col style="width:18%"><col style="width:7%"></colgroup>' +
       '<thead><tr><th>' + (free ? 'Công việc' : 'Tên hàng hoá') + '</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>' + (free ? 'TNCN %' : 'Thuế %') + '</th><th class="num">Thành tiền</th><th></th></tr></thead><tbody id="order-items">' +
       o.items.map(orderRows).join('') + '</tbody></table></div>' +
@@ -260,6 +260,9 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     if (seller.partner_type === 'freelancer') {
       title = activePreviewDocType === 'vendor_contract' ? 'Hợp đồng dịch vụ' : 'Biên bản nghiệm thu';
       html = freelancerDocHtml(o, seller, d);
+      var missing = freelancerMissing(o, seller), note = document.getElementById('doc-missing-note');
+      note.textContent = 'Còn thiếu: ' + missing.join(', ') + '. Các chỗ này sẽ in ra dấu chấm.';
+      note.style.display = missing.length ? 'block' : 'none';
     } else if (activePreviewDocType === 'vendor_po') {
       title = 'Đơn đặt hàng';
       html = docNation('ĐƠN ĐẶT HÀNG', 'Số: ' + esc(o.code) + ' — ' + docDay(o.order_date)) +

@@ -4264,6 +4264,7 @@ export function renderPortalHtml(): string {
       var tplWrap = document.getElementById('doc-contract-template-wrap');
       var advWrap = document.getElementById('doc-advance-pct-wrap');
       if (!sheet) return;
+      document.getElementById('doc-missing-note').style.display = 'none';
       if (tplWrap) tplWrap.style.display = activePreviewDocType === 'contract' ? 'inline-flex' : 'none';
       var excelBtn = document.querySelector('#doc-preview-modal button[onclick="downloadPreviewExcel()"]');
       if (excelBtn) excelBtn.style.display = isVendorDocType() ? 'none' : '';
@@ -5269,7 +5270,7 @@ export function renderPortalHtml(): string {
               '<strong style="font-size:13.5px; color:var(--text-main);">' + esc(p.name) + '</strong>' +
               (p.code ? '<span class="badge muted" style="font-size:10.5px;">' + esc(p.code) + '</span>' : '') +
             '</div>' +
-            (p.description ? '<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px; line-height:1.35;">' + esc(p.description) + '</div>' : '') +
+            (p.description ? '<div title="' + esc(p.description) + '" style="font-size:11.5px; color:var(--text-muted); margin-top:3px; line-height:1.35; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;">' + esc(p.description) + '</div>' : '') +
           '</div>' +
         '</div>';
       }).join('');
@@ -5342,7 +5343,7 @@ export function renderPortalHtml(): string {
                 '<input class="input" style="height:32px; font-size:12px; max-width:120px;" value="' + esc(prod.code || '') + '" placeholder="Mã SP..." onchange="var p=getActiveCatalogProductObj(); if(p){p.code=this.value.trim();}">' +
                 '<label class="btn btn-soft btn-sm" title="Tải ảnh sản phẩm" aria-label="Tải ảnh sản phẩm" style="height:32px; width:32px; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg class="ic"><use href="#ic-camera"/></svg><input type="file" accept="image/*" style="display:none;" onchange="uploadInspectorProductImage(this)"></label>' +
               '</div>' +
-              '<input class="input" style="height:30px; font-size:12px; width:100%;" value="' + esc(prod.description || '') + '" placeholder="Mô tả sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.description=this.value.trim();}">' +
+              '<input class="input" style="height:30px; font-size:12px; width:100%;" value="' + esc(prod.description || '') + '" title="' + esc(prod.description || '') + '" placeholder="Mô tả sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.description=this.value.trim();}">' +
             '</div>' +
           '</div>' +
           '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
@@ -7702,6 +7703,7 @@ export function renderPortalHtml(): string {
         <span id="doc-draft-status" style="font-size:11.5px; color:var(--text-muted); margin-left:6px;"></span>
       </div>
       <div style="padding:20px; overflow:auto; flex:1;">
+        <div id="doc-missing-note" style="display:none; max-width:794px; margin:0 auto 10px; padding:8px 12px; border:1px solid var(--primary); color:var(--primary); background:#fff; font-size:12.5px;"></div>
         <div id="doc-preview-sheet" contenteditable="true" style="background:#fff; max-width:840px; margin:0 auto; padding:32px; border:1px solid #D5D1C7; border-radius:8px; box-shadow:0 4px 16px rgba(43,40,35,0.06); outline:none; min-height:500px; color:#000; font-family:Times New Roman,Times,serif;"></div>
       </div>
     </div>

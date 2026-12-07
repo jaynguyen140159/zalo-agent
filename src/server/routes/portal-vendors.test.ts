@@ -104,4 +104,18 @@ describe("Hồ sơ NCC / Freelancer", () => {
     await app.request(`${orders}/${order.id}`, { method: "DELETE" });
     assert.equal((await links())[0]?.order_id, null);
   });
+
+  it("hợp đồng freelancer tự đánh số theo năm ký", async () => {
+    const vendor = (await (await send(base, "POST", { name: "Freelancer Đánh Số", partner_type: "freelancer" })).json()) as { id: number };
+    const orders = "/portal/api/vendor-orders";
+    const items = [{ name: "Thiết kế", unit: "gói", quantity: 1, unit_price: 1000000, vat_rate: 10 }];
+    for (const order_date of ["2026-01-05", "2026-02-05", "2027-01-05"]) {
+      await send(orders, "POST", { vendor_id: vendor.id, items, order_date });
+    }
+    const list = (await (await app.request(`${orders}?vendor_id=${vendor.id}`)).json()) as { orders: Array<{ code: string }> };
+    assert.deepEqual(
+      list.orders.map((o) => o.code),
+      ["01/2027/HĐDV-KM", "02/2026/HĐDV-KM", "01/2026/HĐDV-KM"],
+    );
+  });
 });

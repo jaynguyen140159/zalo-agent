@@ -86,13 +86,17 @@ export const FREELANCER_DOCS_SCRIPT = `<script>
       fHang('b.', '<em>Trong trường hợp này, Bên B là người kê khai và nộp thuế thu nhập cá nhân.</em>') +
 
       fArticle('Điều 3: Giai đoạn và phương thức thanh toán') + fHang('3.1&nbsp;', 'Giai đoạn thanh toán:') +
+      // Có nhập "Điều khoản thanh toán" thì dùng đúng nội dung đó, để trống thì theo mẫu 50/50
+      (o.payment_terms ? fDash(o.payment_terms.split(';').map(function(t) { return esc(t.trim()); }).filter(Boolean)) :
       fHang('-', 'Giai đoạn 1: Bên A thanh toán cho Bên B 50% giá trị của Hợp đồng với giá trị tương đương là:') + fFirst(fMoney(first) + ' ngay khi hợp đồng được ký kết', 4) +
-      fHang('-', 'Giai đoạn 2: Bên A thanh toán cho Bên B 50% giá trị còn lại của Hợp đồng tương đương: ' + fMoney(total - first) + ' trong vòng 05 (năm) ngày làm việc sau khi nghiệm thu sản phẩm.') +
+      fHang('-', 'Giai đoạn 2: Bên A thanh toán cho Bên B 50% giá trị còn lại của Hợp đồng tương đương: ' + fMoney(total - first) + ' trong vòng 05 (năm) ngày làm việc sau khi nghiệm thu sản phẩm.')) +
       fGap() + fHang('3.2&nbsp;', 'Hồ sơ thanh toán:') + fPara('margin:0 0 4pt 19.85pt;', '+ Bộ sản phẩm của Hợp đồng được quy định tại Điều 5 của Hợp đồng này.') +
       fHang('3.3&nbsp;', 'Hình thức thanh toán: Thanh toán bằng chuyển khoản vào tài khoản của Bên B') + fDash(['Tên tài khoản: ' + docBlank(p.bank_holder) + '.', 'Số tài khoản: ' + docBlank(p.bank_account) + '.', 'Tại: ' + docBlank(p.bank_name) + '.']) +
 
       fArticle('Điều 4: Thời gian thực hiện Dịch vụ') +
       fFirst('Bên B sẽ thực hiện các dịch vụ tại Điều 2.1 với chi tiết nội dung và tiến độ triển khai được quy định tại các Phụ lục Hợp đồng.') +
+      (o.delivery_date ? fFirst('Hạn hoàn thành: ' + viDate(o.delivery_date) + '.') : '') +
+      (o.delivery_address ? fFirst('Địa điểm làm việc / bàn giao: ' + esc(o.delivery_address) + '.') : '') +
 
       fPara('margin:14pt 0 6pt;break-after:avoid;', 'Điều 5. Sản Phẩm của Hợp Đồng') + fFirst('Bên B bàn giao cho Bên A các sản phẩm, cụ thể như sau:') +
       fPara('margin:0 0 6pt 19.85pt;', '- Hạng mục ' + service + ', bao gồm:') +
@@ -160,6 +164,16 @@ export const FREELANCER_DOCS_SCRIPT = `<script>
       fNum(17, ['Hai Bên cam kết thực hiện nghiêm chỉnh các quy định tại Hợp Đồng này.', 'Các điều khoản và điều kiện của Hợp Đồng này tạo thành một thỏa thuận hoàn chỉnh giữa các Bên liên quan đến Hợp Đồng này và thay cho bất cứ thỏa thuận miệng hay văn bản nào trước đây giữa các Bên liên quan đến Hợp Đồng.', 'Trong quá trình thực hiện Hợp Đồng, bất kỳ sửa đổi hay bổ sung nào liên quan đến Hợp Đồng này sẽ chỉ có hiệu lực khi được lập thành văn bản và được sự đồng ý của hai Bên.'], false) +
       fFirst('Hợp Đồng này được lập thành 04 (bốn) bản bằng Tiếng Việt có giá trị pháp lý như nhau, mỗi Bên giữ 02 (hai) bản.') +
       contractSign();
+  }
+
+  // Những chỗ sẽ in ra dấu chấm vì hồ sơ hoặc hợp đồng chưa có
+  function freelancerMissing(o, p) {
+    var list = [['address', 'địa chỉ'], ['tax_code', 'mã số thuế cá nhân'], ['id_number', 'số CCCD'], ['id_issued_date', 'ngày cấp CCCD'], ['id_issued_place', 'nơi cấp CCCD'],
+      ['bank_holder', 'tên tài khoản'], ['bank_account', 'số tài khoản'], ['bank_name', 'ngân hàng']].filter(function(f) { return !p[f[0]]; }).map(function(f) { return f[1]; });
+    if (!o.title) list.push('tên dịch vụ');
+    if (o.items.some(function(i) { return !i.progress; })) list.push('tiến độ dự kiến');
+    if (o.items.some(function(i) { return !i.deliverable; })) list.push('sản phẩm bàn giao');
+    return list;
   }
 
   // Biên bản nghiệm thu: chưa có mẫu công ty, đang là bản tạm
