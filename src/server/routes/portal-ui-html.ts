@@ -149,15 +149,7 @@ export function renderPortalHtml(): string {
     .brand-mark {
       width: 34px;
       height: 34px;
-      border-radius: 9px;
-      background: var(--primary);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 14px;
-      letter-spacing: -0.02em;
+      object-fit: contain;
       flex-shrink: 0;
     }
 
@@ -930,6 +922,24 @@ export function renderPortalHtml(): string {
     .toast.ok { background: #111827; }
 
     /* PRINT A4 LANDSCAPE */
+    /* SIDEBAR THU GỌN: chỉ hiện icon, rê chuột (hoặc Tab bàn phím) thì mở đầy đủ */
+    @media (min-width: 961px) {
+      .sidebar { width: 68px; overflow: hidden; transition: width 0.18s ease; }
+      .sidebar:hover, .sidebar:has(:focus-visible) { width: 252px; }
+      .main-area { margin-left: 68px; min-width: 0; transition: margin-left 0.18s ease; }
+      /* Mở sidebar thì đẩy nội dung sang phải, không đè lên */
+      .sidebar:hover ~ .main-area, .sidebar:has(:focus-visible) ~ .main-area { margin-left: 252px; }
+      .sidebar .brand { padding: 0 16px; }
+      .sidebar .nav-item { padding: 0 14px; }
+      .sidebar .brand-text, .sidebar .nav-label { opacity: 0; white-space: nowrap; transition: opacity 0.12s ease; }
+      .sidebar:hover .brand-text, .sidebar:hover .nav-label,
+      .sidebar:has(:focus-visible) .brand-text, .sidebar:has(:focus-visible) .nav-label { opacity: 1; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .status-line { justify-content: center; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .status-line > span { font-size: 0; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .status-line strong { display: none; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .dot { margin-right: 0; }
+    }
+
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       .sidebar, .topbar, .no-print { display: none !important; }
@@ -1015,6 +1025,7 @@ export function renderPortalHtml(): string {
 <body>
   <!-- MONOCHROME SVG ICON SPRITE (currentColor, 1.85px stroke) -->
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="ic-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></symbol>
     <symbol id="ic-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
     <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></symbol>
     <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-7h6v7"/></symbol>
@@ -1058,8 +1069,8 @@ export function renderPortalHtml(): string {
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-mark">KM</div>
-        <div>
+        <img class="brand-mark" src="data:image/png;base64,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" alt="Logo Khởi Minh">
+        <div class="brand-text">
           <div class="brand-title">Khởi Minh Workspace</div>
           <div class="brand-sub">Điều phối &amp; Drive AI</div>
         </div>
@@ -1067,31 +1078,31 @@ export function renderPortalHtml(): string {
 
       <nav class="nav-list">
         <button class="nav-item active" data-tab="customers" onclick="switchTab('customers')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span> 1. Khách hàng &amp; Dự án
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span><span class="nav-label">1. Khách hàng &amp; Dự án</span>
         </button>
         <button class="nav-item" data-tab="products" onclick="switchTab('products')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> 2. Sản phẩm &amp; SLA chuẩn
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></span><span class="nav-label">2. Sản phẩm &amp; SLA chuẩn</span>
         </button>
         <button class="nav-item" data-tab="projects" data-bu="KM Gift" onclick="openBusinessUnit('KM Gift')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span> Tổng quan Khởi Minh Gift
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span><span class="nav-label">Tổng quan Khởi Minh Gift</span>
         </button>
         <button class="nav-item" data-tab="projects" data-bu="KM Brand" onclick="openBusinessUnit('KM Brand')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg></span> Tổng quan KM Brand
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg></span><span class="nav-label">Tổng quan KM Brand</span>
         </button>
         <button class="nav-item" data-tab="projects" data-bu="Homeplanner" onclick="openBusinessUnit('Homeplanner')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span> Tổng quan Homeplanner
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span><span class="nav-label">Tổng quan Homeplanner</span>
         </button>
         <button class="nav-item" data-tab="tracker" onclick="switchTab('tracker')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span> Theo dõi tiến độ chung
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span><span class="nav-label">Theo dõi tiến độ chung</span>
         </button>
         <button class="nav-item" data-tab="drive" onclick="switchTab('drive')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span> Kho tài liệu &amp; Drive
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span><span class="nav-label">Kho tài liệu &amp; Drive</span>
         </button>
         <button class="nav-item admin-only" id="nav-admin-mention" data-tab="mention" style="display:none;" onclick="switchTab('mention')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span> Nhắc việc &amp; Gửi tin Bot
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="nav-label">Nhắc việc &amp; Gửi tin Bot</span>
         </button>
         <button class="nav-item admin-only" id="nav-admin-settings" data-tab="settings" style="display:none;" onclick="switchTab('settings')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg></span> Quản lý Zalo Bot &amp; Kết nối
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bot"/></svg></span><span class="nav-label">Quản lý Zalo Bot &amp; Kết nối</span>
         </button>
       </nav>
 
