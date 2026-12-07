@@ -933,6 +933,20 @@ export function renderPortalHtml(): string {
     .nav-list { padding: 0; gap: 0; }
     .nav-item { height: 42px; border-width: 1px 0; padding: 0 18px; }
     .segmented-tabs { padding: 0; gap: 0; }
+    .cust-info { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
+    .cust-logo-box { position: relative; display: flex; align-items: center; justify-content: center; width: 140px; height: 112px; border: 1px dashed var(--border); text-align: center; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+    .cust-logo-box:hover { border-color: var(--primary); color: var(--primary); }
+    .cust-logo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 8px; }
+    .cust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
+    .cust-fields .wide { grid-column: span 2; }
+    .kpi-grid.cust-kpis { gap: 0; margin-bottom: 0; border: 1px solid var(--border); }
+    .cust-kpis .kpi-card { border: 0; border-right: 1px solid var(--border); box-shadow: none; }
+    .cust-kpis .kpi-card:last-child { border-right: 0; }
+    @media (max-width: 960px) {
+      .cust-info { grid-template-columns: 1fr; }
+      .cust-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cust-kpis .kpi-card { border-bottom: 1px solid var(--border); }
+    }
     .segmented-tabs .btn { height: 34px; border-width: 0; }
 
     /* DROPDOWN & LỊCH ĐỒNG BỘ */
@@ -950,7 +964,7 @@ export function renderPortalHtml(): string {
       }
       input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
     }
-    .kp-pop { position: fixed; z-index: 3000; background: var(--bg-surface); border: 1px solid var(--primary); box-shadow: 0 10px 28px rgba(43,40,35,0.16); font-size: 13px; color: var(--text-main); }
+    .kp-pop { position: fixed; z-index: 10000; background: var(--bg-surface); border: 1px solid var(--primary); box-shadow: 0 10px 28px rgba(43,40,35,0.16); font-size: 13px; color: var(--text-main); }
     .kp-list { max-height: 264px; overflow-y: auto; }
     .kp-group { padding: 8px 12px 4px; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
     .kp-opt { display: block; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; color: inherit; padding: 8px 12px; cursor: pointer; }
@@ -1708,8 +1722,19 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div class="card-body">
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:16px;">
+                <div class="cust-info">
                   <div class="field">
+                    <label>Logo (hiện trên báo giá)</label>
+                    <input type="hidden" id="cust-edit-logo">
+                    <label class="cust-logo-box" title="Bấm để tải logo từ máy">
+                      <span><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg><br>Tải logo</span>
+                      <img id="cust-edit-logo-preview" src="" alt="" style="display:none;">
+                      <input type="file" accept="image/*" style="display:none;" onchange="handleCustomerLogoUpload(this, 'edit')">
+                    </label>
+                    <button type="button" id="cust-edit-logo-clear" class="btn btn-sm" style="display:none; color:#DC2626;" onclick="clearCustomerLogo('edit')">Xoá logo</button>
+                  </div>
+                  <div class="cust-fields">
+                  <div class="field wide">
                     <label>Tên khách hàng / Doanh nghiệp</label>
                     <input class="input" id="cust-edit-name" onchange="saveActiveCustomerMeta()">
                   </div>
@@ -1732,25 +1757,14 @@ export function renderPortalHtml(): string {
                     <label>Số điện thoại</label>
                     <input class="input" id="cust-edit-phone" onchange="saveActiveCustomerMeta()">
                   </div>
-                  <div class="field">
+                  <div class="field wide">
                     <label>Ghi chú</label>
                     <input class="input" id="cust-edit-notes" onchange="saveActiveCustomerMeta()">
                   </div>
-                  <div class="field">
-                    <label>Logo khách hàng (hiện trên Báo giá)</label>
-                    <div style="display:flex; gap:8px; align-items:center;">
-                      <input type="hidden" id="cust-edit-logo">
-                      <img id="cust-edit-logo-preview" src="" alt="" style="display:none; width:38px; height:38px; object-fit:contain; border:1px solid var(--border); border-radius:6px; background:#fff; padding:2px;">
-                      <label class="btn btn-sm" style="background:#fff; color:var(--text-main); border:1px solid var(--border); cursor:pointer; white-space:nowrap;">
-                        Tải logo từ máy
-                        <input type="file" accept="image/*" style="display:none;" onchange="handleCustomerLogoUpload(this, 'edit')">
-                      </label>
-                      <button type="button" id="cust-edit-logo-clear" class="btn btn-sm" style="display:none; color:#DC2626;" onclick="clearCustomerLogo('edit')">✕</button>
-                    </div>
                   </div>
                 </div>
 
-                <div class="kpi-grid" style="margin-bottom:0;">
+                <div class="kpi-grid cust-kpis">
                   <div class="kpi-card">
                     <div class="kpi-label">Số Dự án của khách</div>
                     <div class="kpi-val" id="cust-det-count">0</div>

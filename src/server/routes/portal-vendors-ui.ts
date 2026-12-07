@@ -199,7 +199,7 @@ export const VENDOR_SCRIPT = `<script>
       vendorTypeLabel(v.partner_type) + '</div></div><div class="section-actions"><button class="btn btn-sm" onclick="openVendorForm(' + v.id +
       ')">Sửa hồ sơ</button><button class="btn btn-sm" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
       '<div class="info-grid">' + info + '</div></div>' +
-      (v.partner_type === 'supplier' ? '<div class="section" id="vendor-orders"></div>' : '') +
+      '<div class="section" id="vendor-orders"></div>' +
       '<div class="section"><div class="section-head"><div><div class="section-title">Giấy tờ lưu trữ</div>' +
       '<div class="section-hint">PDF, ảnh, Word, Excel — tối đa 15MB mỗi file.</div></div><div class="section-actions">' +
       '<select class="select" id="vendor-doc-type">' + vendorOptions(VENDOR_DOC_TYPES, 'contract') + '</select>' +
@@ -211,7 +211,7 @@ export const VENDOR_SCRIPT = `<script>
       '<div class="section"><div class="section-head"><div class="section-title">Khoản chi theo dự án</div></div>' +
       '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:20%"><col style="width:12%"></colgroup><thead><tr><th>Dự án</th><th>Hạng mục</th><th>Số lượng</th><th>Thanh toán</th><th class="num">Chi phí</th></tr></thead><tbody>' +
       costs + '</tbody></table></div></div>';
-    if (v.partner_type === 'supplier') loadVendorOrders(v.id);
+    loadVendorOrders(v.id);
   }
   function vendorPickFile() { document.getElementById('vendor-doc-input').click(); }
   function uploadVendorFile(input) {
