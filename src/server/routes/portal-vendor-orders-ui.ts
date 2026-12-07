@@ -81,27 +81,40 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     }
     return '<tr>' + cell('oi-name', i.name || '', 'text') + cell('oi-unit', i.unit || 'cái', 'text') + cell('oi-qty', i.quantity || '', 'number') +
       cell('oi-price', i.unit_price ? Number(i.unit_price).toLocaleString('vi-VN') : '', 'money') + cell('oi-vat', i.vat_rate === undefined ? (isFreelancer() ? 10 : 8) : i.vat_rate, 'number') +
-      '<td class="num oi-total"></td><td class="mid"><button class="btn btn-sm" aria-label="Xoá dòng" onclick="this.closest(' + "'tr'" + ').remove(); updateOrderTotal()">✕</button></td></tr>';
+      '<td class="num oi-total"></td><td class="mid"><button class="btn btn-sm" aria-label="Xoá dòng" onclick="removeOrderItem(this)">✕</button></td></tr>';
+  }
+  // Dòng phụ cho hợp đồng freelancer: hai cột "Tiến độ" và "Sản phẩm bàn giao" của mẫu
+  function orderExtraRow(i) {
+    return '<tr class="oi-extra"><td colspan="2"><input class="input oi-progress" style="width:100%;" placeholder="Tiến độ dự kiến (VD: 2 tuần)" value="' + esc(i.progress || '') + '"></td>' +
+      '<td colspan="5"><input class="input oi-deliverable" style="width:100%;" placeholder="Sản phẩm bàn giao" value="' + esc(i.deliverable || '') + '"></td></tr>';
+  }
+  function orderRows(i) { return orderItemRow(i) + (isFreelancer() ? orderExtraRow(i) : ''); }
+  function removeOrderItem(button) {
+    var tr = button.closest('tr');
+    if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('oi-extra')) tr.nextElementSibling.remove();
+    tr.remove();
+    updateOrderTotal();
   }
   function readOrderItems() {
-    return Array.prototype.map.call(document.querySelectorAll('#order-items tr'), function(tr) {
+    return Array.prototype.map.call(document.querySelectorAll('#order-items tr:not(.oi-extra)'), function(tr) {
       function v(c) { return tr.querySelector(c).value; }
-      return { name: v('.oi-name'), unit: v('.oi-unit'), quantity: Number(v('.oi-qty')), unit_price: parseVndNumber(v('.oi-price')), vat_rate: Number(v('.oi-vat')) };
+      var extra = tr.nextElementSibling && tr.nextElementSibling.classList.contains('oi-extra') ? tr.nextElementSibling : null;
+      return { progress: extra ? extra.querySelector('.oi-progress').value : '', deliverable: extra ? extra.querySelector('.oi-deliverable').value : '', name: v('.oi-name'), unit: v('.oi-unit'), quantity: Number(v('.oi-qty')), unit_price: parseVndNumber(v('.oi-price')), vat_rate: Number(v('.oi-vat')) };
     });
   }
   function updateOrderTotal() {
     var items = readOrderItems();
-    document.querySelectorAll('#order-items tr').forEach(function(tr, k) {
+    document.querySelectorAll('#order-items tr:not(.oi-extra)').forEach(function(tr, k) {
       var line = orderTotals([items[k]]);
       tr.querySelector('.oi-total').textContent = vendorMoney(isFreelancer() ? line.sub : line.total);
     });
     var t = orderTotals(items);
     document.getElementById('order-total').textContent = isFreelancer()
-      ? 'Thù lao ' + vendorMoney(t.sub) + ' • Khấu trừ TNCN ' + vendorMoney(t.vat) + ' • Thực nhận ' + vendorMoney(t.sub - t.vat)
+      ? 'Tổng giá trị ' + vendorMoney(t.sub) + ' • trong đó thuế TNCN ' + vendorMoney(t.vat) + ' (freelancer tự kê khai, nộp)'
       : 'Tiền hàng ' + vendorMoney(t.sub) + ' • Thuế ' + vendorMoney(t.vat) + ' • Tổng ' + vendorMoney(t.total);
   }
   function addOrderItem() {
-    document.getElementById('order-items').insertAdjacentHTML('beforeend', orderItemRow({}));
+    document.getElementById('order-items').insertAdjacentHTML('beforeend', orderRows({}));
     updateOrderTotal();
   }
   function openOrderForm(id, preset) {
@@ -116,11 +129,12 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     openModal('<div class="section-head"><div class="section-title">' + (id ? 'Sửa ' : 'Tạo ') + noun + '</div></div>' +
       '<div class="form-grid">' + field((free ? 'Số hợp đồng' : 'Số đơn') + ' (để trống sẽ tự đánh)', 'of-code', o.code) +
       '<div class="field"><label>Dự án</label><select class="select" id="of-project">' + projects + '</select></div>' +
+      (free ? field('Tên dịch vụ (VD: Tư vấn - Xây dựng concept thương hiệu)', 'of-title', o.title, 'text', true) : '') +
       field(free ? 'Ngày ký' : 'Ngày đặt', 'of-date', o.order_date, 'date') + field(free ? 'Hạn hoàn thành' : 'Ngày giao dự kiến', 'of-delivery', o.delivery_date, 'date') +
       field(free ? 'Địa điểm làm việc / bàn giao' : 'Địa điểm giao hàng', 'of-address', o.delivery_address, 'text', true) + field('Điều khoản thanh toán', 'of-terms', o.payment_terms, 'text', true) + '</div>' +
       '<div class="table-scroll" style="margin-top:14px;"><table class="grid-table"><colgroup><col style="width:29%"><col style="width:10%"><col style="width:11%"><col style="width:15%"><col style="width:10%"><col style="width:18%"><col style="width:7%"></colgroup>' +
       '<thead><tr><th>' + (free ? 'Công việc' : 'Tên hàng hoá') + '</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>' + (free ? 'TNCN %' : 'Thuế %') + '</th><th class="num">Thành tiền</th><th></th></tr></thead><tbody id="order-items">' +
-      o.items.map(orderItemRow).join('') + '</tbody></table></div>' +
+      o.items.map(orderRows).join('') + '</tbody></table></div>' +
       '<div style="display:flex; justify-content:space-between; gap:10px; margin-top:10px; flex-wrap:wrap;"><button class="btn btn-sm" onclick="addOrderItem()">+ Thêm dòng</button><strong id="order-total"></strong></div>' +
       '<div class="section-actions" style="margin-top:18px; justify-content:flex-end;"><button class="btn btn-sm" onclick="closeVendorModal()">Huỷ</button><button class="btn btn-primary btn-sm" onclick="saveOrder(' + id + ')">Lưu ' + noun + '</button></div>', 920);
     updateOrderTotal();
@@ -129,7 +143,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     function v(k) { return document.getElementById('of-' + k).value; }
     var vendorId = vendorDetail.vendor.id;
     orderApi(id ? '/' + id : '', id ? 'PATCH' : 'POST', {
-      vendor_id: vendorId, code: v('code'), project_id: v('project'), order_date: v('date'), delivery_date: v('delivery'),
+      vendor_id: vendorId, code: v('code'), title: document.getElementById('of-title') ? v('title') : '', project_id: v('project'), order_date: v('date'), delivery_date: v('delivery'),
       delivery_address: v('address'), payment_terms: v('terms'), items: readOrderItems(), cost_ids: id ? [] : orderCostIds
     }).then(function() {
       orderCostIds = [];
@@ -239,51 +253,6 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     return '<table style="width:100%;border:none;border-collapse:collapse;margin-top:24px;"><tr>' + labels.map(function(l) {
       return '<td style="border:none;text-align:center;vertical-align:top;width:' + Math.floor(100 / labels.length) + '%;height:110px;color:#000;"><strong>' + l + '</strong><br><em>(Ký, ghi rõ họ tên)</em></td>';
     }).join('') + '</tr></table>';
-  }
-
-  function freelancerParty(p) {
-    return '<p style="margin:10px 0 2px;font-weight:bold;">BÊN A (BÊN CUNG CẤP DỊCH VỤ): ' + esc(String(p.name).toUpperCase()) + '</p>' +
-      '<p style="margin:2px 0;">Số CCCD: ' + docBlank(p.id_number) + ' &nbsp; Mã số thuế: ' + docBlank(p.tax_code) + '</p>' +
-      '<p style="margin:2px 0;">Địa chỉ: ' + docBlank(p.address) + '</p>' +
-      '<p style="margin:2px 0;">Điện thoại: ' + docBlank(p.phone) + ' &nbsp; Email: ' + docBlank(p.email) + '</p>' +
-      '<p style="margin:2px 0;">Số tài khoản: ' + docBlank(p.bank_account) + ' tại ' + docBlank(p.bank_name) + '</p>';
-  }
-  function freelancerSums(t) {
-    return '<p style="text-align:right;margin:2px 0;">Tổng thù lao: ' + vendorQty(t.sub) + ' đ</p><p style="text-align:right;margin:2px 0;">Khấu trừ thuế TNCN: ' + vendorQty(t.vat) + ' đ</p>' +
-      '<p style="text-align:right;margin:2px 0;font-weight:bold;">Thực nhận: ' + vendorQty(t.sub - t.vat) + ' đ</p>' +
-      '<p style="margin:4px 0;font-style:italic;">Bằng chữ: ' + vndToVietnameseWords(t.sub - t.vat) + '</p>';
-  }
-  function freelancerDocHtml(o, person, d) {
-    var article = function(t) { return '<p style="margin:10px 0 4px;font-weight:bold;">' + t + '</p>'; };
-    var line = function(t) { return '<p style="margin:3px 0;text-align:justify;">' + t + '</p>'; };
-    var party = freelancerParty(person) + docParty('BÊN B (BÊN SỬ DỤNG DỊCH VỤ)', KM_PARTY);
-    var sign = docSign(['ĐẠI DIỆN BÊN A', 'ĐẠI DIỆN BÊN B']);
-    if (activePreviewDocType === 'vendor_contract') {
-      return docNation('HỢP ĐỒNG DỊCH VỤ', 'Số: ' + esc(o.code) + '/HĐDV') +
-        line('<em>Căn cứ Bộ luật Dân sự và nhu cầu, khả năng của hai bên;</em>') + line('Hôm nay, ' + docDay(o.order_date) + ', chúng tôi gồm:') + party +
-        article('Điều 1. Nội dung công việc và thù lao') +
-        docTable(['STT', 'Công việc', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền'], o.items.map(function(i, k) {
-          return [k + 1, esc(i.name), esc(i.unit), i.quantity, i.unit_price, Math.round(i.quantity * i.unit_price)];
-        })) + freelancerSums(orderTotals(o.items)) +
-        article('Điều 2. Thời gian và địa điểm') + line('Hạn hoàn thành: ' + docBlank(viDate(o.delivery_date)) + '. Địa điểm làm việc / bàn giao: ' + docBlank(o.delivery_address) + '.') +
-        article('Điều 3. Thanh toán và thuế') + line(o.payment_terms ? esc(o.payment_terms) : 'Bên B thanh toán bằng chuyển khoản sau khi nghiệm thu: ........................') +
-        line('Bên B khấu trừ thuế thu nhập cá nhân theo quy định trước khi chi trả.') +
-        article('Điều 4. Trách nhiệm của các bên') + line('Bên A thực hiện công việc đúng yêu cầu, đúng hạn, chỉnh sửa khi chưa đạt và giữ bí mật thông tin được cung cấp.') +
-        line('Bên B cung cấp đủ thông tin, nghiệm thu và thanh toán đúng hạn.') +
-        article('Điều 5. Quyền sở hữu sản phẩm') + line('Sản phẩm và quyền tài sản đối với sản phẩm thuộc Bên B sau khi Bên B thanh toán đủ.') +
-        article('Điều 6. Điều khoản chung') + line('Mọi thay đổi phải lập thành văn bản. Tranh chấp được giải quyết bằng thương lượng; nếu không thành thì đưa ra Toà án có thẩm quyền.') +
-        line('Hợp đồng lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.') + sign;
-    }
-    var done = d.items.map(function(x) {
-      var item = o.items.find(function(i) { return i.id === x.item_id; });
-      return { name: item.name, unit: item.unit, quantity: x.quantity, unit_price: item.unit_price, vat_rate: item.vat_rate };
-    });
-    return docNation('BIÊN BẢN NGHIỆM THU', 'Đợt ' + (o.deliveries.indexOf(d) + 1) + ' — theo hợp đồng dịch vụ số ' + esc(o.code) + '/HĐDV') +
-      '<p>Hôm nay, ' + docDay(d.delivery_date) + ', chúng tôi gồm:</p>' + party +
-      docTable(['STT', 'Công việc', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền'], done.map(function(i, k) {
-        return [k + 1, esc(i.name), esc(i.unit), i.quantity, i.unit_price, Math.round(i.quantity * i.unit_price)];
-      })) + freelancerSums(orderTotals(done)) +
-      '<p>Bên B xác nhận Bên A đã hoàn thành khối lượng công việc trên, đạt yêu cầu. Biên bản lập thành 02 bản, mỗi bên giữ 01 bản.</p>' + sign;
   }
 
   function renderVendorDocSheet(sheet, titleEl) {

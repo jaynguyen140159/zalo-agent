@@ -4,7 +4,7 @@ import { db } from "../../conversation/database.js";
 
 type OrderRow = { id: number; vendor_id: number } & Record<string, unknown>;
 type ItemRow = { id: number; name: string; unit: string; quantity: number; unit_price: number; vat_rate: number };
-type ItemInput = { name?: string; unit?: string; quantity?: number; unit_price?: number; vat_rate?: number };
+type ItemInput = { progress?: string; deliverable?: string; name?: string; unit?: string; quantity?: number; unit_price?: number; vat_rate?: number };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -48,10 +48,10 @@ function parseItems(input: unknown): ItemInput[] | null {
 function saveItems(orderId: number, items: ItemInput[]) {
   db.prepare("DELETE FROM pm_order_items WHERE order_id = ?").run(orderId);
   const insert = db.prepare(
-    "INSERT INTO pm_order_items (order_id, name, unit, quantity, unit_price, vat_rate) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO pm_order_items (order_id, name, unit, quantity, unit_price, vat_rate, progress, deliverable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   );
   for (const i of items) {
-    insert.run(orderId, text(i.name), text(i.unit), round(num(i.quantity)), num(i.unit_price), num(i.vat_rate));
+    insert.run(orderId, text(i.name), text(i.unit), round(num(i.quantity)), num(i.unit_price), num(i.vat_rate), text(i.progress), text(i.deliverable));
   }
 }
 
@@ -62,6 +62,7 @@ const orderValues = (body: Record<string, unknown>) => [
   text(body.delivery_date),
   text(body.delivery_address),
   text(body.payment_terms),
+  text(body.title),
 ];
 const ITEMS_ERROR = "Mỗi đơn cần ít nhất một mặt hàng, số lượng lớn hơn 0";
 
@@ -100,8 +101,8 @@ export const vendorOrderRoutes = new Hono()
     if (!items) return c.json({ ok: false, error: ITEMS_ERROR }, 400);
     const row = db
       .prepare(
-        `INSERT INTO pm_orders (vendor_id, project_id, code, order_date, delivery_date, delivery_address, payment_terms)
-         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        `INSERT INTO pm_orders (vendor_id, project_id, code, order_date, delivery_date, delivery_address, payment_terms, title)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(vendor.id, ...orderValues(body)) as { id: number };
     saveItems(row.id, items);
@@ -125,7 +126,7 @@ export const vendorOrderRoutes = new Hono()
     const items = parseItems(body.items);
     if (!items) return c.json({ ok: false, error: ITEMS_ERROR }, 400);
     db.prepare(
-      `UPDATE pm_orders SET project_id = ?, code = ?, order_date = ?, delivery_date = ?, delivery_address = ?, payment_terms = ?
+      `UPDATE pm_orders SET project_id = ?, code = ?, order_date = ?, delivery_date = ?, delivery_address = ?, payment_terms = ?, title = ?
        WHERE id = ?`,
     ).run(...orderValues(body), order.id);
     saveItems(order.id, items);

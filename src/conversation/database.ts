@@ -1277,6 +1277,12 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "vat_rate", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "order_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_vendor_files", "cost_id", "INTEGER DEFAULT NULL");
+  // Thông tin cần cho mẫu hợp đồng dịch vụ freelancer
+  ensureColumn("pm_vendors", "id_issued_date", "TEXT DEFAULT ''");
+  ensureColumn("pm_vendors", "id_issued_place", "TEXT DEFAULT ''");
+  ensureColumn("pm_orders", "title", "TEXT DEFAULT ''");
+  ensureColumn("pm_order_items", "progress", "TEXT DEFAULT ''");
+  ensureColumn("pm_order_items", "deliverable", "TEXT DEFAULT ''");
 
   ensureColumn("pm_quotations", "customer_tax_code", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "contact_name", "TEXT DEFAULT ''");

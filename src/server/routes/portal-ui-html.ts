@@ -3,6 +3,7 @@ import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 
 import { PROJECT_COSTS_SCRIPT } from "./portal-project-costs-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
+import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
 
 export function renderPortalHtml(): string {
@@ -8264,6 +8265,7 @@ export function renderPortalHtml(): string {
   </script>
 ${VENDOR_SCRIPT}
 ${VENDOR_ORDER_SCRIPT}
+${FREELANCER_DOCS_SCRIPT}
 ${PROJECT_COSTS_SCRIPT}
 </body>
 </html>`;

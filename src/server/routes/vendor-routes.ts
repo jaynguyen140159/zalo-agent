@@ -23,6 +23,8 @@ const STATUSES = ["draft", "sent", "signed"];
 const TEXT_FIELDS = [
   "tax_code",
   "id_number",
+  "id_issued_date",
+  "id_issued_place",
   "address",
   "representative",
   "position",

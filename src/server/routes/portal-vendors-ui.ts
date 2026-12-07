@@ -53,7 +53,7 @@ export const VENDOR_SCRIPT = `<script>
   };
   var VENDOR_STATUSES = { draft: 'Nháp', sent: 'Đã gửi', signed: 'Đã ký' };
   var VENDOR_FIELDS = [
-    ['name', 'Tên nhà cung cấp / Freelancer *'], ['tax_code', 'Mã số thuế'], ['id_number', 'Số CCCD (freelancer)'],
+    ['name', 'Tên nhà cung cấp / Freelancer *'], ['tax_code', 'Mã số thuế'], ['id_number', 'Số CCCD (freelancer)'], ['id_issued_date', 'Ngày cấp CCCD'], ['id_issued_place', 'Nơi cấp CCCD'],
     ['address', 'Địa chỉ'], ['representative', 'Người đại diện'], ['position', 'Chức vụ'], ['phone', 'Điện thoại'],
     ['email', 'Email'], ['bank_account', 'Số tài khoản'], ['bank_name', 'Ngân hàng'], ['bank_holder', 'Chủ tài khoản'], ['notes', 'Ghi chú']
   ];
