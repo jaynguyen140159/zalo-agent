@@ -1229,7 +1229,10 @@ export function renderPortalHtml(): string {
             <div class="card">
               <div class="card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
                 <div style="min-width:0; flex:1;">
-                  <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
+                    <button type="button" class="btn btn-soft btn-sm" id="btn-rename-project" style="height:26px; padding:0 10px; font-size:12px;" onclick="startRenameProject()">Đổi tên</button>
+                  </div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
@@ -2646,6 +2649,50 @@ export function renderPortalHtml(): string {
       document.getElementById('q-bank-qr-url').value = dataUrl;
       await saveQuotationMeta(false);
       showToast('Đã tải ảnh QR thanh toán!');
+    }
+
+    function startRenameProject() {
+      var pid = activeProjectId;
+      var titleEl = document.getElementById('active-project-title');
+      if (!pid || !titleEl || titleEl.querySelector('input')) return;
+      var oldName = titleEl.textContent || '';
+      var inp = document.createElement('input');
+      inp.className = 'input';
+      inp.value = oldName;
+      inp.maxLength = 200;
+      inp.setAttribute('aria-label', 'Tên dự án');
+      inp.style.cssText = 'height:32px; min-width:320px; font-size:15px; font-weight:600;';
+      titleEl.textContent = '';
+      titleEl.appendChild(inp);
+      inp.focus();
+      inp.select();
+      var done = false;
+      async function finish(save) {
+        if (done) return;
+        done = true;
+        var name = inp.value.trim();
+        titleEl.textContent = oldName;
+        if (!save || !name || name === oldName) return;
+        try {
+          var res = await fetch('/portal/api/projects/' + pid, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          titleEl.textContent = name;
+          showToast('Đã đổi tên dự án');
+          await loadProjectsData(pid);
+          renderCustomersTab();
+        } catch (e) {
+          showToast('Không đổi được tên dự án', true);
+        }
+      }
+      inp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      });
+      inp.addEventListener('blur', function() { finish(true); });
     }
 
     async function updateProjectContractCode(pid, val) {
