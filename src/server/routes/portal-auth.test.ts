@@ -170,4 +170,39 @@ describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
     const taskJson = (await createTaskRes.json()) as { ok: boolean; id: number };
     assert.equal(taskJson.ok, true);
   });
+
+  it("tài khoản Chỉ xem đọc được nhưng mọi thao tác ghi bị 403", async () => {
+    const post = (path: string, body: unknown, cookie = "", method = "POST") =>
+      app.request(path, { method, headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) });
+    const login = async (username: string, password: string) =>
+      extractCookie((await post("/portal/api/auth/login", { username, password })).headers.get("set-cookie"));
+
+    const admin = await login("jayadmin", "SuperStrongPassword123");
+    const created = await post(
+      "/portal/api/users",
+      { phone: "0903111222", displayName: "Kế toán", password: "ViewerPass123", role: "viewer" },
+      admin,
+    );
+    assert.equal(((await created.json()) as { user: { role: string } }).user.role, "viewer");
+
+    const viewer = await login("0903111222", "ViewerPass123");
+    for (const path of ["/portal/api/products", "/portal/api/vendors"]) {
+      assert.equal((await app.request(path, { headers: { cookie: viewer } })).status, 200, path);
+    }
+    for (const [method, path] of [
+      ["POST", "/portal/api/products"],
+      ["POST", "/portal/api/vendors"],
+      ["POST", "/portal/api/vendor-orders"],
+      ["PATCH", "/portal/api/projects/1"],
+      ["DELETE", "/portal/api/tasks/1"],
+    ]) {
+      assert.equal((await post(path!, {}, viewer, method)).status, 403, `${method} ${path}`);
+    }
+    const changed = await post(
+      "/portal/api/auth/change-password",
+      { currentPassword: "ViewerPass123", newPassword: "ViewerPass456" },
+      viewer,
+    );
+    assert.equal(changed.status, 200);
+  });
 });

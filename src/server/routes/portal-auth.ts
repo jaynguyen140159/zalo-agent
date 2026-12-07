@@ -5,7 +5,7 @@ import { db } from "../../conversation/database.js";
 import { allowLoginAttempt } from "../dashboard-auth.js";
 import { resolveClientIp } from "../client-ip.js";
 
-export type PortalRole = "admin" | "pm" | "lead" | "executor";
+export type PortalRole = "admin" | "pm" | "lead" | "executor" | "viewer";
 
 export type PortalUserPublic = {
   id: number;
@@ -21,12 +21,13 @@ export function normalizePortalRole(raw?: string): PortalRole {
   const val = String(raw || "").trim().toLowerCase();
   if (val === "admin") return "admin";
   if (val === "pm") return "pm";
+  if (val === "viewer") return "viewer";
   if (val === "executor" || val === "worker") return "executor";
   return "lead";
 }
 
 export function canPortalRoleLogin(role: PortalRole): boolean {
-  return role === "admin" || role === "pm" || role === "lead";
+  return role === "admin" || role === "pm" || role === "lead" || role === "viewer";
 }
 
 export function normalizePhone(raw?: string): string {

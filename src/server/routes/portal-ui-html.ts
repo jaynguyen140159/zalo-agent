@@ -5,6 +5,7 @@ import { PROJECT_COSTS_SCRIPT } from "./portal-project-costs-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
 import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
+import { renderReadOnlyScript } from "./portal-readonly-ui.js";
 
 export function renderPortalHtml(): string {
   return `<!DOCTYPE html>
@@ -5340,12 +5341,12 @@ export function renderPortalHtml(): string {
 
       inspEl.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:12px;">' +
-          '<div style="display:flex; gap:12px; align-items:flex-start; flex:1; min-width:220px;">' +
+          '<div style="display:flex; gap:12px; align-items:flex-start; flex:1; min-width:min(420px, 100%);">' +
             inspImgHtml +
             '<div style="flex:1; min-width:0;">' +
               '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
-                '<input class="input" style="height:32px; font-weight:700; font-size:14px; max-width:220px;" value="' + esc(prod.name || '') + '" placeholder="Tên sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.name=this.value.trim()||p.name;}">' +
-                '<input class="input" style="height:32px; font-size:12px; max-width:120px;" value="' + esc(prod.code || '') + '" placeholder="Mã SP..." onchange="var p=getActiveCatalogProductObj(); if(p){p.code=this.value.trim();}">' +
+                '<input class="input" style="height:32px; font-weight:700; font-size:14px; flex:1 1 260px; width:auto; min-width:0;" value="' + esc(prod.name || '') + '" title="' + esc(prod.name || '') + '" placeholder="Tên sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.name=this.value.trim()||p.name;}">' +
+                '<input class="input" style="height:32px; font-size:12px; width:120px; flex:none;" value="' + esc(prod.code || '') + '" placeholder="Mã SP..." onchange="var p=getActiveCatalogProductObj(); if(p){p.code=this.value.trim();}">' +
                 '<label class="btn btn-soft btn-sm" title="Tải ảnh sản phẩm" aria-label="Tải ảnh sản phẩm" style="height:32px; width:32px; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg class="ic"><use href="#ic-camera"/></svg><input type="file" accept="image/*" style="display:none;" onchange="uploadInspectorProductImage(this)"></label>' +
               '</div>' +
               '<input class="input" style="height:30px; font-size:12px; width:100%;" value="' + esc(prod.description || '') + '" title="' + esc(prod.description || '') + '" placeholder="Mô tả sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.description=this.value.trim();}">' +
@@ -7156,7 +7157,8 @@ export function renderPortalHtml(): string {
         admin: 'Admin',
         pm: 'PM',
         lead: 'Phụ trách',
-        executor: 'Thực hiện'
+        executor: 'Thực hiện',
+        viewer: 'Chỉ xem'
       };
       if (btn) {
         if (curUser) {
@@ -7229,6 +7231,7 @@ export function renderPortalHtml(): string {
           admin: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F2F0EB; color:#2B2823; font-weight:600;">Admin (Cao nhất)</span>',
           pm: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3E3AE; color:#2B2823; font-weight:600;">PM (Quản lý dự án)</span>',
           lead: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; font-weight:600;">Phụ trách dự án</span>',
+          viewer: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#E8EEF6; color:#2C4A6E; font-weight:600;">Chỉ xem</span>',
           executor: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Người thực hiện (Chỉ Zalo)</span>'
         };
         listEl.innerHTML = users.map(function(u) {
@@ -7396,6 +7399,7 @@ export function renderPortalHtml(): string {
         }
       } catch (e) {}
       syncAdminVisibility();
+      applyReadOnlyMode();
     }
 
     async function loadAdminZaloBots() {
@@ -7631,6 +7635,7 @@ export function renderPortalHtml(): string {
       }
       setTimeout(function() { window.scrollTo(0, view.scrollY); }, 600);
     });
+    ${renderReadOnlyScript()}
   </script>
   <div id="doc-preview-modal" onclick="if(event.target===this) closeDocPreviewModal();" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.55); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:18px;">
     <div style="background:#F2F0EB; border:1px solid var(--border); border-radius:16px; width:100%; max-width:1140px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(43,40,35,0.28); position:relative;">
@@ -8054,6 +8059,7 @@ export function renderPortalHtml(): string {
               <label for="new-sub-role">Phân quyền</label>
               <select id="new-sub-role" class="select" onchange="onSubRoleChange()">
                 <option value="executor">Người thực hiện (Chỉ Zalo)</option>
+                <option value="viewer">Chỉ xem (Vào web)</option>
                 <option value="lead">Phụ trách dự án (Vào web)</option>
                 <option value="pm">PM - Quản lý dự án (Vào web)</option>
                 <option value="admin">Admin (Toàn quyền)</option>

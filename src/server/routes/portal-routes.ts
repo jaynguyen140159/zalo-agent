@@ -399,6 +399,14 @@ export const portalRoutes = new Hono()
     if (!user) {
       return c.json({ ok: false, error: "Chưa đăng nhập" }, 401);
     }
+    // Tài khoản Chỉ xem: chặn mọi thao tác ghi, trừ đổi mật khẩu của chính mình
+    if (
+      user.role === "viewer" &&
+      !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
+      !reqPath.endsWith("/api/auth/change-password")
+    ) {
+      return c.json({ ok: false, error: "Tài khoản Chỉ xem không được thêm, sửa hoặc xoá" }, 403);
+    }
     if (
       (reqPath.includes("/api/users") ||
         reqPath.includes("/api/admin/") ||
