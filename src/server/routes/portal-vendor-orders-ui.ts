@@ -76,16 +76,17 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   }
   function orderItemRow(i) {
     function cell(cls, value, type) {
-      return '<td><input class="input ' + cls + '" type="' + type + '" min="0" step="any" style="width:100%;" value="' + esc(value) + '" oninput="updateOrderTotal()"></td>';
+      var money = type === 'money'; // ô tiền: gõ tới đâu tự chấm hàng nghìn tới đó
+      return '<td><input class="input ' + cls + '" ' + (money ? 'type="text" inputmode="numeric"' : 'type="' + type + '" min="0" step="any"') + ' style="width:100%;" value="' + esc(value) + '" oninput="' + (money ? 'formatVndInputLive(this); ' : '') + 'updateOrderTotal()"></td>';
     }
     return '<tr>' + cell('oi-name', i.name || '', 'text') + cell('oi-unit', i.unit || 'cái', 'text') + cell('oi-qty', i.quantity || '', 'number') +
-      cell('oi-price', i.unit_price || '', 'number') + cell('oi-vat', i.vat_rate === undefined ? (isFreelancer() ? 10 : 8) : i.vat_rate, 'number') +
+      cell('oi-price', i.unit_price ? Number(i.unit_price).toLocaleString('vi-VN') : '', 'money') + cell('oi-vat', i.vat_rate === undefined ? (isFreelancer() ? 10 : 8) : i.vat_rate, 'number') +
       '<td class="num oi-total"></td><td class="mid"><button class="btn btn-sm" aria-label="Xoá dòng" onclick="this.closest(' + "'tr'" + ').remove(); updateOrderTotal()">✕</button></td></tr>';
   }
   function readOrderItems() {
     return Array.prototype.map.call(document.querySelectorAll('#order-items tr'), function(tr) {
       function v(c) { return tr.querySelector(c).value; }
-      return { name: v('.oi-name'), unit: v('.oi-unit'), quantity: Number(v('.oi-qty')), unit_price: Number(v('.oi-price')), vat_rate: Number(v('.oi-vat')) };
+      return { name: v('.oi-name'), unit: v('.oi-unit'), quantity: Number(v('.oi-qty')), unit_price: parseVndNumber(v('.oi-price')), vat_rate: Number(v('.oi-vat')) };
     });
   }
   function updateOrderTotal() {
