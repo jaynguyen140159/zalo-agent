@@ -2768,7 +2768,7 @@ export const portalRoutes = new Hono()
         <div class="co-meta">
           VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>
           Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>
-          Liên hệ: 079.338.1666
+          Liên hệ: 0906.251.666
         </div>
       </div>
       <div class="cust-box">

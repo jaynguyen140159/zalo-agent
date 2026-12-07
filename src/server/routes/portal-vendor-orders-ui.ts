@@ -7,7 +7,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   var KM_PARTY = {
     name: 'CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH',
     address: 'Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, TP Hà Nội',
-    tax_code: '0109185207', phone: '079.338.1666', representative: 'Trần Quý Văn', position: 'Tổng Giám Đốc',
+    tax_code: '0109185207', phone: '0906.251.666', representative: 'Trần Quý Văn', position: 'Tổng Giám Đốc',
     bank_account: '6699666366666', bank_name: 'Ngân hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm'
   };
 
@@ -318,7 +318,9 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     }
     if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa ' + title;
     sheet.style.maxWidth = '794px';
-    sheet.style.padding = '57px 57px 57px 76px';
-    sheet.innerHTML = '<div style="font-family:Times New Roman,Times,serif;font-size:12pt;line-height:1.3;color:#000;">' + html + '</div>';
+    // Hợp đồng freelancer giữ đúng lề và cỡ chữ của file Word mẫu
+    var template = seller.partner_type === 'freelancer' && activePreviewDocType === 'vendor_contract';
+    sheet.style.padding = template ? '76px 76px 76px 94px' : '57px 57px 57px 76px';
+    sheet.innerHTML = '<div style="font-family:Times New Roman,Times,serif;font-size:' + (template ? '11pt;line-height:1.32' : '12pt;line-height:1.3') + ';color:#000;">' + html + '</div>';
   }
   </script>`;

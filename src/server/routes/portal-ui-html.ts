@@ -3579,7 +3579,7 @@ export function renderPortalHtml(): string {
             '</td>' +
             '<td style="border:none;vertical-align:top;padding:0;">' +
               '<div style="font-size:10.5pt;font-weight:bold;color:#000;">CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH (KHOI MINH CST)</div>' +
-              '<div style="font-size:9.5pt;color:#434343;line-height:1.35;margin-top:2px;">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>Liên hệ: 079.338.1666</div>' +
+              '<div style="font-size:9.5pt;color:#434343;line-height:1.35;margin-top:2px;">VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội<br>Showroom: 6/38 Phố Huế, Cửa Nam, Hà Nội<br>Liên hệ: 0906.251.666</div>' +
             '</td>' +
             '<td style="border:none;vertical-align:middle;width:240px;padding:0;font-size:10pt;text-align:right;">' +
               (custLogoHtml ? '<div style="margin-bottom:4px;">' + custLogoHtml + '</div>' : '') +
@@ -4527,6 +4527,8 @@ export function renderPortalHtml(): string {
         ? '@page{size:A4 landscape;margin:8mm;}' + common + 'body{font-size:11pt;line-height:1.4;}'
         : '@page{size:A4 portrait;margin:' + (activePreviewDocType === 'acceptance' ? '15mm 10mm 10mm 20mm' : (activePreviewDocType === 'contract' ? '15mm 15mm 15mm 25mm' : '12.7mm 19mm 25.4mm 31.75mm')) + ';}' + common + 'body{font-size:' + (activePreviewDocType === 'acceptance' ? '13pt' : '12pt') + ';line-height:' + (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request' ? '1.5' : '1.15') + ';}';
       if (isVendorDocType()) styleCss = '@page{size:A4 portrait;margin:15mm 15mm 15mm 20mm;}' + common + 'body{font-size:12pt;line-height:1.3;}';
+      // Hợp đồng freelancer theo file Word mẫu: lề 2cm, trái 2,5cm, chữ 11pt
+      if (isVendorDocType() && activePreviewDocType === 'vendor_contract' && vendorDoc.vendor.partner_type === 'freelancer') styleCss = '@page{size:A4 portrait;margin:20mm 20mm 20mm 25mm;}' + common + 'body{font-size:11pt;line-height:1.32;}p{margin:0;}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
 
@@ -4654,7 +4656,7 @@ export function renderPortalHtml(): string {
         '<h1>' + docTitle + '</h1>' +
         '<div style="text-align:center;margin-bottom:14px;">Số: <strong>' + esc(contractCode) + '</strong> — Dự án: <strong>' + esc(ap.name || '') + '</strong></div>' +
         '<p><strong>BÊN A (KHÁCH HÀNG): ' + esc(custName) + '</strong><br>Mã số thuế: ' + esc(custTax) + '<br>Người đại diện: ' + esc(contactName) + ' — Điện thoại: ' + esc(contactPhone) + '</p>' +
-        '<p><strong>BÊN B (ĐƠN VỊ THỰC HIỆN): CÔNG TY CP TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội | Điện thoại: 079.338.1666' + (bankInfo ? '<br>Tài khoản: ' + esc(bankInfo) : '') + '</p>' +
+        '<p><strong>BÊN B (ĐƠN VỊ THỰC HIỆN): CÔNG TY CP TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH</strong><br>VPGD: 102/6 Lê Thánh Tông, Hoàn Kiếm, Hà Nội | Điện thoại: 0906.251.666' + (bankInfo ? '<br>Tài khoản: ' + esc(bankInfo) : '') + '</p>' +
         '<p>' + (isContract ? 'Hai bên thống nhất ký kết hợp đồng với danh mục công việc/sản phẩm như sau:' : 'Hai bên tiến hành nghiệm thu và bàn giao các hạng mục sau:') + '</p>' +
         '<table><thead><tr><th>STT</th><th>Hạng mục</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<p style="text-align:right;"><strong>Giá trị trước VAT:</strong> ' + fmtVnd(subTotal) + '<br><strong>VAT (' + vatPct + '%):</strong> ' + fmtVnd(vatAmt) + '<br><strong>TỔNG CỘNG:</strong> ' + fmtVnd(grandTotal) + '</p>' +
