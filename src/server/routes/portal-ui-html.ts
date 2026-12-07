@@ -906,23 +906,23 @@ export function renderPortalHtml(): string {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      z-index: 100;
+      z-index: 10001;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
     .toast {
-      background: var(--text-main);
-      color: #fff;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(6px);
+      color: var(--text-muted);
       padding: 12px 16px;
       border-radius: var(--radius-md);
       font-size: 13px;
-      font-weight: 500;
-      box-shadow: 0 10px 25px rgba(43, 40, 35, 0.18);
+      font-weight: 400;
       max-width: 380px;
     }
-    .toast.err { background: var(--danger); }
-    .toast.ok { background: #111827; }
+    .toast.err { background: rgba(254, 242, 242, 0.75); color: #C2625C; }
 
     /* PRINT A4 LANDSCAPE */
     /* GIAO DIỆN VUÔNG: bỏ bo góc toàn trang (giữ tròn riêng chấm trạng thái) */
