@@ -1,0 +1,240 @@
+// Giao diện tab "NCC & Freelancer" của Portal. Script nằm trong template literal: tránh dấu backslash.
+export const VENDOR_PANEL_HTML = `<section class="panel" id="panel-vendors">
+          <div id="vendor-list-view">
+            <div class="section">
+              <div class="section-head">
+                <div>
+                  <div class="section-title">Hồ sơ Nhà cung cấp &amp; Freelancer</div>
+                  <div class="section-hint">Bấm vào một dòng để xem thông tin, giấy tờ và các khoản chi phí.</div>
+                </div>
+                <div class="section-actions">
+                  <div class="segmented-tabs" id="vendor-filter">
+                    <button class="btn btn-sm btn-soft" data-type="" onclick="setVendorFilter(this)">Tất cả</button>
+                    <button class="btn btn-sm" data-type="supplier" onclick="setVendorFilter(this)">Nhà cung cấp</button>
+                    <button class="btn btn-sm" data-type="freelancer" onclick="setVendorFilter(this)">Freelancer</button>
+                  </div>
+                  <button class="btn btn-primary btn-sm" onclick="openVendorForm(0)">+ Thêm đối tác</button>
+                </div>
+              </div>
+              <div class="table-scroll"><table class="grid-table">
+                <colgroup><col style="width:25%"><col style="width:13%"><col style="width:13%"><col style="width:18%"><col style="width:9%"><col style="width:10%"><col style="width:12%"></colgroup>
+                <thead><tr><th>Tên</th><th>Loại</th><th>MST / CCCD</th><th>Liên hệ</th><th class="mid">Giấy tờ</th><th class="mid">Khoản chi</th><th class="num">Tổng chi phí</th></tr></thead>
+                <tbody id="vendor-rows"></tbody>
+              </table></div>
+            </div>
+            <div class="section" id="vendor-unlinked" style="display:none;">
+              <div class="section-head"><div>
+                <div class="section-title">Tên trong chi phí chưa có hồ sơ</div>
+                <div class="section-hint">Tạo hồ sơ mới, hoặc gộp vào hồ sơ đã có nếu chỉ là cách viết khác.</div>
+              </div></div>
+              <div class="table-scroll"><table class="grid-table">
+                <colgroup><col style="width:51%"><col style="width:27%"><col style="width:10%"><col style="width:12%"></colgroup>
+                <thead><tr><th>Tên đang ghi</th><th>Thao tác</th><th class="mid">Khoản chi</th><th class="num">Tổng chi phí</th></tr></thead>
+                <tbody id="vendor-unlinked-rows"></tbody>
+              </table></div>
+            </div>
+          </div>
+          <div id="vendor-detail-view" style="display:none;"></div>
+          <div id="vendor-modal" style="display:none; position:fixed; inset:0; background:rgba(43,40,35,0.45); backdrop-filter:blur(3px); z-index:999; align-items:center; justify-content:center; padding:20px;">
+            <div id="vendor-modal-box" role="dialog" aria-modal="true" style="background:var(--bg-surface); border:1px solid var(--border); width:100%; max-width:680px; max-height:92vh; overflow:auto; padding:24px; box-shadow:0 24px 60px rgba(43,40,35,0.2);"></div>
+          </div>
+        </section>`;
+
+export const VENDOR_SCRIPT = `<script>
+  var vendorData = { vendors: [], unlinked: [] };
+  var vendorFilter = '';
+  var vendorDetail = null;
+  var vendorReturn = null; // khác null khi mở hồ sơ từ bảng chi phí của một dự án
+  // Popup dùng được từ mọi tab (kể cả bảng chi phí dự án)
+  document.body.appendChild(document.getElementById('vendor-modal'));
+  var VENDOR_DOC_TYPES = {
+    purchase_order: 'Đơn đặt hàng', contract: 'Hợp đồng', delivery: 'Biên bản bàn giao', stock_out: 'Phiếu xuất kho',
+    acceptance: 'Biên bản nghiệm thu', invoice: 'Hoá đơn / Chứng từ thanh toán', legal: 'Hồ sơ pháp lý', other: 'Khác'
+  };
+  var VENDOR_STATUSES = { draft: 'Nháp', sent: 'Đã gửi', signed: 'Đã ký' };
+  var VENDOR_FIELDS = [
+    ['name', 'Tên nhà cung cấp / Freelancer *'], ['tax_code', 'Mã số thuế'], ['id_number', 'Số CCCD (freelancer)'],
+    ['address', 'Địa chỉ'], ['representative', 'Người đại diện'], ['position', 'Chức vụ'], ['phone', 'Điện thoại'],
+    ['email', 'Email'], ['bank_account', 'Số tài khoản'], ['bank_name', 'Ngân hàng'], ['bank_holder', 'Chủ tài khoản'], ['notes', 'Ghi chú']
+  ];
+
+  function vendorMoney(n) { return Number(n || 0).toLocaleString('vi-VN') + ' ₫'; }
+  function vendorTypeLabel(t) { return t === 'freelancer' ? 'Freelancer' : 'Nhà cung cấp'; }
+  function vendorOptions(map, selected) {
+    return Object.keys(map).map(function(k) {
+      return '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
+    }).join('');
+  }
+  function vendorShow(view) {
+    closeVendorModal();
+    ['list', 'detail'].forEach(function(v) {
+      document.getElementById('vendor-' + v + '-view').style.display = v === view ? '' : 'none';
+    });
+  }
+  function closeVendorModal() { document.getElementById('vendor-modal').style.display = 'none'; }
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeVendorModal(); });
+  function vendorApi(url, options) {
+    return fetch('/portal/api/vendors' + url, options).then(function(r) { return r.json(); }).then(function(d) {
+      if (!d.ok) throw new Error(d.error || 'Có lỗi xảy ra');
+      return d;
+    }).catch(function(e) { showToast(e.message, true); throw e; });
+  }
+  function vendorSend(url, method, body) {
+    return vendorApi(url, { method: method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  }
+
+  // Gợi ý cho mọi ô chọn NCC / Freelancer (SLA sản phẩm, SLA dự án, chi phí)
+  function refreshPartnerOptions() {
+    var dl = document.getElementById('vendor-datalist');
+    if (!dl) return;
+    fetch('/portal/api/vendors').then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      if (!d || !d.vendors) return;
+      var seen = {};
+      function option(name, group) {
+        if (seen[name]) return '';
+        seen[name] = true;
+        return '<option value="' + esc(name) + '" data-group="' + group + '"></option>';
+      }
+      var html = '';
+      ['supplier', 'freelancer'].forEach(function(type) {
+        d.vendors.forEach(function(v) {
+          if (v.partner_type === type) html += option(v.name, type === 'supplier' ? 'Nhà cung cấp' : 'Freelancer');
+        });
+      });
+      var others = d.unlinked.map(function(u) { return u.name; });
+      if (typeof projectCostsData !== 'undefined' && projectCostsData) others = others.concat(projectCostsData.knownVendors || []);
+      others.forEach(function(n) { html += option(n, 'Chưa có hồ sơ'); });
+      dl.innerHTML = html;
+    }).catch(function() {});
+  }
+
+  function loadVendorsTab() {
+    vendorShow('list');
+    return vendorApi('').then(function(d) { vendorData = d; renderVendorList(); });
+  }
+  function setVendorFilter(btn) {
+    vendorFilter = btn.getAttribute('data-type');
+    document.querySelectorAll('#vendor-filter .btn').forEach(function(b) { b.classList.toggle('btn-soft', b === btn); });
+    renderVendorList();
+  }
+  function renderVendorList() {
+    var rows = vendorData.vendors.filter(function(v) { return !vendorFilter || v.partner_type === vendorFilter; });
+    document.getElementById('vendor-rows').innerHTML = rows.map(function(v) {
+      return '<tr style="cursor:pointer;" onclick="openVendor(' + v.id + ')"><td><strong>' + esc(v.name) + '</strong></td><td>' +
+        vendorTypeLabel(v.partner_type) + '</td><td>' + esc(v.tax_code || v.id_number || '—') + '</td><td>' +
+        esc([v.representative, v.phone].filter(Boolean).join(' - ') || '—') + '</td><td class="mid">' + v.file_count + '</td><td class="mid">' +
+        v.cost_count + '</td><td class="num">' + vendorMoney(v.cost_total) + '</td></tr>';
+    }).join('') || '<tr><td colspan="7">Chưa có hồ sơ nào. Bấm "+ Thêm đối tác" để tạo.</td></tr>';
+
+    document.getElementById('vendor-unlinked').style.display = vendorData.unlinked.length ? '' : 'none';
+    var choices = vendorData.vendors.map(function(v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('');
+    document.getElementById('vendor-unlinked-rows').innerHTML = vendorData.unlinked.map(function(u, i) {
+      return '<tr><td>' + esc(u.name) + '</td><td><div class="row-actions">' +
+        '<button class="btn btn-sm" onclick="openVendorForm(0, ' + i + ')">Tạo hồ sơ</button> ' +
+        (choices ? '<select class="select" style="height:30px;" onchange="linkVendorName(' + i + ', this.value)"><option value="">Gộp vào…</option>' + choices + '</select>' : '') +
+        '</div></td><td class="mid">' + u.cost_count + '</td><td class="num">' + vendorMoney(u.cost_total) + '</td></tr>';
+    }).join('');
+  }
+  function linkVendorName(index, vendorId) {
+    var item = vendorData.unlinked[index];
+    var target = vendorData.vendors.find(function(v) { return String(v.id) === vendorId; });
+    if (!item || !target) return;
+    if (!confirm('Đổi ' + item.cost_count + ' khoản chi đang ghi "' + item.name + '" thành "' + target.name + '"?')) { renderVendorList(); return; }
+    vendorSend('/' + target.id + '/link-name', 'POST', { name: item.name }).then(loadVendorsTab);
+  }
+
+  function openVendorForm(id, unlinkedIndex) {
+    var source = id ? vendorDetail.vendor : { partner_type: 'supplier' };
+    if (unlinkedIndex !== undefined) {
+      var raw = vendorData.unlinked[unlinkedIndex].name;
+      source = { name: raw, partner_type: raw.toLowerCase().indexOf('freelance') >= 0 ? 'freelancer' : 'supplier' };
+    }
+    var fields = VENDOR_FIELDS.map(function(f) {
+      var wide = f[0] === 'name' || f[0] === 'address' || f[0] === 'notes' ? ' style="grid-column:1 / -1;"' : '';
+      return '<div class="field"' + wide + '><label>' + f[1] + '</label><input class="input" id="vf-' + f[0] + '" value="' + esc(source[f[0]] || '') + '"></div>';
+    }).join('');
+    document.getElementById('vendor-modal-box').innerHTML =
+      '<div class="section-head"><div class="section-title">' + (id ? 'Sửa hồ sơ' : 'Thêm đối tác mới') + '</div></div>' +
+      '<div class="form-grid"><div class="field"><label>Loại đối tác</label><select class="select" id="vf-partner_type">' +
+      vendorOptions({ supplier: 'Nhà cung cấp', freelancer: 'Freelancer' }, source.partner_type) + '</select></div>' + fields + '</div>' +
+      '<div class="section-actions" style="margin-top:18px; justify-content:flex-end;"><button class="btn btn-sm" onclick="closeVendorModal()">Huỷ</button><button class="btn btn-primary btn-sm" onclick="saveVendor(' + id + ', ' +
+      (unlinkedIndex === undefined ? -1 : unlinkedIndex) + ')">Lưu hồ sơ</button></div>';
+    document.getElementById('vendor-modal').style.display = 'flex';
+    document.getElementById('vf-name').focus();
+  }
+  function saveVendor(id, unlinkedIndex) {
+    var body = { partner_type: document.getElementById('vf-partner_type').value };
+    VENDOR_FIELDS.forEach(function(f) { body[f[0]] = document.getElementById('vf-' + f[0]).value; });
+    var alias = unlinkedIndex >= 0 ? vendorData.unlinked[unlinkedIndex].name : '';
+    vendorSend(id ? '/' + id : '', id ? 'PATCH' : 'POST', body).then(function(d) {
+      var vendorId = id || d.id;
+      var linked = alias && alias !== body.name.trim() ? vendorSend('/' + vendorId + '/link-name', 'POST', { name: alias }) : Promise.resolve();
+      return linked.then(function() { showToast('Đã lưu hồ sơ'); return openVendor(vendorId); });
+    });
+  }
+
+  function openVendor(id) {
+    return vendorApi('/' + id).then(function(d) { vendorDetail = d; renderVendorDetail(); vendorShow('detail'); });
+  }
+  function renderVendorDetail() {
+    var v = vendorDetail.vendor;
+    var info = VENDOR_FIELDS.slice(1).filter(function(f) { return v[f[0]]; }).map(function(f) {
+      return '<div><div class="section-hint">' + f[1].replace(' (freelancer)', '') + '</div><div>' + esc(v[f[0]]) + '</div></div>';
+    }).join('') || '<div class="section-hint">Chưa có thông tin. Bấm "Sửa hồ sơ" để bổ sung.</div>';
+    var files = vendorDetail.files.map(function(f) {
+      return '<tr><td><a href="/portal/api/vendors/' + v.id + '/files/' + f.id + '" target="_blank" rel="noopener">' + esc(f.file_name) + '</a></td><td>' +
+        esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + '</td><td><select class="select" style="height:30px;" onchange="setVendorFileStatus(' + f.id + ', this.value)">' +
+        vendorOptions(VENDOR_STATUSES, f.status) + '</select></td><td class="num">' + Math.max(1, Math.round(f.file_size / 1024)) + ' KB</td><td>' +
+        String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
+    }).join('') || '<tr><td colspan="6">Chưa có giấy tờ nào.</td></tr>';
+    var costs = vendorDetail.costs.map(function(x) {
+      return '<tr><td>' + esc(x.project_name || '—') + '</td><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
+        '</td><td>' + esc(x.payment_status || '') + '</td><td class="num">' + vendorMoney(x.cost_amount) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5">Chưa có khoản chi nào ghi tên đối tác này.</td></tr>';
+
+    document.getElementById('vendor-detail-view').innerHTML =
+      '<div class="section-actions" style="margin-bottom:12px;">' + (vendorReturn ? '<button class="btn btn-primary btn-sm" onclick="backToProject()">← Quay lại dự án</button>' : '') +
+      '<button class="btn btn-sm" onclick="loadVendorsTab()">' + (vendorReturn ? 'Danh sách đối tác' : '← Danh sách') + '</button></div>' +
+      '<div class="section"><div class="section-head"><div><div class="section-title">' + esc(v.name) + '</div><div class="section-hint">' +
+      vendorTypeLabel(v.partner_type) + '</div></div><div class="section-actions"><button class="btn btn-sm" onclick="openVendorForm(' + v.id +
+      ')">Sửa hồ sơ</button><button class="btn btn-sm" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
+      '<div class="info-grid">' + info + '</div></div>' +
+      (v.partner_type === 'supplier' ? '<div class="section" id="vendor-orders"></div>' : '') +
+      '<div class="section"><div class="section-head"><div><div class="section-title">Giấy tờ lưu trữ</div>' +
+      '<div class="section-hint">PDF, ảnh, Word, Excel — tối đa 15MB mỗi file.</div></div><div class="section-actions">' +
+      '<select class="select" id="vendor-doc-type">' + vendorOptions(VENDOR_DOC_TYPES, 'contract') + '</select>' +
+      '<select class="select" id="vendor-doc-status">' + vendorOptions(VENDOR_STATUSES, 'signed') + '</select>' +
+      '<input type="file" id="vendor-doc-input" style="display:none;" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="uploadVendorFile(this)">' +
+      '<button class="btn btn-primary btn-sm" onclick="vendorPickFile()">+ Tải file lên</button></div></div>' +
+      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:10%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th>Tên file</th><th>Loại giấy tờ</th><th>Trạng thái</th><th class="num">Dung lượng</th><th>Ngày tải</th><th class="num">Thao tác</th></tr></thead><tbody>' +
+      files + '</tbody></table></div></div>' +
+      '<div class="section"><div class="section-head"><div class="section-title">Khoản chi theo dự án</div></div>' +
+      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:20%"><col style="width:12%"></colgroup><thead><tr><th>Dự án</th><th>Hạng mục</th><th>Số lượng</th><th>Thanh toán</th><th class="num">Chi phí</th></tr></thead><tbody>' +
+      costs + '</tbody></table></div></div>';
+    if (v.partner_type === 'supplier') loadVendorOrders(v.id);
+  }
+  function vendorPickFile() { document.getElementById('vendor-doc-input').click(); }
+  function uploadVendorFile(input) {
+    if (!input.files.length) return;
+    var id = vendorDetail.vendor.id;
+    var form = new FormData();
+    form.append('file', input.files[0]);
+    form.append('doc_type', document.getElementById('vendor-doc-type').value);
+    form.append('status', document.getElementById('vendor-doc-status').value);
+    input.value = '';
+    vendorApi('/' + id + '/files', { method: 'POST', body: form }).then(function() { showToast('Đã tải giấy tờ lên'); return openVendor(id); });
+  }
+  function setVendorFileStatus(fileId, status) {
+    vendorSend('/' + vendorDetail.vendor.id + '/files/' + fileId, 'PATCH', { status: status }).then(function() { showToast('Đã cập nhật trạng thái'); });
+  }
+  function deleteVendorFile(fileId) {
+    var id = vendorDetail.vendor.id;
+    if (!confirm('Xoá hẳn giấy tờ này? Không khôi phục được.')) return;
+    vendorApi('/' + id + '/files/' + fileId, { method: 'DELETE' }).then(function() { return openVendor(id); });
+  }
+  function deleteVendor() {
+    var v = vendorDetail.vendor;
+    if (!confirm('Xoá hồ sơ "' + v.name + '" cùng ' + vendorDetail.files.length + ' giấy tờ? Không khôi phục được. Các khoản chi vẫn giữ nguyên.')) return;
+    vendorApi('/' + v.id, { method: 'DELETE' }).then(loadVendorsTab);
+  }
+  </script>`;

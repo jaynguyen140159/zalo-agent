@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { Hono } from "hono";
+import { cleanupTestEnv, setupTestEnv } from "../../shared/test-env-setup.js";
+
+let dataDir: string;
+let app: Hono;
+let database: typeof import("../../conversation/database.js");
+
+before(async () => {
+  dataDir = setupTestEnv({ DASHBOARD_PASSWORD: "portal-vendor-test-password-123" });
+  database = await import("../../conversation/database.js");
+  const { portalRoutes } = await import("./portal-routes.js");
+  app = new Hono();
+  app.route("/portal", portalRoutes);
+});
+
+after(() => {
+  database.closeDatabase();
+  cleanupTestEnv(dataDir);
+});
+
+const base = "/portal/api/vendors";
+const send = (url: string, method: string, body: unknown) =>
+  app.request(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+describe("Hồ sơ NCC / Freelancer", () => {
+  it("tạo hồ sơ, gộp tên gõ tay, đổi tên kéo theo chi phí, tải và xoá giấy tờ", async () => {
+    database.db
+      .prepare("INSERT INTO pm_project_costs (project_id, item_name, vendor_name, cost_amount) VALUES (1, 'In hộp', 'Xuong in cu', 500)")
+      .run();
+
+    const created = (await (await send(base, "POST", { name: "Xưởng In Mới", tax_code: "0101" })).json()) as { id: number };
+    assert.equal((await send(base, "POST", { name: "xưởng in mới" })).status, 409);
+
+    await send(`${base}/${created.id}/link-name`, "POST", { name: "Xuong in cu" });
+    await send(`${base}/${created.id}`, "PATCH", { name: "Xưởng In ABC" });
+    const detail = (await (await app.request(`${base}/${created.id}`)).json()) as {
+      vendor: { tax_code: string };
+      costs: unknown[];
+    };
+    assert.equal(detail.vendor.tax_code, "0101");
+    assert.equal(detail.costs.length, 1);
+
+    const upload = (name: string) => {
+      const form = new FormData();
+      form.append("file", new File(["noi dung"], name));
+      form.append("doc_type", "contract");
+      return app.request(`${base}/${created.id}/files`, { method: "POST", body: form });
+    };
+    assert.equal((await upload("ma-doc.html")).status, 400);
+    assert.equal((await upload("Hợp đồng.pdf")).status, 200);
+
+    const withFile = (await (await app.request(`${base}/${created.id}`)).json()) as { files: Array<{ id: number }> };
+    const fileUrl = `${base}/${created.id}/files/${withFile.files[0]?.id}`;
+    const download = await app.request(fileUrl);
+    assert.equal(await download.text(), "noi dung");
+    assert.equal(download.headers.get("content-type"), "application/pdf");
+
+    await app.request(fileUrl, { method: "DELETE" });
+    assert.equal((await app.request(fileUrl)).status, 404);
+  });
+
+  it("đơn đặt hàng: giao nhiều đợt, không cho giao vượt, khoá sửa đơn sau khi giao", async () => {
+    const vendor = (await (await send(base, "POST", { name: "NCC Hộp quà" })).json()) as { id: number };
+    const orders = "/portal/api/vendor-orders";
+    const items = [{ name: "Hộp quà", unit: "cái", quantity: 500, unit_price: 20000, vat_rate: 8 }];
+    const order = (await (await send(orders, "POST", { vendor_id: vendor.id, items })).json()) as { id: number };
+    const load = async () =>
+      (
+        (await (await app.request(`${orders}?vendor_id=${vendor.id}`)).json()) as {
+          orders: Array<{ items: Array<{ id: number; delivered: number }> }>;
+        }
+      ).orders[0]?.items[0];
+    const itemId = (await load())?.id;
+    const ship = (quantity: number) =>
+      send(`${orders}/${order.id}/deliveries`, "POST", { items: [{ item_id: itemId, quantity }] });
+
+    assert.equal((await ship(250)).status, 200);
+    assert.equal((await ship(251)).status, 400);
+    assert.equal((await ship(250)).status, 200);
+    assert.equal((await ship(1)).status, 400);
+    assert.equal((await load())?.delivered, 500);
+    assert.equal((await send(`${orders}/${order.id}`, "PATCH", { items })).status, 409);
+    assert.equal((await app.request(`${base}/${vendor.id}`, { method: "DELETE" })).status, 409);
+  });
+
+  it("nối khoản chi với đơn đặt hàng, xoá đơn thì gỡ nối", async () => {
+    const vendor = (await (await send(base, "POST", { name: "NCC Nối đơn" })).json()) as { id: number };
+    const cost = database.db
+      .prepare(
+        "INSERT INTO pm_project_costs (project_id, item_name, vendor_name, cost_amount, quantity) VALUES (77, 'Tua rua', 'NCC Nối đơn', 1000, 3) RETURNING id",
+      )
+      .get() as { id: number };
+    const orders = "/portal/api/vendor-orders";
+    const items = [{ name: "Tua rua", quantity: 3, unit_price: 1000 }];
+    const order = (await (await send(orders, "POST", { vendor_id: vendor.id, items, cost_ids: [cost.id] })).json()) as {
+      id: number;
+    };
+    const links = async () =>
+      ((await (await app.request(`${orders}/cost-links?project_id=77`)).json()) as { links: Array<{ order_id: number | null }> })
+        .links;
+    assert.equal((await links())[0]?.order_id, order.id);
+    await app.request(`${orders}/${order.id}`, { method: "DELETE" });
+    assert.equal((await links())[0]?.order_id, null);
+  });
+});

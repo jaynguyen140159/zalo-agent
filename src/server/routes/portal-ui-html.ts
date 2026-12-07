@@ -1,6 +1,10 @@
 import { KM_LOGO_DATA_URL } from "./km-logo-data.js";
 import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 
+import { PROJECT_COSTS_SCRIPT } from "./portal-project-costs-ui.js";
+import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
+import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
+
 export function renderPortalHtml(): string {
   return `<!DOCTYPE html>
 <html lang="vi">
@@ -20,9 +24,9 @@ export function renderPortalHtml(): string {
       --bg-subtle: #FAF9F6;
       --bg-sidebar: #FFFFFF;
 
-      --primary: #2B2823;
-      --primary-hover: #433E36;
-      --primary-ring: rgba(43, 40, 35, 0.14);
+      --primary: #800020;
+      --primary-hover: #660019;
+      --primary-ring: rgba(128, 0, 32, 0.18);
       --accent: #C9951B;
       --accent-soft: #FBF3DC;
 
@@ -458,11 +462,10 @@ export function renderPortalHtml(): string {
       background: rgba(255, 255, 255, 0.7);
       color: var(--text-main);
     }
-    .segmented-tabs .btn.btn-soft {
-      background: var(--bg-surface);
-      color: var(--primary);
-      border-color: var(--border);
-      box-shadow: var(--shadow-sm);
+    .segmented-tabs .btn.btn-soft, .segmented-tabs .btn.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
     }
 
     /* DETERMINISTIC QUOTE META GRID (No jagged 5+4 orphan rows) */
@@ -922,6 +925,78 @@ export function renderPortalHtml(): string {
     .toast.ok { background: #111827; }
 
     /* PRINT A4 LANDSCAPE */
+    /* GIAO DIỆN VUÔNG: bỏ bo góc toàn trang (giữ tròn riêng chấm trạng thái) */
+    *, *::before, *::after { border-radius: 0 !important; }
+    .dot { border-radius: 50% !important; }
+
+    /* Mục đang chọn lấp đầy ô, không chừa khoảng hở */
+    .nav-list { padding: 0; gap: 0; }
+    .nav-item { height: 42px; border-width: 1px 0; padding: 0 18px; }
+    .segmented-tabs { padding: 0; gap: 0; }
+    .segmented-tabs .btn { height: 34px; border-width: 0; }
+
+    /* DROPDOWN & LỊCH ĐỒNG BỘ */
+    select:not([multiple]) {
+      appearance: none; -webkit-appearance: none; cursor: pointer; font-family: inherit; color: var(--text-main);
+      border: 1px solid var(--border-input); background-color: var(--bg-surface);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important; background-position: right 8px center !important; padding-right: 26px !important;
+    }
+    @media (pointer: fine) {
+      input[type="date"] {
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpath d='M3 5h18v16H3zM3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important; background-position: right 8px center !important; padding-right: 28px !important;
+      }
+      input[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+    }
+    .kp-pop { position: fixed; z-index: 3000; background: var(--bg-surface); border: 1px solid var(--primary); box-shadow: 0 10px 28px rgba(43,40,35,0.16); font-size: 13px; color: var(--text-main); }
+    .kp-list { max-height: 264px; overflow-y: auto; }
+    .kp-group { padding: 8px 12px 4px; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .kp-opt { display: block; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; color: inherit; padding: 8px 12px; cursor: pointer; }
+    .kp-opt.is-focus { background: var(--aux-muted); }
+    .kp-opt.is-selected { background: var(--primary); color: #fff; font-weight: 600; }
+    .kp-opt:disabled { opacity: 0.4; cursor: default; }
+    .kp-cal { width: 268px; }
+    .kp-head { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+    .kp-title { flex: 1; text-align: center; font-weight: 700; }
+    .kp-nav, .kp-foot button { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+    .kp-nav { width: 34px; height: 36px; font-size: 16px; }
+    .kp-grid { display: grid; grid-template-columns: repeat(7, 1fr); padding: 6px; }
+    .kp-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
+    .kp-day { height: 32px; border: 1px solid transparent; background: transparent; font: inherit; color: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .kp-day:hover, .kp-day:focus-visible, .kp-nav:hover, .kp-foot button:hover { background: var(--aux-muted); }
+    .kp-day.is-out { color: var(--text-muted); opacity: 0.55; }
+    .kp-day.is-today { border-color: var(--accent); font-weight: 700; }
+    .kp-day.is-selected { background: var(--primary); color: #fff; opacity: 1; font-weight: 700; }
+    .kp-day:disabled { opacity: 0.25; cursor: default; }
+    .kp-foot { display: flex; border-top: 1px solid var(--border); }
+    .kp-foot button { flex: 1; height: 34px; font-weight: 600; }
+
+    /* Bảng cột cố định: tiêu đề và dữ liệu luôn thẳng hàng, các bảng chồng nhau cùng lưới cột */
+    .grid-table { table-layout: fixed; min-width: 820px; }
+    .grid-table th, .grid-table td { text-align: left; vertical-align: middle; padding: 10px 14px; overflow-wrap: anywhere; }
+    .grid-table th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .grid-table .num { text-align: right; white-space: nowrap; overflow-wrap: normal; padding-left: 6px; }
+    .grid-table .mid { text-align: center; }
+    .grid-table td .btn, .grid-table td .select { height: 30px; }
+    .grid-table td .select { width: 100%; }
+    .grid-table .row-actions { display: flex; gap: 8px; }
+    .grid-table .row-actions .btn { flex-shrink: 0; }
+    .grid-table .row-actions .select { flex: 1; min-width: 0; }
+    #panel-vendors .section-actions .btn, #panel-vendors .section-actions .select, #panel-vendors .segmented-tabs { height: 34px; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; overflow-wrap: anywhere; }
+    @media (max-width: 960px) { .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* Nhóm chức năng trên sidebar */
+    .nav-group { flex-shrink: 0; height: 30px; padding: 10px 18px 0; border-top: 1px solid var(--border); margin-top: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+    .nav-group:first-child { border-top: 0; margin-top: 0; }
+    @media (min-width: 961px) {
+      .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group { height: 9px; padding: 0; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group:first-child { height: 4px; }
+      .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group span { display: none; }
+    }
+
     /* SIDEBAR THU GỌN: chỉ hiện icon, rê chuột (hoặc Tab bàn phím) thì mở đầy đủ */
     @media (min-width: 961px) {
       .sidebar { width: 68px; overflow: hidden; transition: width 0.18s ease; }
@@ -930,7 +1005,7 @@ export function renderPortalHtml(): string {
       /* Mở sidebar thì đẩy nội dung sang phải, không đè lên */
       .sidebar:hover ~ .main-area, .sidebar:has(:focus-visible) ~ .main-area { margin-left: 252px; }
       .sidebar .brand { padding: 0 16px; }
-      .sidebar .nav-item { padding: 0 14px; }
+      .sidebar .nav-item { padding: 0 24px; }
       .sidebar .brand-text, .sidebar .nav-label { opacity: 0; white-space: nowrap; transition: opacity 0.12s ease; }
       .sidebar:hover .brand-text, .sidebar:hover .nav-label,
       .sidebar:has(:focus-visible) .brand-text, .sidebar:has(:focus-visible) .nav-label { opacity: 1; }
@@ -1077,12 +1152,17 @@ export function renderPortalHtml(): string {
       </div>
 
       <nav class="nav-list">
+        <div class="nav-group"><span>Đối tác &amp; Danh mục</span></div>
         <button class="nav-item active" data-tab="customers" onclick="switchTab('customers')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span><span class="nav-label">1. Khách hàng &amp; Dự án</span>
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></span><span class="nav-label">Khách hàng &amp; Dự án</span>
+        </button>
+        <button class="nav-item" data-tab="vendors" onclick="switchTab('vendors')">
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg></span><span class="nav-label">NCC &amp; Freelancer</span>
         </button>
         <button class="nav-item" data-tab="products" onclick="switchTab('products')">
-          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></span><span class="nav-label">2. Sản phẩm &amp; SLA chuẩn</span>
+          <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></span><span class="nav-label">Sản phẩm &amp; SLA chuẩn</span>
         </button>
+        <div class="nav-group"><span>Mảng kinh doanh</span></div>
         <button class="nav-item" data-tab="projects" data-bu="KM Gift" onclick="openBusinessUnit('KM Gift')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg></span><span class="nav-label">Tổng quan Khởi Minh Gift</span>
         </button>
@@ -1092,12 +1172,14 @@ export function renderPortalHtml(): string {
         <button class="nav-item" data-tab="projects" data-bu="Homeplanner" onclick="openBusinessUnit('Homeplanner')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span><span class="nav-label">Tổng quan Homeplanner</span>
         </button>
+        <div class="nav-group"><span>Theo dõi &amp; Tài liệu</span></div>
         <button class="nav-item" data-tab="tracker" onclick="switchTab('tracker')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-chart"/></svg></span><span class="nav-label">Theo dõi tiến độ chung</span>
         </button>
         <button class="nav-item" data-tab="drive" onclick="switchTab('drive')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg></span><span class="nav-label">Kho tài liệu &amp; Drive</span>
         </button>
+        <div class="nav-group admin-only" style="display:none;"><span>Zalo Bot</span></div>
         <button class="nav-item admin-only" id="nav-admin-mention" data-tab="mention" style="display:none;" onclick="switchTab('mention')">
           <span class="nav-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="nav-label">Nhắc việc &amp; Gửi tin Bot</span>
         </button>
@@ -1453,32 +1535,26 @@ export function renderPortalHtml(): string {
                 <div class="section-actions">
                   <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(true)" title="Chọn tất cả hạng mục vào Báo giá"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Chọn tất cả BG</button>
                   <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(false)" title="Bỏ chọn tất cả hạng mục"><svg class="ic" aria-hidden="true"><use href="#ic-square"/></svg> Bỏ chọn hết</button>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="openOrderFromCosts()">Tạo đơn đặt hàng</button>
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
                 </div>
               </div>
               <div class="table-scroll">
-                <table>
+                <table class="grid-table" style="min-width:940px;">
+                  <colgroup><col style="width:7%"><col style="width:25%"><col style="width:17%"><col style="width:13%"><col style="width:13%"><col style="width:11%"><col style="width:14%"></colgroup>
                   <thead>
                     <tr>
                       <th style="width:68px; text-align:center;" title="Tick để chọn sản phẩm/hạng mục đưa vào file Báo giá"><label style="display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; font-size:11px; margin:0;"><span>Báo giá</span><input type="checkbox" id="chk-all-costs-quote" onchange="toggleAllCostsInQuote(this.checked)"></label></th>
-                      <th style="min-width:130px;">Sản phẩm</th>
-                      <th style="min-width:128px;">Ảnh SP (Báo giá)</th>
-                      <th style="min-width:240px;">Hạng mục &amp; Quy cách (Hiển thị đầy đủ)</th>
-                      <th>Freelancer / NCC</th>
-                      <th>SLA (ngày)</th>
-                      <th>Chi phí (VND)<br><span style="font-weight:400; font-size:10px; color:var(--text-muted);">(Gồm VAT/TNCN)</span></th>
-                      <th style="min-width:105px;">VAT Chi phí</th>
-                      <th>SL</th>
-                      <th>Hệ số</th>
-                      <th>Đơn giá báo khách</th>
-                      <th>Thành tiền</th>
-                      <th style="min-width:170px;">HĐ / Hóa đơn chứng từ</th>
-                      <th>Trạng thái</th>
-                      <th>Xóa</th>
+                      <th>Hạng mục</th>
+                      <th>NCC / Freelancer</th>
+                      <th class="num">Chi phí / đơn vị</th>
+                      <th class="num">Báo khách</th>
+                      <th>Chứng từ</th>
+                      <th>Thanh toán</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
-                    <tr><td colspan="15" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1528,7 +1604,7 @@ export function renderPortalHtml(): string {
                   </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">
+                  <div class="segmented-tabs">
                     <button class="btn btn-sm btn-soft cust-bu-pill" data-bu="ALL" onclick="setCustomerBuFilter('ALL')">Tất cả</button>
                     <button class="btn btn-sm cust-bu-pill" data-bu="KM Gift" onclick="setCustomerBuFilter('KM Gift')"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg> KM Gift</button>
                     <button class="btn btn-sm cust-bu-pill" data-bu="KM Brand" onclick="setCustomerBuFilter('KM Brand')"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg> KM Brand</button>
@@ -1612,7 +1688,7 @@ export function renderPortalHtml(): string {
             <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
               <button class="btn btn-sm" onclick="backToCustomersMaster()">← Quay lại Danh sách Khách hàng</button>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">
+                <div class="segmented-tabs">
                   <button class="btn btn-sm btn-soft cust-det-bu-pill" data-bu="ALL" onclick="setCustomerDetailBuFilter('ALL')">Tất cả</button>
                   <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Gift" onclick="setCustomerDetailBuFilter('KM Gift')"><svg class="ic" aria-hidden="true"><use href="#ic-gift"/></svg> KM Gift</button>
                   <button class="btn btn-sm cust-det-bu-pill" data-bu="KM Brand" onclick="setCustomerDetailBuFilter('KM Brand')"><svg class="ic" aria-hidden="true"><use href="#ic-sparkles"/></svg> KM Brand</button>
@@ -1766,6 +1842,8 @@ export function renderPortalHtml(): string {
         </section>
 
         <!-- TAB SẢN PHẨM & TIMELINE SLA CHUẨN -->
+        ${VENDOR_PANEL_HTML}
+
         <section class="panel" id="panel-products">
           <div class="card">
             <div class="card-header">
@@ -1778,12 +1856,12 @@ export function renderPortalHtml(): string {
               <button class="btn btn-primary btn-sm" onclick="openProductCreatorModal()">+ Tạo sản phẩm mới</button>
             </div>
 
-            <div class="card-body" style="display:grid; grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); gap:16px; align-items:start;">
-              <div>
-                <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase;">Danh sách sản phẩm</div>
-                <div id="products-catalog-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div class="card-body" style="display:grid; grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); gap:0; align-items:stretch; padding:0;">
+              <div style="border-right:1px solid var(--border); min-width:0;">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted); padding:14px 16px 10px; border-bottom:1px solid var(--border); text-transform:uppercase;">Danh sách sản phẩm</div>
+                <div id="products-catalog-list" style="display:flex; flex-direction:column;"></div>
               </div>
-              <div id="product-sla-inspector" style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:12px; padding:16px;">
+              <div id="product-sla-inspector" style="background:var(--bg-subtle); padding:16px; min-width:0;">
                 <div style="color:var(--text-muted); font-size:13px;">Chọn một sản phẩm bên trái để xem, dự tính thử &amp; chỉnh sửa timeline SLA.</div>
               </div>
             </div>
@@ -2314,6 +2392,7 @@ export function renderPortalHtml(): string {
       var titles = {
         projects: 'Dự án ' + buDisplayName(activeBu),
         customers: 'Khách hàng & Tính Lợi Nhuận Dự Án',
+        vendors: 'Nhà cung cấp & Freelancer',
         products: 'Danh mục Sản phẩm & SLA chuẩn',
         tracker: 'Theo dõi tiến độ công việc',
         drive: 'Kho tài liệu & Google Drive AI',
@@ -2336,6 +2415,9 @@ export function renderPortalHtml(): string {
       document.getElementById('sidebar').classList.remove('open');
       if (tab === 'projects') loadProjectsData(activeProjectId);
       if (tab === 'customers') loadCustomersTab();
+      vendorReturn = null;
+      refreshPartnerOptions();
+      if (tab === 'vendors') loadVendorsTab();
       if (tab === 'products') loadProductsTab();
       if (tab === 'drive') loadAssets();
       if (tab === 'mention') {
@@ -2459,12 +2541,7 @@ export function renderPortalHtml(): string {
           return '<option value="' + esc(cu.name) + '"></option>';
         }).join('');
       }
-      var vendorDl = document.getElementById('vendor-datalist');
-      if (vendorDl) {
-        vendorDl.innerHTML = (projectCostsData.knownVendors || []).map(function(v) {
-          return '<option value="' + esc(v) + '"></option>';
-        }).join('');
-      }
+      refreshPartnerOptions();
 
       var selCount = costs.filter(function(c) { return Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0; }).length;
       var selSum = costs
@@ -2521,64 +2598,12 @@ export function renderPortalHtml(): string {
 
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
         return;
       }
 
-      var catalogProds = pmData.products || [];
-      tbody.innerHTML = costs.map(function(c) {
-        var prodOpts = '<option value="">-- Chọn SP --</option>';
-        for (var i = 0; i < catalogProds.length; i++) {
-          var pr = catalogProds[i];
-          prodOpts += '<option value="' + pr.id + '"' + (Number(pr.id) === Number(c.product_id) ? ' selected' : '') + '>' + esc(pr.name) + '</option>';
-        }
-        var attLink = '';
-        if (c.has_attachment || c.attachment_data) {
-          var dlHref = c.attachment_data ? c.attachment_data : ('/portal/api/projects/costs/' + c.id + '/attachment');
-          attLink = '<a href="' + esc(dlHref) + '" download="' + esc(c.attachment_name || ('chung-tu-' + c.id)) + '" style="display:block; font-size:11px; color:var(--primary); margin-top:3px; word-break:break-all;"><svg class="ic"><use href="#ic-paperclip"/></svg> ' + esc(c.attachment_name || 'Tải chứng từ') + '</a>';
-        }
-        var prodImg = c.product_image || '';
-        var imgPreview = prodImg
-          ? '<div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;"><img src="' + esc(prodImg) + '" alt="SP" style="width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border); background:#fff;"><button type="button" class="btn btn-sm" style="height:22px; padding:0 6px; font-size:10.5px; color:#DC2626;" title="Xoá ảnh" onclick="clearCostProductImage(' + c.id + ')">✕</button></div>'
-          : '';
-        var imgCellHtml = '<div style="min-width:118px;">' +
-          imgPreview +
-          '<input class="wt-cell-input" style="font-size:11px; width:116px; margin-bottom:2px;" placeholder="Link ảnh SP..." value="' + esc(prodImg.indexOf('data:') === 0 ? '' : prodImg) + '" onchange="updateCostRow(' + c.id + ', {product_image: this.value.trim()})">' +
-          '<label style="display:inline-block; font-size:11px; color:var(--primary); cursor:pointer;"><svg class="ic"><use href="#ic-camera"/></svg> Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadCostProductImage(' + c.id + ', this)"></label>' +
-        '</div>';
-        var showChecked = Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0;
-        var rowStyle = showChecked ? '' : ' style="opacity:0.72; background:#FAF9F6;"';
-        return '<tr' + rowStyle + '>' +
-          '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" title="Tick để đưa vào Báo giá" ' + (showChecked ? 'checked' : '') + ' onchange="toggleCostInQuote(' + c.id + ', this.checked)"></td>' +
-          '<td><select class="select" style="height:30px; font-size:12px; max-width:135px;" onchange="onCostRowProductChange(' + c.id + ', Number(this.value) || null)">' + prodOpts + '</select></td>' +
-          '<td>' + imgCellHtml + '</td>' +
-          '<td><textarea class="wt-cell-input" rows="2" style="font-weight:600; min-width:230px; white-space:pre-wrap; resize:vertical; line-height:1.4;" onchange="updateCostRow(' + c.id + ', {item_name: this.value})">' + esc(c.item_name) + '</textarea></td>' +
-          '<td><input class="wt-cell-input" style="min-width:120px;" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"></td>' +
-          '<td><input type="number" min="0" class="wt-cell-input" style="width:48px; font-variant-numeric:tabular-nums;" value="' + (c.duration_days || 0) + '" onchange="updateCostRow(' + c.id + ', {duration_days: Number(this.value)})"></td>' +
-          '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:112px; font-variant-numeric:tabular-nums; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"></td>' +
-          '<td><select class="select" style="height:30px; font-size:11.5px; min-width:96px;" onchange="updateCostRow(' + c.id + ', {vat_rate: this.value})">' +
-            '<option value=""' + (!c.vat_rate ? ' selected' : '') + '>-- Chọn --</option>' +
-            '<option value="none"' + (c.vat_rate === 'none' ? ' selected' : '') + '>Không VAT</option>' +
-            '<option value="8"' + (c.vat_rate === '8' ? ' selected' : '') + '>8%</option>' +
-            '<option value="10"' + (c.vat_rate === '10' ? ' selected' : '') + '>10%</option>' +
-          '</select></td>' +
-          '<td><input type="number" min="1" class="wt-cell-input" style="width:44px; font-variant-numeric:tabular-nums;" value="' + (c.quantity || 1) + '" onchange="updateCostRow(' + c.id + ', {quantity: Number(this.value)})"></td>' +
-          '<td><input type="number" min="0" step="0.05" class="wt-cell-input" style="width:52px; font-variant-numeric:tabular-nums; color:var(--primary); font-weight:700;" value="' + ((c.markup_factor !== undefined && c.markup_factor !== null && c.markup_factor !== '') ? Number(c.markup_factor) : 0) + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Math.max(0, Number(this.value) || 0)})"></td>' +
-          '<td style="font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(c.quote_unit_price) + '</td>' +
-          '<td style="font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(c.quote_line_total) + '</td>' +
-          '<td>' +
-            '<input class="wt-cell-input" style="font-size:11.5px; min-width:130px; margin-bottom:3px;" placeholder="Số HĐ / Hóa đơn..." value="' + esc(c.contract_ref || '') + '" onchange="updateCostRow(' + c.id + ', {contract_ref: this.value})">' +
-            attLink +
-            '<label style="display:inline-block; font-size:11px; color:var(--primary); cursor:pointer; margin-top:2px;">+ Đính kèm (.docx/.pdf/.xlsx)<input type="file" accept=".docx,.doc,.pdf,.xlsx,.xls" style="display:none;" onchange="uploadCostAttachment(' + c.id + ', this)"></label>' +
-          '</td>' +
-          '<td><select class="select" style="height:30px; font-size:11.5px;" onchange="updateCostRow(' + c.id + ', {payment_status: this.value})">' +
-            '<option value="Chưa thanh toán"' + (c.payment_status === 'Chưa thanh toán' ? ' selected' : '') + '>Chưa TT</option>' +
-            '<option value="Đã tạm ứng 50%"' + (c.payment_status === 'Đã tạm ứng 50%' ? ' selected' : '') + '>Tạm ứng 50%</option>' +
-            '<option value="Đã TT 100%"' + (c.payment_status === 'Đã TT 100%' ? ' selected' : '') + '>Đã TT 100%</option>' +
-          '</select></td>' +
-          '<td><button class="btn btn-sm" style="height:28px; color:#DC2626;" onclick="deleteCostItem(' + c.id + ')">✕</button></td>' +
-        '</tr>';
-      }).join('');
+      tbody.innerHTML = costs.map(costRowHtml).join('');
+      loadCostLinks();
     }
 
     function readFileAsDataUrl(file) {
@@ -4223,6 +4248,13 @@ export function renderPortalHtml(): string {
       var advWrap = document.getElementById('doc-advance-pct-wrap');
       if (!sheet) return;
       if (tplWrap) tplWrap.style.display = activePreviewDocType === 'contract' ? 'inline-flex' : 'none';
+      var excelBtn = document.querySelector('#doc-preview-modal button[onclick="downloadPreviewExcel()"]');
+      if (excelBtn) excelBtn.style.display = isVendorDocType() ? 'none' : '';
+      if (isVendorDocType()) {
+        if (advWrap) advWrap.style.display = 'none';
+        renderVendorDocSheet(sheet, titleEl);
+        return;
+      }
       if (advWrap) advWrap.style.display = (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request') ? 'inline-flex' : 'none';
 
       if (activePreviewDocType === 'quote') {
@@ -4265,6 +4297,7 @@ export function renderPortalHtml(): string {
       var variant = '';
       if (activePreviewDocType === 'contract') variant = activeContractTemplate;
       else if (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request') variant = String(activeAdvancePercent);
+      if (isVendorDocType()) return 'km_doc_draft:' + vendorDocKey();
       return 'km_doc_draft:' + activeProjectId + ':' + activePreviewDocType + ':' + variant;
     }
     function setDocDraftStatus(text) {
@@ -4328,7 +4361,7 @@ export function renderPortalHtml(): string {
       var tables = document.querySelectorAll('table');
       for (var t = 0; t < tables.length; t++) {
         var tb = tables[t];
-        if (tb.closest('#doc-preview-sheet') || tb.closest('#doc-preview-modal')) continue;
+        if (tb.classList.contains('grid-table') || tb.closest('#doc-preview-sheet') || tb.closest('#doc-preview-modal')) continue;
         var ths = tb.querySelectorAll('thead tr:last-child th');
         var body = tb.tBodies && tb.tBodies[0];
         if (!ths.length || !body) continue;
@@ -4476,6 +4509,7 @@ export function renderPortalHtml(): string {
       var styleCss = isQuote
         ? '@page{size:A4 landscape;margin:8mm;}' + common + 'body{font-size:11pt;line-height:1.4;}'
         : '@page{size:A4 portrait;margin:' + (activePreviewDocType === 'acceptance' ? '15mm 10mm 10mm 20mm' : (activePreviewDocType === 'contract' ? '15mm 15mm 15mm 25mm' : '12.7mm 19mm 25.4mm 31.75mm')) + ';}' + common + 'body{font-size:' + (activePreviewDocType === 'acceptance' ? '13pt' : '12pt') + ';line-height:' + (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request' ? '1.5' : '1.15') + ';}';
+      if (isVendorDocType()) styleCss = '@page{size:A4 portrait;margin:15mm 15mm 15mm 20mm;}' + common + 'body{font-size:12pt;line-height:1.3;}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
 
@@ -4522,6 +4556,7 @@ export function renderPortalHtml(): string {
         payment_request: 'GiayDeNghiThanhToan_',
         acceptance: 'BienBanNghiemThu_'
       };
+      if (isVendorDocType()) return vendorDocFileName();
       return (prefixMap[activePreviewDocType] || 'ChungTu_') + (activeProjectId || 'du-an');
     }
 
@@ -5208,7 +5243,7 @@ export function renderPortalHtml(): string {
         var thumb = p.image_url
           ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border); flex-shrink:0; background:#fff;">'
           : '<div style="width:42px; height:42px; border-radius:8px; border:1px dashed var(--border); background:#FAF9F6; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Ảnh</div>';
-        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:10px 12px; border-radius:10px; border:1px solid ' + (isAct ? 'var(--primary)' : 'var(--border)') + '; background:' + (isAct ? '#F2F0EB' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
+        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:12px 16px; border-bottom:1px solid var(--border); box-shadow:' + (isAct ? 'inset 3px 0 0 var(--primary)' : 'none') + '; background:' + (isAct ? '#F2F0EB' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
           thumb +
           '<div style="min-width:0; flex:1;">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
@@ -5266,7 +5301,7 @@ export function renderPortalHtml(): string {
           '<td style="text-align:center; width:36px;">' + (idx + 1) + '</td>' +
           '<td><input class="wt-cell-input" value="' + esc(st.title || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'title\\', this.value)"></td>' +
           '<td style="width:90px;"><input type="number" min="0" max="180" class="wt-cell-input" style="width:72px; text-align:center; font-variant-numeric:tabular-nums;" value="' + (Number(st.slaDays) || 0) + '" onchange="updateCatalogStageField(' + idx + ', \\'slaDays\\', Math.max(0, Number(this.value) || 0))"></td>' +
-          '<td><input class="wt-cell-input" list="vendor-datalist" placeholder="Nhập NCC..." value="' + esc(st.vendorName || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'vendorName\\', this.value.trim())"></td>' +
+          '<td><input class="wt-cell-input" list="vendor-datalist" placeholder="Chọn NCC / Freelancer..." value="' + esc(st.vendorName || '') + '" onchange="updateCatalogStageField(' + idx + ', \\'vendorName\\', this.value.trim())"></td>' +
           '<td style="width:44px; text-align:center;"><button type="button" class="btn btn-sm" style="color:#dc2626; height:26px;" onclick="removeCatalogStageRow(' + idx + ')">✕</button></td>' +
         '</tr>';
       }).join('');
@@ -5286,7 +5321,7 @@ export function renderPortalHtml(): string {
               '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
                 '<input class="input" style="height:32px; font-weight:700; font-size:14px; max-width:220px;" value="' + esc(prod.name || '') + '" placeholder="Tên sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.name=this.value.trim()||p.name;}">' +
                 '<input class="input" style="height:32px; font-size:12px; max-width:120px;" value="' + esc(prod.code || '') + '" placeholder="Mã SP..." onchange="var p=getActiveCatalogProductObj(); if(p){p.code=this.value.trim();}">' +
-                '<label class="btn btn-soft btn-sm" style="height:32px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><svg class="ic"><use href="#ic-camera"/></svg> Tải ảnh SP<input type="file" accept="image/*" style="display:none;" onchange="uploadInspectorProductImage(this)"></label>' +
+                '<label class="btn btn-soft btn-sm" title="Tải ảnh sản phẩm" aria-label="Tải ảnh sản phẩm" style="height:32px; width:32px; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;"><svg class="ic"><use href="#ic-camera"/></svg><input type="file" accept="image/*" style="display:none;" onchange="uploadInspectorProductImage(this)"></label>' +
               '</div>' +
               '<input class="input" style="height:30px; font-size:12px; width:100%;" value="' + esc(prod.description || '') + '" placeholder="Mô tả sản phẩm..." onchange="var p=getActiveCatalogProductObj(); if(p){p.description=this.value.trim();}">' +
             '</div>' +
@@ -5298,7 +5333,7 @@ export function renderPortalHtml(): string {
         '</div>' +
 
         '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
-          '<div style="display:inline-flex; gap:4px; background:var(--aux-muted); padding:3px; border-radius:8px;">' +
+          '<div class="segmented-tabs">' +
             '<button type="button" class="btn btn-sm ' + (catalogInspectorFlow === 'customised' ? 'btn-primary' : '') + '" onclick="catalogInspectorFlow=\\'customised\\'; renderProductsCatalog();">Thiết kế riêng</button>' +
             '<button type="button" class="btn btn-sm ' + (catalogInspectorFlow === 'ready_stock' ? 'btn-primary' : '') + '" onclick="catalogInspectorFlow=\\'ready_stock\\'; renderProductsCatalog();">Có sẵn</button>' +
           '</div>' +
@@ -5317,7 +5352,7 @@ export function renderPortalHtml(): string {
           '<button type="button" class="btn btn-soft btn-sm" onclick="addCatalogStageRow()">+ Thêm bước</button>' +
         '</div>' +
         '<div class="table-scroll" style="background:#fff; border:1px solid var(--border); border-radius:8px;">' +
-          '<table><thead><tr><th>#</th><th>Tên giai đoạn</th><th>Số ngày</th><th>Nhà cung cấp (NCC)</th><th></th></tr></thead><tbody>' + editorRows + '</tbody></table>' +
+          '<table><thead><tr><th>#</th><th>Tên giai đoạn</th><th>Số ngày</th><th>NCC / Freelancer</th><th></th></tr></thead><tbody>' + editorRows + '</tbody></table>' +
         '</div>';
     }
 
@@ -5954,7 +5989,7 @@ export function renderPortalHtml(): string {
               '</div>' +
               '<div style="margin-top:4px; display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text-muted);">' +
                 '<span>NCC:</span>' +
-                '<input class="wt-cell-input sla-vendor-input" data-stage-id="' + st.id + '" list="vendor-datalist" placeholder="Chọn/nhập NCC..." style="height:22px; font-size:11px; padding:2px 6px; width:100%;" value="' + esc(st.vendor_name || '') + '" onchange="recalculateProjectSla()">' +
+                '<input class="wt-cell-input sla-vendor-input" data-stage-id="' + st.id + '" list="vendor-datalist" placeholder="Chọn NCC / Freelancer..." style="height:22px; font-size:11px; padding:2px 6px; width:100%;" value="' + esc(st.vendor_name || '') + '" onchange="recalculateProjectSla()">' +
               '</div>' +
             '</div>';
           }).join('');
@@ -7995,6 +8030,192 @@ export function renderPortalHtml(): string {
       </div>
     </div>
   </div>
+  <script>
+  // Dropdown & lịch dùng chung: giữ nguyên select/input gốc, chỉ thay phần popup
+  (function() {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    var pop = null, owner = null, focusIdx = -1;
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (tag === 'button') n.type = 'button';
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    function kind(t) {
+      if (!t || !t.tagName || t.disabled || t.readOnly) return '';
+      if (t.tagName === 'SELECT' && !t.multiple) return 'select';
+      if (t.tagName === 'INPUT' && t.type === 'date') return 'date';
+      if (t.tagName === 'INPUT' && (t.getAttribute('list') || t.getAttribute('data-list'))) return 'suggest';
+      return '';
+    }
+    function close() { if (pop) pop.remove(); pop = null; owner = null; focusIdx = -1; }
+    function place() {
+      var r = owner.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth;
+      var below = r.bottom + h + 4 <= window.innerHeight || r.top < h + 4;
+      pop.style.top = Math.max(4, below ? r.bottom + 2 : r.top - h - 2) + 'px';
+      pop.style.left = Math.max(4, Math.min(r.left, window.innerWidth - w - 4)) + 'px';
+    }
+    function commit(value) {
+      var t = owner;
+      close();
+      if (t.value === value) return;
+      t.value = value;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function start(t, cls) {
+      close();
+      owner = t;
+      pop = el('div', 'kp-pop ' + cls);
+      pop.addEventListener('mousedown', function(e) { e.preventDefault(); });
+      document.body.appendChild(pop);
+    }
+    function options() { return pop ? Array.prototype.slice.call(pop.querySelectorAll('.kp-opt:not(:disabled)')) : []; }
+    function setFocus(i) {
+      var list = options();
+      if (!list.length) return;
+      focusIdx = (i + list.length) % list.length;
+      list.forEach(function(n, k) { n.classList.toggle('is-focus', k === focusIdx); });
+      list[focusIdx].scrollIntoView({ block: 'nearest' });
+    }
+    function openSelect(t) {
+      start(t, 'kp-list');
+      var group = null;
+      Array.prototype.forEach.call(t.options, function(o) {
+        var g = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : null;
+        if (g && g !== group) pop.appendChild(el('div', 'kp-group', g));
+        group = g;
+        var b = el('button', 'kp-opt' + (o.selected ? ' is-selected' : ''), o.text);
+        b.disabled = o.disabled;
+        b.onclick = function() { commit(o.value); };
+        pop.appendChild(b);
+      });
+      pop.style.minWidth = t.offsetWidth + 'px';
+      pop.style.maxWidth = Math.max(t.offsetWidth, 360) + 'px';
+      place();
+      var sel = options().findIndex(function(n) { return n.classList.contains('is-selected'); });
+      setFocus(sel < 0 ? 0 : sel);
+    }
+    function openSuggest(t, showAll) {
+      var id = t.getAttribute('list');
+      if (id) { t.setAttribute('data-list', id); t.removeAttribute('list'); t.setAttribute('autocomplete', 'off'); }
+      var src = document.getElementById(t.getAttribute('data-list'));
+      var q = showAll ? '' : t.value.trim().toLowerCase();
+      var found = src ? Array.prototype.filter.call(src.querySelectorAll('option'), function(o) {
+        return o.value.toLowerCase().indexOf(q) >= 0;
+      }) : [];
+      close();
+      if (!found.length) return;
+      start(t, 'kp-list');
+      var group = null;
+      found.forEach(function(o) {
+        var g = o.getAttribute('data-group');
+        if (g && g !== group) pop.appendChild(el('div', 'kp-group', g));
+        group = g;
+        var b = el('button', 'kp-opt', o.value);
+        b.onclick = function() { commit(o.value); };
+        pop.appendChild(b);
+      });
+      pop.style.width = Math.max(t.offsetWidth, 220) + 'px';
+      place();
+    }
+    function iso(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function openDate(t) {
+      start(t, 'kp-cal');
+      var base = t.value ? new Date(t.value + 'T00:00:00') : new Date();
+      drawMonth(base.getFullYear(), base.getMonth());
+      place();
+    }
+    function drawMonth(y, m) {
+      pop.textContent = '';
+      var head = el('div', 'kp-head');
+      function nav(label, title, dy, dm) {
+        var b = el('button', 'kp-nav', label);
+        b.title = title;
+        b.onclick = function(e) { e.stopPropagation(); var d = new Date(y + dy, m + dm, 1); drawMonth(d.getFullYear(), d.getMonth()); };
+        head.appendChild(b);
+      }
+      nav('«', 'Năm trước', -1, 0);
+      nav('‹', 'Tháng trước', 0, -1);
+      head.appendChild(el('div', 'kp-title', 'Tháng ' + (m + 1) + ', ' + y));
+      nav('›', 'Tháng sau', 0, 1);
+      nav('»', 'Năm sau', 1, 0);
+      pop.appendChild(head);
+      var grid = el('div', 'kp-grid');
+      ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].forEach(function(n) { grid.appendChild(el('div', 'kp-dow', n)); });
+      var offset = (new Date(y, m, 1).getDay() + 6) % 7, today = iso(new Date());
+      function allowed(v) { return !(owner.min && v < owner.min) && !(owner.max && v > owner.max); }
+      for (var i = 0; i < 42; i++) {
+        (function(d) {
+          var v = iso(d);
+          var b = el('button', 'kp-day', d.getDate());
+          if (d.getMonth() !== m) b.classList.add('is-out');
+          if (v === today) b.classList.add('is-today');
+          if (v === owner.value) b.classList.add('is-selected');
+          b.disabled = !allowed(v);
+          b.onclick = function() { commit(v); };
+          grid.appendChild(b);
+        })(new Date(y, m, 1 - offset + i));
+      }
+      pop.appendChild(grid);
+      var foot = el('div', 'kp-foot');
+      var now = el('button', '', 'Hôm nay');
+      now.disabled = !allowed(today);
+      now.onclick = function() { commit(today); };
+      var clear = el('button', '', 'Xoá ngày');
+      clear.onclick = function() { commit(''); };
+      foot.appendChild(now);
+      foot.appendChild(clear);
+      pop.appendChild(foot);
+    }
+    function open(t) {
+      var k = kind(t);
+      if (k === 'select') openSelect(t);
+      else if (k === 'date') openDate(t);
+      else if (k === 'suggest') openSuggest(t, true);
+    }
+    document.addEventListener('mousedown', function(e) {
+      if (pop && pop.contains(e.target)) return;
+      var k = kind(e.target);
+      if (!k || e.button !== 0) { close(); return; }
+      if (k !== 'suggest') { e.preventDefault(); e.target.focus(); }
+      if (owner === e.target) close(); else open(e.target);
+    }, true);
+    document.addEventListener('click', function(e) {
+      var k = kind(e.target);
+      if (k === 'date' || k === 'select') e.preventDefault();
+    }, true);
+    document.addEventListener('input', function(e) {
+      if (e.isTrusted && kind(e.target) === 'suggest') openSuggest(e.target, false);
+    }, true);
+    document.addEventListener('keydown', function(e) {
+      var t = e.target, k = kind(t);
+      if (pop && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key === 'Tab') { close(); return; }
+      if (!pop || owner !== t) {
+        if ((k === 'select' && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) ||
+            (k === 'date' && (e.key === ' ' || (e.altKey && e.key === 'ArrowDown'))) ||
+            (k === 'suggest' && e.key === 'ArrowDown')) {
+          e.preventDefault();
+          open(t);
+        }
+        return;
+      }
+      if (k === 'date') return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setFocus(focusIdx + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setFocus(focusIdx - 1); }
+      else if (e.key === 'Enter' && focusIdx >= 0) { e.preventDefault(); e.stopPropagation(); options()[focusIdx].click(); }
+    }, true);
+    window.addEventListener('scroll', function(e) { if (pop && !pop.contains(e.target)) close(); }, true);
+    window.addEventListener('resize', close);
+  })();
+  </script>
+${VENDOR_SCRIPT}
+${VENDOR_ORDER_SCRIPT}
+${PROJECT_COSTS_SCRIPT}
 </body>
 </html>`;
 }

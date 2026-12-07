@@ -46,6 +46,8 @@ import {
   renameBotThread,
 } from "../../zalo-bot/bot-message-forwarder.js";
 import { renderPortalHtml } from "./portal-ui-html.js";
+import { vendorOrderRoutes } from "./vendor-order-routes.js";
+import { vendorRoutes } from "./vendor-routes.js";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
 import { botTimeZone, getTuning } from "../../config/runtime-tuning-settings.js";
 import { findThreadStatus } from "../../conversation/thread-store.js";
@@ -409,8 +411,15 @@ export const portalRoutes = new Hono()
     if (c.req.method === "DELETE" && reqPath.includes("/api/projects/") && user.role !== "admin" && user.role !== "pm") {
       return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá dự án" }, 403);
     }
+    if (c.req.method === "DELETE" && reqPath.includes("/api/vendor") && user.role !== "admin" && user.role !== "pm") {
+      return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá hồ sơ, giấy tờ đối tác" }, 403);
+    }
     return next();
   })
+
+  // Hồ sơ Nhà cung cấp / Freelancer (đặt sau middleware đăng nhập ở trên)
+  .route("/api/vendors", vendorRoutes)
+  .route("/api/vendor-orders", vendorOrderRoutes)
 
   // Trang Giao Diện Portal (Workspace Hiện Đại) — yêu cầu đăng nhập hoặc thiết lập Admin lần đầu
   .get("/", (c) => {
@@ -2190,7 +2199,10 @@ export const portalRoutes = new Hono()
     const memberNames = db
       .prepare("SELECT DISTINCT trim(name) as v FROM pm_members WHERE trim(name) != '' ORDER BY v ASC")
       .all() as Array<{ v: string }>;
-    const knownVendors = Array.from(new Set([...vendorRows.map((r) => r.v), ...memberNames.map((r) => r.v)]));
+    const profileNames = db.prepare("SELECT name as v FROM pm_vendors ORDER BY name ASC").all() as Array<{ v: string }>;
+    const knownVendors = Array.from(
+      new Set([...profileNames.map((r) => r.v), ...vendorRows.map((r) => r.v), ...memberNames.map((r) => r.v)]),
+    );
 
     return c.json({
       ok: true,

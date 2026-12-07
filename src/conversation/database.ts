@@ -1132,6 +1132,69 @@ function taoBangWorkTracker(database: DatabaseSync): void {
     );
   `);
 
+  // Hồ sơ Nhà cung cấp / Freelancer và giấy tờ lưu theo từng đối tác (file nằm trên đĩa, DB chỉ giữ tên)
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS pm_vendors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      partner_type TEXT NOT NULL DEFAULT 'supplier',
+      name TEXT NOT NULL,
+      tax_code TEXT DEFAULT '',
+      id_number TEXT DEFAULT '',
+      address TEXT DEFAULT '',
+      representative TEXT DEFAULT '',
+      position TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      bank_account TEXT DEFAULT '',
+      bank_name TEXT DEFAULT '',
+      bank_holder TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+      updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS pm_vendor_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vendor_id INTEGER NOT NULL,
+      doc_type TEXT NOT NULL DEFAULT 'other',
+      status TEXT NOT NULL DEFAULT 'draft',
+      file_name TEXT NOT NULL,
+      stored_name TEXT NOT NULL,
+      file_size INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_pm_vendor_files_vendor ON pm_vendor_files(vendor_id);
+    CREATE TABLE IF NOT EXISTS pm_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vendor_id INTEGER NOT NULL,
+      project_id INTEGER DEFAULT NULL,
+      code TEXT DEFAULT '',
+      order_date TEXT DEFAULT '',
+      delivery_date TEXT DEFAULT '',
+      delivery_address TEXT DEFAULT '',
+      payment_terms TEXT DEFAULT '',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS pm_order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      unit TEXT DEFAULT '',
+      quantity REAL NOT NULL,
+      unit_price REAL NOT NULL DEFAULT 0,
+      vat_rate REAL NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS pm_deliveries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL,
+      delivery_date TEXT DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS pm_delivery_items (
+      delivery_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      quantity REAL NOT NULL
+    );
+  `);
+
   // Bảng Danh mục Sản phẩm & Sản phẩm gắn vào Dự án (mỗi sản phẩm có bộ SLA & Giai đoạn riêng)
   database.exec(`
     CREATE TABLE IF NOT EXISTS pm_products (
@@ -1212,6 +1275,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "product_image", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "product_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_project_costs", "vat_rate", "TEXT DEFAULT ''");
+  ensureColumn("pm_project_costs", "order_id", "INTEGER DEFAULT NULL");
+  ensureColumn("pm_vendor_files", "cost_id", "INTEGER DEFAULT NULL");
 
   ensureColumn("pm_quotations", "customer_tax_code", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "contact_name", "TEXT DEFAULT ''");
