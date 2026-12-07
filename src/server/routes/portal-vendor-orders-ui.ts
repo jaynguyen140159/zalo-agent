@@ -55,7 +55,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
         '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', 0, ' + "'vendor_contract'" + ')">Hợp đồng</button>' +
         '<button class="btn btn-sm" onclick="openDeliveries(' + o.id + ')">' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</button>' +
         '<button class="btn btn-sm" onclick="openOrderForm(' + o.id + ')">Sửa</button>' +
-        '<button class="btn btn-sm" onclick="deleteOrder(' + o.id + ')">Xoá</button></div></td></tr>';
+        '<button class="btn btn-sm btn-del" onclick="deleteOrder(' + o.id + ')">Xoá</button></div></td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có ' + (free ? 'hợp đồng' : 'đơn đặt hàng') + ' nào.</td></tr>';
     box.innerHTML = '<div class="section-head"><div><div class="section-title">' + (free ? 'Hợp đồng &amp; Nghiệm thu' : 'Đơn đặt hàng &amp; Giao hàng') + '</div>' +
       '<div class="section-hint">' + (free ? 'Hợp đồng theo mẫu công ty; biên bản nghiệm thu đang là bản tạm.' : 'Văn bản đang là bản tạm, sẽ chỉnh theo mẫu công ty.') + '</div></div><div class="section-actions">' +
@@ -81,7 +81,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     }
     return '<tr>' + cell('oi-name', i.name || '', 'text') + cell('oi-unit', i.unit || 'cái', 'text') + cell('oi-qty', i.quantity || '', 'number') +
       cell('oi-price', i.unit_price ? Number(i.unit_price).toLocaleString('vi-VN') : '', 'money') + cell('oi-vat', i.vat_rate === undefined ? (isFreelancer() ? 10 : 8) : i.vat_rate, 'number') +
-      '<td class="num oi-total"></td><td class="mid"><button class="btn btn-sm" aria-label="Xoá dòng" onclick="removeOrderItem(this)">✕</button></td></tr>';
+      '<td class="num oi-total"></td><td class="mid"><button class="btn btn-sm btn-del" aria-label="Xoá dòng" onclick="removeOrderItem(this)">✕</button></td></tr>';
   }
   // Dòng phụ cho hợp đồng freelancer: hai cột "Tiến độ" và "Sản phẩm bàn giao" của mẫu
   function orderExtraRow(i) {
@@ -175,7 +175,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       return '<tr><td>Đợt ' + (k + 1) + '</td><td>' + viDate(d.delivery_date) + '</td><td>' + summary + '</td><td><div class="row-actions" style="justify-content:flex-end; flex-wrap:wrap;">' +
         '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', ' + d.id + ', ' + "'vendor_delivery'" + ')">' + (isFreelancer() ? 'BB nghiệm thu' : 'BB bàn giao') + '</button>' +
         (isFreelancer() ? '' : '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', ' + d.id + ', ' + "'vendor_stockout'" + ')">Phiếu xuất kho</button>') +
-        '<button class="btn btn-sm" onclick="deleteDelivery(' + o.id + ', ' + d.id + ')">Xoá</button></div></td></tr>';
+        '<button class="btn btn-sm btn-del" onclick="deleteDelivery(' + o.id + ', ' + d.id + ')">Xoá</button></div></td></tr>';
     }).join('') || '<tr><td colspan="4">Chưa có đợt giao nào.</td></tr>';
     openModal('<div class="section-head"><div class="section-title">' + (isFreelancer() ? 'Nghiệm thu — hợp đồng ' : 'Giao hàng — đơn ') + esc(o.code) + '</div></div>' +
       '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:40%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:18%"></colgroup>' +

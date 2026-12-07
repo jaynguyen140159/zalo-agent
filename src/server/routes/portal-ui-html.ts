@@ -25,9 +25,9 @@ export function renderPortalHtml(): string {
       --bg-subtle: #FAF9F6;
       --bg-sidebar: #FFFFFF;
 
-      --primary: #800020;
-      --primary-hover: #660019;
-      --primary-ring: rgba(128, 0, 32, 0.18);
+      --primary: #1A1814;
+      --primary-hover: #34302A;
+      --primary-ring: rgba(201, 149, 27, 0.35);
       --accent: #C9951B;
       --accent-soft: #FBF3DC;
 
@@ -687,7 +687,7 @@ export function renderPortalHtml(): string {
     }
     .gantt-day.today {
       background: #F2F0EB;
-      border-left: 2px solid var(--primary);
+      border-left: 3px solid var(--accent);
     }
     .gantt-bar {
       height: 16px;
@@ -938,6 +938,9 @@ export function renderPortalHtml(): string {
     .segmented-tabs { padding: 0; gap: 0; }
     .nav-item .nav-icon { opacity: 0.5; }
     .nav-item:hover .nav-icon, .nav-item.active .nav-icon { opacity: 1; }
+    .btn.btn-del { color: var(--danger); }
+    /* Vàng chỉ để nhấn ở mục đang mở (thanh bên, danh sách); nút và tab đen trơn */
+    .nav-item.active { box-shadow: inset 3px 0 0 var(--accent); }
     .cust-info { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 20px; }
     .cust-logo-box { position: relative; display: flex; align-items: center; justify-content: center; width: 140px; height: 112px; border: 1px dashed var(--border); text-align: center; font-size: 12px; color: var(--text-muted); cursor: pointer; }
     .cust-logo-box:hover { border-color: var(--primary); color: var(--primary); }
@@ -5265,7 +5268,7 @@ export function renderPortalHtml(): string {
         var thumb = p.image_url
           ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name) + '" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border); flex-shrink:0; background:#fff;">'
           : '<div style="width:42px; height:42px; border-radius:8px; border:1px dashed var(--border); background:#FAF9F6; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); flex-shrink:0;">Ảnh</div>';
-        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:12px 16px; border-bottom:1px solid var(--border); box-shadow:' + (isAct ? 'inset 3px 0 0 var(--primary)' : 'none') + '; background:' + (isAct ? '#F2F0EB' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
+        return '<div onclick="selectCatalogProduct(' + p.id + ')" style="cursor:pointer; padding:12px 16px; border-bottom:1px solid var(--border); box-shadow:' + (isAct ? 'inset 3px 0 0 var(--accent)' : 'none') + '; background:' + (isAct ? '#F2F0EB' : '#fff') + '; display:flex; gap:10px; align-items:flex-start;">' +
           thumb +
           '<div style="min-width:0; flex:1;">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +

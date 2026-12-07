@@ -209,8 +209,8 @@ export const VENDOR_SCRIPT = `<script>
       return '<tr><td><a href="/portal/api/vendors/' + v.id + '/files/' + f.id + '" target="_blank" rel="noopener">' + esc(f.file_name) + '</a></td><td>' +
         esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + '</td><td><select class="select" style="height:30px;" onchange="setVendorFileStatus(' + f.id + ', this.value)">' +
         vendorOptions(VENDOR_STATUSES, f.status) + '</select></td><td class="num">' + Math.max(1, Math.round(f.file_size / 1024)) + ' KB</td><td>' +
-        String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
-    }).join('') || '<tr><td colspan="6">Chưa có giấy tờ nào.</td></tr>';
+        String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm btn-del" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
+    }).join('') || '<tr><td colspan="6">Chưa có giấy tờ nào. Bấm "+ Tải giấy tờ lên" để thêm.</td></tr>';
     var costs = vendorDetail.costs.map(function(x) {
       return '<tr><td>' + esc(x.project_name || '—') + '</td><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
         '</td><td>' + esc(x.payment_status || '') + '</td><td class="num">' + vendorMoney(x.cost_amount) + '</td></tr>';
@@ -221,15 +221,12 @@ export const VENDOR_SCRIPT = `<script>
       '<button class="btn btn-sm" onclick="loadVendorsTab()">' + (vendorReturn ? 'Danh sách đối tác' : '← Danh sách') + '</button></div>' +
       '<div class="section"><div class="section-head"><div><div class="section-title">' + esc(v.name) + '</div><div class="section-hint">' +
       vendorTypeLabel(v.partner_type) + '</div></div><div class="section-actions"><button class="btn btn-sm" onclick="openVendorForm(' + v.id +
-      ')">Sửa hồ sơ</button><button class="btn btn-sm" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
+      ')">Sửa hồ sơ</button><button class="btn btn-sm btn-del" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
       '<div class="info-grid">' + info + '</div></div>' +
       '<div class="section" id="vendor-orders"></div>' +
       '<div class="section"><div class="section-head"><div><div class="section-title">Giấy tờ lưu trữ</div>' +
-      '<div class="section-hint">PDF, ảnh, Word, Excel — tối đa 15MB mỗi file.</div></div><div class="section-actions">' +
-      '<select class="select" id="vendor-doc-type">' + vendorOptions(VENDOR_DOC_TYPES, 'contract') + '</select>' +
-      '<select class="select" id="vendor-doc-status">' + vendorOptions(VENDOR_STATUSES, 'signed') + '</select>' +
-      '<input type="file" id="vendor-doc-input" style="display:none;" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="uploadVendorFile(this)">' +
-      '<button class="btn btn-primary btn-sm" onclick="vendorPickFile()">+ Tải file lên</button></div></div>' +
+      '<div class="section-hint">Nơi cất bản scan hợp đồng đã ký, CCCD, hoá đơn… của đối tác này.</div></div><div class="section-actions">' +
+      '<button class="btn btn-primary btn-sm" onclick="openUploadForm()">+ Tải giấy tờ lên</button></div></div>' +
       '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:10%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th>Tên file</th><th>Loại giấy tờ</th><th>Trạng thái</th><th class="num">Dung lượng</th><th>Ngày tải</th><th class="num">Thao tác</th></tr></thead><tbody>' +
       files + '</tbody></table></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title">Khoản chi theo dự án</div></div>' +
@@ -237,16 +234,46 @@ export const VENDOR_SCRIPT = `<script>
       costs + '</tbody></table></div></div>';
     loadVendorOrders(v.id);
   }
-  function vendorPickFile() { document.getElementById('vendor-doc-input').click(); }
-  function uploadVendorFile(input) {
-    if (!input.files.length) return;
+  // Hỏi rõ từng thứ trong một hộp thoại: giấy gì, tình trạng nào, file nào
+  function openUploadForm() {
+    openModal('<style>.up-zone{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:14px;padding:26px 16px;border:1px dashed var(--border-input);background:var(--aux-muted);text-align:center;cursor:pointer;}' +
+      '.up-zone:hover,.up-zone:focus-visible,.up-zone.over{border-color:var(--primary);}.up-zone.has-file{border-style:solid;border-color:var(--primary);background:var(--bg-surface);}' +
+      '.up-zone strong{font-size:13.5px;word-break:break-all;}</style>' +
+      '<div class="section-head"><div class="section-title">Tải giấy tờ lên</div></div>' +
+      '<div class="form-grid"><div class="field"><label>Loại giấy tờ</label><select class="select" id="vendor-doc-type">' + vendorOptions(VENDOR_DOC_TYPES, 'contract') + '</select></div>' +
+      '<div class="field"><label>Tình trạng</label><select class="select" id="vendor-doc-status">' + vendorOptions(VENDOR_STATUSES, 'signed') + '</select></div></div>' +
+      '<label class="up-zone" id="up-zone" tabindex="0"><strong id="up-name">Bấm để chọn file hoặc kéo thả vào đây</strong><span class="section-hint" id="up-hint">PDF, ảnh, Word, Excel — tối đa 15MB</span>' +
+      '<input type="file" id="vendor-doc-input" style="display:none;" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label>' +
+      '<div class="section-actions" style="margin-top:16px; justify-content:flex-end;"><button class="btn btn-sm" onclick="closeVendorModal()">Huỷ</button><button class="btn btn-primary btn-sm" id="up-send" style="opacity:0.45;" disabled onclick="uploadVendorFile()">Tải lên</button></div>', 480);
+    var zone = document.getElementById('up-zone'), input = document.getElementById('vendor-doc-input');
+    input.onchange = showPickedFile;
+    zone.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } };
+    zone.ondragover = function(e) { e.preventDefault(); zone.classList.add('over'); };
+    zone.ondragleave = function() { zone.classList.remove('over'); };
+    zone.ondrop = function(e) {
+      e.preventDefault();
+      zone.classList.remove('over');
+      if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; showPickedFile(); }
+    };
+  }
+  function showPickedFile() {
+    var file = document.getElementById('vendor-doc-input').files[0];
+    document.getElementById('up-zone').classList.toggle('has-file', Boolean(file));
+    document.getElementById('up-name').textContent = file ? file.name : 'Bấm để chọn file hoặc kéo thả vào đây';
+    document.getElementById('up-hint').textContent = file ? Math.max(1, Math.round(file.size / 1024)).toLocaleString('vi-VN') + ' KB • Bấm để chọn file khác' : 'PDF, ảnh, Word, Excel — tối đa 15MB';
+    var send = document.getElementById('up-send');
+    send.disabled = !file;
+    send.style.opacity = file ? '1' : '0.45';
+  }
+  function uploadVendorFile() {
+    var input = document.getElementById('vendor-doc-input');
+    if (!input.files.length) { showToast('Chưa chọn file', true); return; }
     var id = vendorDetail.vendor.id;
     var form = new FormData();
     form.append('file', input.files[0]);
     form.append('doc_type', document.getElementById('vendor-doc-type').value);
     form.append('status', document.getElementById('vendor-doc-status').value);
-    input.value = '';
-    vendorApi('/' + id + '/files', { method: 'POST', body: form }).then(function() { showToast('Đã tải giấy tờ lên'); return openVendor(id); });
+    vendorApi('/' + id + '/files', { method: 'POST', body: form }).then(function() { closeVendorModal(); showToast('Đã tải giấy tờ lên'); return openVendor(id); });
   }
   function setVendorFileStatus(fileId, status) {
     vendorSend('/' + vendorDetail.vendor.id + '/files/' + fileId, 'PATCH', { status: status }).then(function() { showToast('Đã cập nhật trạng thái'); });

@@ -117,7 +117,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       '<div class="field" style="grid-column:1 / -1;"><label>Ảnh sản phẩm (hiện trên báo giá)</label><div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +
       '<img id="cd-image" src="' + esc(c.product_image || '') + '" alt="" style="width:56px; height:56px; object-fit:cover; border:1px solid var(--border);' + (c.product_image ? '' : ' display:none;') + '">' +
       '<input class="input" id="cd-image-url" placeholder="Dán link ảnh..." style="flex:1; min-width:160px;" onchange="setCostImage(this.value.trim())">' +
-      '<input type="file" accept="image/*" id="cd-image-file" style="display:none;" onchange="pickCostImage(this)"><button class="btn btn-sm" onclick="chooseCostImage()">Tải ảnh</button><button class="btn btn-sm" onclick="setCostImage(' + "''" + ')">Xoá ảnh</button></div></div></div>' +
+      '<input type="file" accept="image/*" id="cd-image-file" style="display:none;" onchange="pickCostImage(this)"><button class="btn btn-sm" onclick="chooseCostImage()">Tải ảnh</button><button class="btn btn-sm btn-del" onclick="setCostImage(' + "''" + ')">Xoá ảnh</button></div></div></div>' +
       '<div class="section" style="margin-top:16px;"><div class="section-title" style="margin-bottom:8px;">Đơn đặt hàng &amp; Giao hàng</div>' + orderBox + '</div>' +
       '<div class="section"><div class="section-title" style="margin-bottom:8px;">File chứng từ của khoản này</div>' + legacy + '<div id="cd-files"></div>' + upload + '</div>' +
       '<div style="display:flex; justify-content:space-between; gap:8px;"><button class="btn btn-sm" style="color:#DC2626;" onclick="removeCost(' + id + ')">Xoá khoản chi</button>' +
