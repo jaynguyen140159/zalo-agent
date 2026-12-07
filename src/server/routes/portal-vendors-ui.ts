@@ -143,22 +143,46 @@ export const VENDOR_SCRIPT = `<script>
     vendorSend('/' + target.id + '/link-name', 'POST', { name: item.name }).then(loadVendorsTab);
   }
 
+  // Form chia 3 nhóm; ô nào không dùng cho loại đối tác thì ẩn (vẫn giữ giá trị khi lưu). span tính trên lưới 6 cột.
+  var VENDOR_FORM = [
+    ['Thông tin chung', [['name', 4], ['tax_code', 2], ['id_number', 2, 'freelancer'], ['id_issued_date', 2, 'freelancer'], ['id_issued_place', 2, 'freelancer'], ['address', 6]]],
+    ['Liên hệ', [['representative', 3, 'supplier'], ['position', 3, 'supplier'], ['phone', 3], ['email', 3]]],
+    ['Thanh toán', [['bank_account', 2], ['bank_name', 2], ['bank_holder', 2], ['notes', 6]]]
+  ];
+  function setVendorFormType(type) {
+    document.getElementById('vf-partner_type').value = type;
+    var free = type === 'freelancer';
+    document.querySelectorAll('#vendor-form [data-only]').forEach(function(el) { el.style.display = el.getAttribute('data-only') === type ? '' : 'none'; });
+    document.querySelectorAll('#vendor-form [data-type]').forEach(function(el) { el.classList.toggle('btn-primary', el.getAttribute('data-type') === type); });
+    document.querySelector('label[for="vf-name"]').textContent = free ? 'Họ và tên *' : 'Tên nhà cung cấp *';
+    document.querySelector('label[for="vf-tax_code"]').textContent = free ? 'Mã số thuế cá nhân' : 'Mã số thuế';
+    document.querySelector('label[for="vf-id_number"]').textContent = 'Số CCCD';
+  }
   function openVendorForm(id, unlinkedIndex) {
     var source = id ? vendorDetail.vendor : { partner_type: 'supplier' };
     if (unlinkedIndex !== undefined) {
       var raw = vendorData.unlinked[unlinkedIndex].name;
       source = { name: raw, partner_type: raw.toLowerCase().indexOf('freelance') >= 0 ? 'freelancer' : 'supplier' };
     }
-    var fields = VENDOR_FIELDS.map(function(f) {
-      var wide = f[0] === 'name' || f[0] === 'address' || f[0] === 'notes' ? ' style="grid-column:1 / -1;"' : '';
-      return '<div class="field"' + wide + '><label>' + f[1] + '</label><input class="input" id="vf-' + f[0] + '" value="' + esc(source[f[0]] || '') + '"></div>';
+    var labels = {};
+    VENDOR_FIELDS.forEach(function(f) { labels[f[0]] = f[1]; });
+    var groups = VENDOR_FORM.map(function(group) {
+      return '<div class="vf-group">' + group[0] + '</div><div class="vf-grid">' + group[1].map(function(f) {
+        return '<div class="field" style="grid-column:span ' + f[1] + ';"' + (f[2] ? ' data-only="' + f[2] + '"' : '') + '><label for="vf-' + f[0] + '">' + labels[f[0]] + '</label>' +
+          '<input class="input" id="vf-' + f[0] + '" value="' + esc(source[f[0]] || '') + '"' + (f[0] === 'id_issued_date' ? ' placeholder="ngày/tháng/năm"' : '') + '></div>';
+      }).join('') + '</div>';
     }).join('');
+    var typeButton = function(type, label) { return '<button type="button" class="btn btn-sm" data-type="' + type + '">' + label + '</button>'; };
+    document.getElementById('vendor-modal-box').style.maxWidth = '680px';
     document.getElementById('vendor-modal-box').innerHTML =
-      '<div class="section-head"><div class="section-title">' + (id ? 'Sửa hồ sơ' : 'Thêm đối tác mới') + '</div></div>' +
-      '<div class="form-grid"><div class="field"><label>Loại đối tác</label><select class="select" id="vf-partner_type">' +
-      vendorOptions({ supplier: 'Nhà cung cấp', freelancer: 'Freelancer' }, source.partner_type) + '</select></div>' + fields + '</div>' +
+      '<style>.vf-group{margin:18px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-muted);}' +
+      '.vf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px;align-items:end;}@media (max-width:640px){.vf-grid > .field{grid-column:1 / -1 !important;}}</style>' +
+      '<div id="vendor-form"><div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;"><div class="section-title">' + (id ? 'Sửa hồ sơ' : 'Thêm đối tác mới') + '</div>' +
+      '<div class="segmented-tabs">' + typeButton('supplier', 'Nhà cung cấp') + typeButton('freelancer', 'Freelancer') + '</div><input type="hidden" id="vf-partner_type"></div>' + groups +
       '<div class="section-actions" style="margin-top:18px; justify-content:flex-end;"><button class="btn btn-sm" onclick="closeVendorModal()">Huỷ</button><button class="btn btn-primary btn-sm" onclick="saveVendor(' + id + ', ' +
-      (unlinkedIndex === undefined ? -1 : unlinkedIndex) + ')">Lưu hồ sơ</button></div>';
+      (unlinkedIndex === undefined ? -1 : unlinkedIndex) + ')">Lưu hồ sơ</button></div></div>';
+    document.querySelectorAll('#vendor-form [data-type]').forEach(function(el) { el.onclick = function() { setVendorFormType(el.getAttribute('data-type')); }; });
+    setVendorFormType(source.partner_type);
     document.getElementById('vendor-modal').style.display = 'flex';
     document.getElementById('vf-name').focus();
   }

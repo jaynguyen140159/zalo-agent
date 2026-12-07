@@ -439,7 +439,9 @@ export function renderPortalHtml(): string {
       border-bottom: 1px solid var(--border);
     }
     .segmented-tabs {
-      display: inline-flex;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr; /* mọi nút rộng bằng nút dài nhất */
       align-items: center;
       gap: 4px;
       background: var(--aux-muted);
