@@ -1358,8 +1358,8 @@ export function renderPortalHtml(): string {
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
-                  <button class="btn btn-soft btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 1. Chọn sản phẩm &amp; SLA</button>
-                  <button class="btn btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 2. Doanh thu &amp; Chi phí</button>
+                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 1. Doanh thu &amp; Chi phí</button>
+                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 2. Chọn sản phẩm &amp; SLA</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2404,7 +2404,7 @@ export function renderPortalHtml(): string {
           btn.classList.toggle('active', bTab === 'projects' && bBu === activeBu);
         });
       }
-      setProjectView('stages');
+      setProjectView('costs');
     }
 
     function switchTab(tab) {
