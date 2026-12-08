@@ -1,4 +1,4 @@
-/** Giao diện cho tài khoản "Chỉ xem": ẩn nút ghi, khoá ô nhập. Máy chủ mới là nơi chặn thật (portal-routes.ts). */
+/** Giao diện theo quyền: "Chỉ xem" ẩn nút ghi, khoá ô nhập; "Nhân viên VP" ẩn nút xoá và doanh thu, lợi nhuận. Máy chủ mới là nơi chặn thật (portal-routes.ts). */
 
 // Hàm gắn với nút thêm / sửa / xoá / gửi -> ẩn
 const WRITE_BUTTONS = [
@@ -27,12 +27,31 @@ const WRITE_FIELDS = [
   "uploadInspectorProductImage",
 ];
 
+// Nút xoá -> ẩn với Nhân viên VP
+const DELETE_BUTTONS = [
+  "deleteActiveCustomer", "deleteActiveProject", "deleteBotScheduleBtn", "deleteBotTargetBtn", "deleteCatalogProduct",
+  "deleteDelivery", "deleteOrder", "deleteProjectProduct", "deleteRevenueItem", "deleteStageById", "deleteVendor",
+  "deleteVendorFile", "removeCost",
+];
+
 export function renderReadOnlyScript(): string {
+  const staffCss =
+    DELETE_BUTTONS.map((fn) => `body.km-staff [onclick*="${fn}("]`).join(",") +
+    ",body.km-staff .km-money{display:none !important;}";
   const hideCss = WRITE_BUTTONS.map((fn) => `body.km-readonly [onclick*="${fn}("]`).join(",") + "{display:none !important;}";
   const fieldSelector = WRITE_FIELDS.map((fn) => `[onchange*="${fn}("]`).join(",");
   return `
     function isReadOnlyUser() {
       return !!(window.__KM_PORTAL_USER && window.__KM_PORTAL_USER.role === 'viewer');
+    }
+    function isStaffUser() {
+      return !!(window.__KM_PORTAL_USER && window.__KM_PORTAL_USER.role === 'lead');
+    }
+    function addRoleStyle(bodyClass, css) {
+      document.body.classList.add(bodyClass);
+      var style = document.createElement('style');
+      style.textContent = css;
+      document.head.appendChild(style);
     }
     function lockReadOnlyFields() {
       document.querySelectorAll(${JSON.stringify(fieldSelector)}).forEach(function(el) { if (!el.disabled) el.disabled = true; });
@@ -41,11 +60,9 @@ export function renderReadOnlyScript(): string {
       if (sheet && sheet.getAttribute('contenteditable') !== 'false') sheet.setAttribute('contenteditable', 'false');
     }
     function applyReadOnlyMode() {
+      if (isStaffUser() && !document.body.classList.contains('km-staff')) addRoleStyle('km-staff', ${JSON.stringify(staffCss)});
       if (!isReadOnlyUser() || document.body.classList.contains('km-readonly')) return;
-      document.body.classList.add('km-readonly');
-      var style = document.createElement('style');
-      style.textContent = ${JSON.stringify(hideCss)};
-      document.head.appendChild(style);
+      addRoleStyle('km-readonly', ${JSON.stringify(hideCss)});
       new MutationObserver(lockReadOnlyFields).observe(document.body, {
         childList: true, subtree: true, attributes: true, attributeFilter: ['draggable', 'contenteditable']
       });
@@ -59,6 +76,13 @@ export function renderReadOnlyScript(): string {
         var msg = 'Tài khoản Chỉ xem không được thêm, sửa hoặc xoá';
         showToast(msg, true);
         return Promise.resolve(new Response(JSON.stringify({ ok: false, error: msg }), {
+          status: 403, headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+      if (isStaffUser() && method === 'DELETE') {
+        var denied = 'Chỉ Admin hoặc PM mới có quyền xoá';
+        showToast(denied, true);
+        return Promise.resolve(new Response(JSON.stringify({ ok: false, error: denied }), {
           status: 403, headers: { 'Content-Type': 'application/json' }
         }));
       }

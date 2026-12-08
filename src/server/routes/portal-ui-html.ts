@@ -1248,7 +1248,7 @@ export function renderPortalHtml(): string {
                 <div class="kpi-val" id="bu-kpi-count">0</div>
                 <div class="kpi-sub" id="bu-kpi-label">Khởi Minh Gift</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card km-money">
                 <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
                 <div class="kpi-val" id="bu-kpi-quote" style="color:var(--primary);">0 ₫</div>
                 <div class="kpi-sub">Tổng thành tiền báo khách</div>
@@ -1258,7 +1258,7 @@ export function renderPortalHtml(): string {
                 <div class="kpi-val" id="bu-kpi-cost">0 ₫</div>
                 <div class="kpi-sub">Chi phí NCC / Freelancer đã gồm thuế</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card km-money">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
                 <div class="kpi-val" id="bu-kpi-profit" style="color:var(--success);">0 ₫</div>
                 <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
@@ -1318,8 +1318,8 @@ export function renderPortalHtml(): string {
                       <th style="min-width:190px;">DỰ ÁN</th>
                       <th style="min-width:120px;">Mảng KD</th>
                       <th>Tổng Chi phí</th>
-                      <th>Tổng Doanh thu</th>
-                      <th>Lợi nhuận ròng</th>
+                      <th class="km-money">Tổng Doanh thu</th>
+                      <th class="km-money">Lợi nhuận ròng</th>
                       <th>Thao tác</th>
                     </tr>
                   </thead>
@@ -1475,12 +1475,12 @@ export function renderPortalHtml(): string {
                   <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
                   <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
                 </div>
-                <div class="kpi-card">
+                <div class="kpi-card km-money">
                   <div class="kpi-label">Giá trị Báo giá (Chưa VAT)</div>
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
                   <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
                 </div>
-                <div class="kpi-card">
+                <div class="kpi-card km-money">
                   <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <span id="cost-kpi-vat-label">Doanh thu (Gồm VAT)</span>
                     <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
@@ -1490,7 +1490,7 @@ export function renderPortalHtml(): string {
                   <div class="kpi-val" id="cost-kpi-vat">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
-                <div class="kpi-card">
+                <div class="kpi-card km-money">
                   <div class="kpi-label">Lợi nhuận ròng tạm tính</div>
                   <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu (chưa VAT) - Tổng chi phí</div>
@@ -1596,7 +1596,7 @@ export function renderPortalHtml(): string {
                 <div class="kpi-val" id="cust-kpi-count">0</div>
                 <div class="kpi-sub" id="cust-kpi-filter-lbl">Tất cả các mảng</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card km-money">
                 <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                   <span id="cust-kpi-rev-label">Tổng Doanh thu (Chưa VAT)</span>
                   <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
@@ -1611,7 +1611,7 @@ export function renderPortalHtml(): string {
                 <div class="kpi-val" id="cust-kpi-cost" style="font-size:20px;">0 ₫</div>
                 <div class="kpi-sub">Tổng chi phí triển khai</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card km-money">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
                 <div class="kpi-val" id="cust-kpi-profit" style="font-size:20px; color:#059669;">0 ₫</div>
                 <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
@@ -1694,7 +1694,7 @@ export function renderPortalHtml(): string {
                       <th style="min-width:200px;">Khách hàng / Doanh nghiệp</th>
                       <th>MST &amp; Đại diện</th>
                       <th style="min-width:170px;">Dự án theo Mảng</th>
-                      <th>Tổng Doanh thu</th>
+                      <th class="km-money">Tổng Doanh thu</th>
                       <th>Tổng Chi phí</th>
                     </tr>
                   </thead>
@@ -1779,7 +1779,7 @@ export function renderPortalHtml(): string {
                     <div class="kpi-val" id="cust-det-count">0</div>
                     <div class="kpi-sub" id="cust-det-bu-sub">Mọi mảng</div>
                   </div>
-                  <div class="kpi-card">
+                  <div class="kpi-card km-money">
                     <div class="kpi-label">Tổng Doanh thu (Chưa VAT)</div>
                     <div class="kpi-val" id="cust-det-rev" style="font-size:20px; color:var(--primary);">0 ₫</div>
                     <div class="kpi-sub">Tổng thành tiền báo giá</div>
@@ -1789,7 +1789,7 @@ export function renderPortalHtml(): string {
                     <div class="kpi-val" id="cust-det-cost" style="font-size:20px;">0 ₫</div>
                     <div class="kpi-sub">Chi phí các dự án</div>
                   </div>
-                  <div class="kpi-card">
+                  <div class="kpi-card km-money">
                     <div class="kpi-label">Tổng Lợi nhuận ròng</div>
                     <div class="kpi-val" id="cust-det-profit" style="font-size:20px; color:#059669;">0 ₫</div>
                     <div class="kpi-sub" id="cust-det-margin">Biên LN: 0%</div>
@@ -1802,7 +1802,7 @@ export function renderPortalHtml(): string {
               <div class="card-header">
                 <div>
                   <div class="card-title">Bảng Tính Lợi Nhuận Từng Dự Án Riêng Lẻ</div>
-                  <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                  <div class="km-money" style="font-size:12px; color:var(--text-muted); margin-top:2px;">
                     Công thức: <strong>Lợi nhuận ròng = Doanh thu (Chưa VAT) − Tổng Chi phí (Gồm VAT/TNCN)</strong>. Bấm vào từng dự án để chọn sản phẩm &amp; tính SLA.
                   </div>
                 </div>
@@ -1845,12 +1845,12 @@ export function renderPortalHtml(): string {
                       <th style="min-width:200px;">Tên Dự án</th>
                       <th style="min-width:125px;">Mã Hợp đồng</th>
                       <th style="min-width:125px;">Mảng KD</th>
-                      <th style="text-align:right;">Doanh thu (Chưa VAT)</th>
+                      <th class="km-money" style="text-align:right;">Doanh thu (Chưa VAT)</th>
                       <th style="text-align:center; width:78px;">VAT (%)</th>
-                      <th style="text-align:right;">Tiền thuế VAT</th>
+                      <th class="km-money" style="text-align:right;">Tiền thuế VAT</th>
                       <th style="text-align:right;">Tổng Chi phí</th>
-                      <th style="text-align:right;">Lợi nhuận ròng</th>
-                      <th style="text-align:center;">Biên LN</th>
+                      <th class="km-money" style="text-align:right;">Lợi nhuận ròng</th>
+                      <th class="km-money" style="text-align:center;">Biên LN</th>
                       <th>Chi tiết</th>
                     </tr>
                   </thead>
@@ -2586,7 +2586,7 @@ export function renderPortalHtml(): string {
       var revenues = projectCostsData.revenues || [];
       var revPill = document.getElementById('revenue-set-summary-pill');
       if (revPill) {
-        if (revenues.length > 0) {
+        if (revenues.length > 0 && !isStaffUser()) {
           revPill.textContent = 'Đang dùng Bảng Doanh thu SET (' + revenues.length + ' dòng) — Tổng chưa VAT: ' + fmtVnd(sum.totalQuoteExclVat) + ' • Có VAT: ' + fmtVnd(sum.totalQuoteInclVat) + ' (không bị Chi phí bên dưới ghi đè)';
         } else {
           revPill.textContent = 'Nhập trực tiếp Doanh thu theo SET A/B/C mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.';
@@ -3069,23 +3069,23 @@ export function renderPortalHtml(): string {
                 '<td><div style="font-weight:700; color:var(--text-main); cursor:pointer;" onclick="openProjectFromCustomer(' + p.id + ')">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">Tiến độ: ' + (p.overall_progress || 0) + '% • ' + esc(p.items_preview || '-') + '</div></td>' +
                 '<td><input class="wt-cell-input" style="font-variant-numeric:tabular-nums; font-size:12px; min-width:110px;" placeholder="Mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
                 '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
-                '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
+                '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
                 '<td style="text-align:center;"><input type="number" min="0" max="30" class="wt-cell-input" style="width:54px; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--border);" value="' + vatPct + '" onchange="updateProjectVatInCustomerView(' + p.id + ', this.value)"></td>' +
-                '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(vat) + '</td>' +
+                '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(vat) + '</td>' +
                 '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(cost) + '</td>' +
-                '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:800; color:' + (prof >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(prof) + '</td>' +
-                '<td style="text-align:center;"><span class="badge ' + (prof >= 0 ? 'done' : 'err') + '">' + margin + '%</span></td>' +
+                '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:800; color:' + (prof >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(prof) + '</td>' +
+                '<td class="km-money" style="text-align:center;"><span class="badge ' + (prof >= 0 ? 'done' : 'err') + '">' + margin + '%</span></td>' +
                 '<td><button class="btn btn-soft btn-sm" onclick="openProjectFromCustomer(' + p.id + ')"><svg class="ic"><use href="#ic-wallet"/></svg> Chi tiết Chi phí →</button></td>' +
               '</tr>';
             }).join('');
             pTfoot.innerHTML = '<tr style="background:var(--aux-muted); font-weight:800;">' +
               '<td colspan="4" style="text-align:right; color:var(--text-main);">TỔNG CỘNG (' + cProjs.length + ' dự án):</td>' +
-              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--primary); white-space:nowrap;">' + fmtVnd(sumRev) + '</td>' +
+              '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; color:var(--primary); white-space:nowrap;">' + fmtVnd(sumRev) + '</td>' +
               '<td style="text-align:center;">—</td>' +
-              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(sumVat) + '</td>' +
+              '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; color:var(--text-muted); white-space:nowrap;">' + fmtVnd(sumVat) + '</td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;">' + fmtVnd(sumCost) + '</td>' +
-              '<td style="text-align:right; font-variant-numeric:tabular-nums; color:' + (sumProfit >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(sumProfit) + '</td>' +
-              '<td style="text-align:center;"><span class="badge ' + (sumProfit >= 0 ? 'done' : 'err') + '">' + sumMargin + '%</span></td>' +
+              '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; color:' + (sumProfit >= 0 ? '#059669' : '#DC2626') + '; white-space:nowrap;">' + fmtVnd(sumProfit) + '</td>' +
+              '<td class="km-money" style="text-align:center;"><span class="badge ' + (sumProfit >= 0 ? 'done' : 'err') + '">' + sumMargin + '%</span></td>' +
               '<td></td>' +
             '</tr>';
           }
@@ -3169,7 +3169,7 @@ export function renderPortalHtml(): string {
           '<td><div style="display:flex;align-items:center;gap:8px;">' + logoThumb + '<div><div style="font-weight:700; color:var(--text-main);">' + esc(c.name) + typeBadge + '</div>' + (c.notes ? '<div style="font-size:11.5px; color:var(--text-muted);">' + esc(c.notes) + '</div>' : '') + '</div></div></td>' +
           '<td style="font-size:12px; color:var(--text-body);">' + (c.tax_code ? '<div>MST: ' + esc(c.tax_code) + '</div>' : '') + (repStr ? '<div style="color:var(--text-muted);">' + esc(repStr) + '</div>' : '<span style="color:var(--text-muted);">—</span>') + '</td>' +
           '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' + badges.join('') + '</div></td>' +
-          '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
+          '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
           '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(row.cost) + '</td>' +
         '</tr>';
       }).join('');
@@ -5885,8 +5885,8 @@ export function renderPortalHtml(): string {
               '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
               '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(p.total_cost) + '</td>' +
-              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
-              '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:' + profColor + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
+              '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
+              '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:' + profColor + '; white-space:nowrap;">' + fmtVnd(profitVal) + '</td>' +
               '<td><div style="display:flex; gap:6px; flex-wrap:nowrap;">' +
                 '<button class="btn btn-soft btn-sm" onclick="event.stopPropagation(); openProjectDetail(' + p.id + ')">Chi tiết →</button>' +
               '</div></td>' +
@@ -5904,7 +5904,7 @@ export function renderPortalHtml(): string {
         document.getElementById('active-project-meta').textContent =
           (ap.customer_name ? 'Khách hàng: ' + ap.customer_name + '  •  ' : '') +
           (ap.contract_code ? 'Mã HĐ: ' + ap.contract_code + '  •  ' : '') +
-          'Tiến độ: ' + (ap.overall_progress || 0) + '%  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) + '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận ròng: ' + fmtVnd(apProfit);
+          'Tiến độ: ' + (ap.overall_progress || 0) + '%  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) + (isStaffUser() ? '' : '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận ròng: ' + fmtVnd(apProfit));
       }
 
       var tbody = document.getElementById('project-tasks-tbody');
@@ -7156,7 +7156,7 @@ export function renderPortalHtml(): string {
       var roleLabelMap = {
         admin: 'Admin',
         pm: 'PM',
-        lead: 'Phụ trách',
+        lead: 'Nhân viên VP',
         executor: 'Thực hiện',
         viewer: 'Chỉ xem'
       };
@@ -7230,7 +7230,7 @@ export function renderPortalHtml(): string {
         var roleTagMap = {
           admin: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F2F0EB; color:#2B2823; font-weight:600;">Admin (Cao nhất)</span>',
           pm: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3E3AE; color:#2B2823; font-weight:600;">PM (Quản lý dự án)</span>',
-          lead: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; font-weight:600;">Phụ trách dự án</span>',
+          lead: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#FEF3C7; color:#B45309; font-weight:600;">Nhân viên VP</span>',
           viewer: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#E8EEF6; color:#2C4A6E; font-weight:600;">Chỉ xem</span>',
           executor: '<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#374151; font-weight:600;">Người thực hiện (Chỉ Zalo)</span>'
         };
@@ -7257,7 +7257,7 @@ export function renderPortalHtml(): string {
           return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#FAF9F6;">' +
             '<div>' +
               '<div style="font-weight:600; font-size:13px;">' + esc(u.displayName || u.username) + ' <span style="font-weight:400; color:var(--text-muted);">(' + subLabel + ')</span></div>' +
-              '<div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">' + roleTag + statusTag + zaloTag + '</div>' +
+              '<div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; align-items:center;">' + (isSelf ? roleTag : portalRoleSelect(u)) + statusTag + zaloTag + '</div>' +
             '</div>' +
             actions +
           '</div>';
@@ -7265,6 +7265,31 @@ export function renderPortalHtml(): string {
       } catch (e) {
         listEl.innerHTML = '<div style="font-size:12.5px; color:#dc2626;">Lỗi kết nối máy chủ</div>';
       }
+    }
+
+    function portalRoleSelect(u) {
+      var options = [['admin', 'Admin'], ['pm', 'PM - Quản lý dự án'], ['lead', 'Nhân viên VP'], ['viewer', 'Chỉ xem'], ['executor', 'Người thực hiện (Chỉ Zalo)']];
+      return '<select class="select" aria-label="Phân quyền" style="width:auto; height:28px; font-size:11.5px; padding-top:0; padding-bottom:0;" data-current="' + esc(u.role) + '" data-can-login="' + (u.canLogin ? '1' : '') + '" onchange="changePortalUserRole(' + u.id + ', this)">' +
+        options.map(function(o) { return '<option value="' + o[0] + '"' + (o[0] === u.role ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+      '</select>';
+    }
+
+    async function changePortalUserRole(id, select) {
+      var body = { role: select.value };
+      // Tài khoản chỉ Zalo chưa có mật khẩu: phải đặt khi cho vào web
+      if (!select.dataset.canLogin && select.value !== 'executor') {
+        var pw = window.prompt('Đặt mật khẩu đăng nhập web (tối thiểu 8 ký tự):');
+        if (!pw) { loadPortalUsers(); return; }
+        body.password = pw;
+      }
+      var res = await fetch('/portal/api/users/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      var data = await res.json();
+      showToast(res.ok && data.ok ? 'Đã đổi quyền tài khoản' : (data.error || 'Không đổi được quyền'), !(res.ok && data.ok));
+      loadPortalUsers();
     }
 
     function onSubRoleChange() {
@@ -8060,8 +8085,8 @@ export function renderPortalHtml(): string {
               <select id="new-sub-role" class="select" onchange="onSubRoleChange()">
                 <option value="executor">Người thực hiện (Chỉ Zalo)</option>
                 <option value="viewer">Chỉ xem (Vào web)</option>
-                <option value="lead">Phụ trách dự án (Vào web)</option>
-                <option value="pm">PM - Quản lý dự án (Vào web)</option>
+                <option value="lead">Nhân viên VP (Điền, sửa)</option>
+                <option value="pm">PM - Quản lý dự án</option>
                 <option value="admin">Admin (Toàn quyền)</option>
               </select>
             </div>

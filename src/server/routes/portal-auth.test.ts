@@ -205,4 +205,38 @@ describe("Portal Blank Start & Admin/Sub-Account Auth", () => {
     );
     assert.equal(changed.status, 200);
   });
+
+  it("Nhân viên VP điền được nhưng không xoá được và không nhận doanh thu tổng, lợi nhuận", async () => {
+    const send = (method: string, path: string, cookie = "", body?: unknown) =>
+      app.request(path, {
+        method,
+        headers: { "content-type": "application/json", cookie },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    // Tạo phiên trực tiếp để không đụng giới hạn số lần đăng nhập mỗi phút
+    const { createPortalSession, PORTAL_SESSION_COOKIE } = await import("./portal-auth.js");
+    const sessionFor = (username: string) => {
+      const row = database.db.prepare("SELECT id FROM portal_users WHERE username = ?").get(username) as { id: number };
+      return `${PORTAL_SESSION_COOKIE}=${createPortalSession(row.id)}`;
+    };
+    const admin = sessionFor("jayadmin");
+    await send("POST", "/portal/api/users", admin, {
+      phone: "0903333444", displayName: "NV VP", password: "StaffPass123", role: "lead",
+    });
+    const staff = sessionFor("0903333444");
+
+    assert.equal((await send("POST", "/portal/api/customers", staff, { name: "Khách A" })).status, 200);
+    const project = await send("POST", "/portal/api/projects", staff, { name: "Dự án A" });
+    const projectId = ((await project.json()) as { id: number }).id;
+
+    const hidden = /"(total_revenue|total_quote|estimated_profit|total_profit|profit_margin_pct|estimatedProfit|profitMarginPct)"/;
+    for (const path of ["/portal/api/data", "/portal/api/customers", `/portal/api/projects/${projectId}/costs`]) {
+      const asStaff = await send("GET", path, staff);
+      assert.equal(asStaff.status, 200, path);
+      assert.doesNotMatch(await asStaff.text(), hidden, path);
+      assert.match(await (await send("GET", path, admin)).text(), hidden, path);
+    }
+    assert.equal((await send("DELETE", `/portal/api/projects/${projectId}`, staff)).status, 403);
+    assert.equal((await send("DELETE", "/portal/api/tasks/1", staff)).status, 403);
+  });
 });

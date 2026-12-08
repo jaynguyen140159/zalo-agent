@@ -377,6 +377,29 @@ function checkPortalAdminPin(c: Context): boolean {
   return Boolean(sessionUser && sessionUser.role === "admin");
 }
 
+// Nhân viên VP không được nhận doanh thu tổng hợp và lợi nhuận: cắt ngay ở máy chủ
+const HIDDEN_STAT_KEYS = new Set([
+  "total_quote", "total_revenue", "vat_amount", "total_vat", "total_profit", "estimated_profit", "profit_margin_pct",
+]);
+
+async function hideMoneyTotals(c: Context): Promise<void> {
+  const path = c.req.path;
+  const isStats = path.endsWith("/api/data") || path.endsWith("/api/customers");
+  const isCosts = /\/api\/projects\/\d+\/costs$/.test(path);
+  if (c.req.method !== "GET" || (!isStats && !isCosts) || !c.res.ok) return;
+  const body = (await c.res.clone().json()) as { summary?: Record<string, unknown> };
+  let text: string;
+  if (isStats) {
+    text = JSON.stringify(body, (key, value) => (HIDDEN_STAT_KEYS.has(key) ? undefined : value));
+  } else {
+    // Giữ tổng giá trị báo giá của dự án vì hợp đồng và đề nghị tạm ứng cần in ra
+    delete body.summary?.estimatedProfit;
+    delete body.summary?.profitMarginPct;
+    text = JSON.stringify(body);
+  }
+  c.res = new Response(text, { status: c.res.status, headers: c.res.headers });
+}
+
 const isPortalAuthBypassed = () =>
   process.env.NODE_ENV === "test" && process.env.PORTAL_ENFORCE_AUTH !== "1";
 
@@ -416,13 +439,12 @@ export const portalRoutes = new Hono()
     ) {
       return c.json({ ok: false, error: "Chỉ tài khoản Admin mới có quyền này" }, 403);
     }
-    if (c.req.method === "DELETE" && reqPath.includes("/api/projects/") && user.role !== "admin" && user.role !== "pm") {
-      return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá dự án" }, 403);
+    // PM và Admin được xoá; Nhân viên VP chỉ điền và sửa
+    if (c.req.method === "DELETE" && user.role !== "admin" && user.role !== "pm") {
+      return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá" }, 403);
     }
-    if (c.req.method === "DELETE" && reqPath.includes("/api/vendor") && user.role !== "admin" && user.role !== "pm") {
-      return c.json({ ok: false, error: "Chỉ Admin hoặc PM mới có quyền xoá hồ sơ, giấy tờ đối tác" }, 403);
-    }
-    return next();
+    await next();
+    if (user.role === "lead") await hideMoneyTotals(c);
   })
 
   // Hồ sơ Nhà cung cấp / Freelancer (đặt sau middleware đăng nhập ở trên)
