@@ -2,6 +2,8 @@ import { KM_LOGO_DATA_URL } from "./km-logo-data.js";
 import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 
 import { PROJECT_COSTS_SCRIPT } from "./portal-project-costs-ui.js";
+import { CONFIRM_IMAGE_SCRIPT } from "./portal-confirm-image-ui.js";
+import { CONTRACT_CHANGES_SCRIPT } from "./portal-contract-changes-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
 import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
@@ -28,6 +30,8 @@ export function renderPortalHtml(): string {
 
       --primary: #1A1814;
       --primary-hover: #34302A;
+      --btn-dark: #4D4943;
+      --btn-dark-hover: #3A3732;
       --primary-ring: rgba(201, 149, 27, 0.35);
       --accent: #C9951B;
       --accent-soft: #FBF3DC;
@@ -467,9 +471,9 @@ export function renderPortalHtml(): string {
       color: var(--text-main);
     }
     .segmented-tabs .btn.btn-soft, .segmented-tabs .btn.btn-primary {
-      background: var(--primary);
+      background: var(--btn-dark);
       color: #fff;
-      border-color: var(--primary);
+      border-color: var(--btn-dark);
     }
 
     /* DETERMINISTIC QUOTE META GRID (No jagged 5+4 orphan rows) */
@@ -520,11 +524,11 @@ export function renderPortalHtml(): string {
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: var(--btn-dark);
+      border-color: var(--btn-dark);
       color: #fff;
     }
-    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-primary:hover { background: var(--btn-dark-hover); border-color: var(--btn-dark-hover); }
 
     .btn-soft {
       background: var(--aux-tint);
@@ -833,6 +837,30 @@ export function renderPortalHtml(): string {
       margin-bottom: 8px;
       line-height: 1.4;
     }
+    /* Thẻ đầu việc gọn: tiêu đề + nút nhỏ, hạn và tiến độ một dòng, đầu mục gập lại */
+    .kc { padding: 10px 12px; }
+    .kanban-col { min-height: 120px; }
+    .kc-top { display: flex; gap: 8px; align-items: flex-start; }
+    .kc-title { flex: 1; min-width: 0; font-weight: 700; font-size: 13px; line-height: 1.35; color: var(--text-main); }
+    .kc-icons { display: flex; gap: 2px; flex-shrink: 0; }
+    .kc-icon { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .kc-icon:hover { background: var(--aux-muted); color: var(--primary); }
+    .kc-icon .ic { width: 15px; height: 15px; }
+    .kc-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-muted); margin: 3px 0 8px; }
+    .kc-over { color: #DC2626; font-weight: 600; }
+    .kc-done { opacity: 0.5; background: var(--bg-canvas); box-shadow: none; transition: opacity 0.15s; }
+    .kc-done:hover, .kc-done:focus-within { opacity: 1; }
+    .kc-assignee { height: 24px; width: auto; max-width: 130px; font-size: 11.5px; padding: 0 6px; }
+    .kc-tag { font-size: 10.5px; margin-left: auto; }
+    .kc-bar { display: flex; align-items: center; gap: 8px; }
+    .kc-bar .progress-track { flex: 1; height: 5px; }
+    .kc-pct { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kc-cl { margin-top: 8px; }
+    .kc-cl > summary { cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--text-muted); list-style: none; }
+    .kc-cl > summary::-webkit-details-marker { display: none; }
+    .kc-cl > summary::before { content: "▸ "; }
+    .kc-cl[open] > summary::before { content: "▾ "; }
+    .kc-cl .cl-box { margin: 6px 0 0; }
     @media (max-width: 960px) {
       .kanban-board { grid-template-columns: 1fr; }
     }
@@ -1306,6 +1334,7 @@ export function renderPortalHtml(): string {
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 20px;">
                 <input class="input" id="master-projects-search" style="max-width:360px; flex:1;" placeholder="Tìm theo tên dự án, khách hàng hoặc mã hợp đồng..." oninput="renderProjectsTab()">
+                <select class="select" id="master-customer-filter" style="max-width:300px;" onchange="renderProjectsTab()"><option value="">Tất cả khách hàng</option></select>
                 <div id="master-projects-count" style="font-size:12px; color:var(--text-muted);"></div>
               </div>
               <div id="master-projects-mobile-cards" class="mobile-project-cards"></div>
@@ -1508,6 +1537,7 @@ export function renderPortalHtml(): string {
                     <button class="btn btn-primary btn-sm" onclick="openCustomerQuoteModal()"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg> Thông tin Khách hàng &amp; HĐ</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng</button>
+                    <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Phụ lục HĐ</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Tạm ứng</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Thanh toán</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (BBNT)</button>
@@ -1522,7 +1552,7 @@ export function renderPortalHtml(): string {
                     <div class="section-title">1. Bảng Doanh thu Dự án (Độc lập với Chi phí)</div>
                     <div id="revenue-set-summary-pill" class="section-hint">Nhập trực tiếp Doanh thu mà không cần có Chi phí trước; thêm Chi phí bên dưới sẽ không ghi đè Doanh thu.</div>
                   </div>
-                  <div class="section-actions"><button type="button" class="btn btn-primary btn-sm" onclick="addBlankRevenueRow()">+ Thêm dòng</button></div>
+                  <div class="section-actions"><label for="project-order-stage" style="font-size:12px; font-weight:600; color:var(--text-muted); white-space:nowrap; align-self:center;">Tình trạng đơn</label><select class="select" id="project-order-stage" style="height:32px; width:auto; font-size:12.5px;" onchange="changeOrderStage(this.value)"><option>Báo giá</option><option>Đang chỉnh sửa</option><option>Đã ký hợp đồng</option><option>Nghiệm thu</option><option>Đã thanh lý</option></select><button type="button" class="btn btn-soft btn-sm" onclick="openProductUpdate()">Cập nhật sản phẩm</button><button type="button" class="btn btn-soft btn-sm" onclick="openLatestRevisionImage()" title="Ảnh các thay đổi gần nhất để gửi nhóm Zalo">Ảnh thay đổi</button><button type="button" class="btn btn-primary btn-sm" onclick="addBlankRevenueRow()">+ Thêm dòng</button></div>
                 </div>
                 <div class="table-scroll">
                   <table>
@@ -1531,7 +1561,7 @@ export function renderPortalHtml(): string {
                         <th style="width:52px;">BG</th>
                         <th style="min-width:150px;">Hạng mục Doanh thu</th>
                         <th style="width:56px;">ĐVT</th>
-                        <th style="width:54px;">SL</th>
+                        <th style="width:76px; min-width:76px;">SL</th>
                         <th style="width:112px;">Đơn giá chưa VAT</th>
                         <th style="width:66px;" title="Chiết khấu từng dòng (%) — đơn giá sau CK = đơn giá × (1 − CK%)">CK (%)</th>
                         <th style="width:74px;">VAT (%)</th>
@@ -1553,31 +1583,27 @@ export function renderPortalHtml(): string {
               <div class="section-head">
                 <div>
                   <div class="section-title">2. Bảng Chi phí Dự án từng Món cấu thành &amp; Chứng từ (Đã gồm VAT/Thuế TNCN)</div>
-                  <div id="cost-quote-selection-pill" class="section-hint"></div>
+                  <div id="cost-stage-summary" class="section-hint"></div>
                 </div>
                 <div class="section-actions">
-                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(true)" title="Chọn tất cả hạng mục vào Báo giá"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Chọn tất cả BG</button>
-                  <button type="button" class="btn btn-soft btn-sm" onclick="toggleAllCostsInQuote(false)" title="Bỏ chọn tất cả hạng mục"><svg class="ic" aria-hidden="true"><use href="#ic-square"/></svg> Bỏ chọn hết</button>
                   <button type="button" class="btn btn-soft btn-sm" onclick="openOrderFromCosts()">Tạo đơn đặt hàng</button>
                   <button class="btn btn-primary btn-sm" onclick="toggleCostCreator()">+ Thêm khoản chi / Hạng mục</button>
                 </div>
               </div>
               <div class="table-scroll">
                 <table class="grid-table" style="min-width:940px;">
-                  <colgroup><col style="width:7%"><col style="width:25%"><col style="width:17%"><col style="width:13%"><col style="width:13%"><col style="width:11%"><col style="width:14%"></colgroup>
+                  <colgroup><col style="width:30%"><col style="width:20%"><col style="width:16%"><col style="width:14%"><col style="width:20%"></colgroup>
                   <thead>
                     <tr>
-                      <th style="width:68px; text-align:center;" title="Tick để chọn sản phẩm/hạng mục đưa vào file Báo giá"><label style="display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; font-size:11px; margin:0;"><span>Báo giá</span><input type="checkbox" id="chk-all-costs-quote" onchange="toggleAllCostsInQuote(this.checked)"></label></th>
                       <th>Hạng mục</th>
                       <th>NCC / Freelancer</th>
                       <th class="num">Chi phí / đơn vị</th>
-                      <th class="num">Báo khách</th>
                       <th>Chứng từ</th>
                       <th>Thanh toán</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
-                    <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
+                    <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1811,6 +1837,7 @@ export function renderPortalHtml(): string {
                     <option value="">-- Gán thêm dự án có sẵn --</option>
                   </select>
                   <button class="btn btn-soft btn-sm" onclick="assignExistingProjectToCustomer()">+ Gán dự án</button>
+                  <button class="btn btn-soft btn-sm" onclick="openAppendices('customer_id=' + activeCustomerId)">Hợp đồng &amp; Phụ lục</button>
                   <button class="btn btn-primary btn-sm" onclick="toggleCustProjCreator()">+ Tạo Dự án mới cho khách</button>
                 </div>
               </div>
@@ -2538,6 +2565,7 @@ export function renderPortalHtml(): string {
       document.getElementById('q-vat-percent').value = vatPct;
       document.getElementById('q-display-mode').value = q.display_mode || 'selected';
       document.getElementById('q-payment-terms').value = q.payment_terms || '';
+      setAdvancePercent(q.advance_percent === undefined || q.advance_percent === null ? 50 : Number(q.advance_percent));
       document.getElementById('q-bank-info').value = q.bank_info || DEFAULT_KM_BANK_INFO;
       document.getElementById('q-bank-qr-url').value = q.bank_qr_url || '';
       renderVietQrPreview();
@@ -2600,11 +2628,11 @@ export function renderPortalHtml(): string {
             var checked = Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0;
             return '<tr' + (checked ? '' : ' style="opacity:0.7; background:#FAF9F6;"') + '>' +
               '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" ' + (checked ? 'checked' : '') + ' onchange="updateRevenueRow(' + r.id + ', {show_in_quote: this.checked ? 1 : 0})"></td>' +
-              '<td><input class="wt-cell-input" style="font-weight:700; min-width:140px;" value="' + esc(r.set_name || '') + '" onchange="updateRevenueRow(' + r.id + ', {set_name: this.value})"></td>' +
-              '<td><input class="wt-cell-input" style="width:48px; text-align:center;" value="' + esc(r.unit || 'bộ') + '" onchange="updateRevenueRow(' + r.id + ', {unit: this.value})"></td>' +
-              '<td><input type="number" min="1" class="wt-cell-input" style="width:48px; text-align:center; font-variant-numeric:tabular-nums;" value="' + (r.quantity || 1) + '" onchange="updateRevenueRow(' + r.id + ', {quantity: Math.max(1, Number(this.value) || 1)})"></td>' +
-              '<td><input type="text" inputmode="numeric" class="wt-cell-input" style="width:104px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateRevenueRow(' + r.id + ', {unit_price_excl_vat: parseVndNumber(this.value)})"></td>' +
-              '<td><input type="number" min="0" max="100" step="0.5" class="wt-cell-input" style="width:54px; text-align:center; font-variant-numeric:tabular-nums;" title="Chiết khấu (%) — đơn giá sau CK: ' + Number(r.unit_after_discount || 0).toLocaleString('vi-VN') + '" value="' + (Number(r.discount_percent) || 0) + '" onchange="updateRevenueRow(' + r.id + ', {discount_percent: Math.max(0, Math.min(100, Number(this.value) || 0))})"></td>' +
+              '<td><div style="display:flex; gap:8px; align-items:center;">' + revenueThumb(r) + '<input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="font-weight:700; min-width:110px; cursor:not-allowed;" value="' + esc(r.set_name || '') + '"></div></td>' +
+              '<td><input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="width:48px; text-align:center; cursor:not-allowed;" value="' + esc(r.unit || 'bộ') + '"></td>' +
+              '<td><input type="number" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" class="wt-cell-input" style="width:68px; text-align:center; font-variant-numeric:tabular-nums; cursor:not-allowed;" value="' + (r.quantity || 1) + '"></td>' +
+              '<td><input type="text" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" class="wt-cell-input" style="width:104px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; cursor:not-allowed;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '"></td>' +
+              '<td><input type="number" readonly onclick="peLockedHint()" class="wt-cell-input" style="width:54px; text-align:center; font-variant-numeric:tabular-nums; cursor:not-allowed;" title="Chiết khấu (%) — đơn giá sau CK: ' + Number(r.unit_after_discount || 0).toLocaleString('vi-VN') + '. Sửa ở nút Cập nhật sản phẩm" value="' + (Number(r.discount_percent) || 0) + '"></td>' +
               '<td><select class="select" style="height:30px; font-size:11.5px; width:68px; padding:0 6px;" onchange="updateRevenueRow(' + r.id + ', {vat_percent: Number(this.value) || 0})">' +
                 '<option value="0"' + (Number(r.vat_percent) === 0 ? ' selected' : '') + '>0%</option>' +
                 '<option value="8"' + (Number(r.vat_percent) === 8 ? ' selected' : '') + '>8%</option>' +
@@ -2612,7 +2640,7 @@ export function renderPortalHtml(): string {
               '</select></td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(r.line_excl_vat) + '</td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap;">' + fmtVnd(r.line_incl_vat) + '</td>' +
-              '<td><input class="wt-cell-input" style="min-width:90px; font-size:11.5px;" placeholder="Ghi chú..." value="' + esc(r.notes || '') + '" onchange="updateRevenueRow(' + r.id + ', {notes: this.value})"></td>' +
+              '<td><input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="min-width:90px; font-size:11.5px; cursor:not-allowed;" value="' + esc(r.notes || '') + '"></td>' +
               '<td style="text-align:center; position:sticky; right:0; background:#fff; box-shadow:-2px 0 4px rgba(43,40,35,0.05);"><button type="button" class="btn btn-sm" style="height:28px; color:#DC2626;" title="Xóa dòng doanh thu" onclick="deleteRevenueItem(' + r.id + ')">✕</button></td>' +
             '</tr>';
           }).join('');
@@ -2621,7 +2649,7 @@ export function renderPortalHtml(): string {
 
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
         return;
       }
 
@@ -2638,6 +2666,20 @@ export function renderPortalHtml(): string {
       });
     }
 
+    // Ảnh sản phẩm ở bảng doanh thu: bấm ô ảnh để chọn, ảnh này đi vào báo giá
+    function revenueThumb(r) {
+      var inner = r.product_image
+        ? '<img src="' + esc(r.product_image) + '" alt="" style="width:100%; height:100%; object-fit:cover; display:block;">'
+        : '<span style="font-size:10.5px; color:var(--text-muted);">+ Ảnh</span>';
+      return '<label title="' + (r.product_image ? 'Đổi ảnh sản phẩm' : 'Thêm ảnh sản phẩm') + '" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border:1px ' + (r.product_image ? 'solid' : 'dashed') + ' var(--border-input); background:var(--aux-muted); cursor:pointer; overflow:hidden;">' +
+        inner + '<input type="file" accept="image/*" style="display:none;" onchange="pickRevenueImage(' + r.id + ', this)"></label>';
+    }
+    function pickRevenueImage(revId, input) {
+      var file = input.files[0];
+      if (!file) return;
+      if (file.size > 6 * 1024 * 1024) { showToast('Ảnh sản phẩm tối đa 6MB', true); return; }
+      readProductImageAsDataUrl(file, 640).then(function(dataUrl) { updateRevenueRow(revId, { product_image: dataUrl }); });
+    }
     function readProductImageAsDataUrl(file, maxDim) {
       var limit = maxDim || 640;
       return readFileAsDataUrl(file).then(function(rawUrl) {
@@ -2752,6 +2794,16 @@ export function renderPortalHtml(): string {
         else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
       });
       inp.addEventListener('blur', function() { finish(true); });
+    }
+
+    async function changeOrderStage(value) {
+      var res = await fetch('/portal/api/projects/' + activeProjectId, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_stage: value })
+      });
+      showToast(res.ok ? 'Đã chuyển tình trạng đơn: ' + value : 'Không lưu được tình trạng đơn', !res.ok);
+      await loadProjectsData(activeProjectId);
     }
 
     async function updateProjectContractCode(pid, val) {
@@ -3302,6 +3354,7 @@ export function renderPortalHtml(): string {
         setSaveStatus('saved');
         await loadProjectCosts();
         loadProjectsData(activeProjectId);
+        openProductUpdate(); // dòng mới điền thông tin ngay trong Cập nhật sản phẩm
       } else {
         setSaveStatus('error', 'Lưu lỗi');
         showToast((data && data.error) || 'Lỗi thêm dòng doanh thu', true);
@@ -3460,6 +3513,7 @@ export function renderPortalHtml(): string {
         vat_percent: Number(document.getElementById('q-vat-percent').value) || 0,
         display_mode: document.getElementById('q-display-mode').value || 'all',
         payment_terms: document.getElementById('q-payment-terms').value.trim(),
+        advance_percent: Number(document.getElementById('q-advance-percent').value),
         bank_info: document.getElementById('q-bank-info').value.trim(),
         bank_qr_url: document.getElementById('q-bank-qr-url').value.trim(),
         applyMarkupToAll: Boolean(applyMarkupToAll)
@@ -3507,7 +3561,7 @@ export function renderPortalHtml(): string {
           return {
             item_name: r.set_name || '',
             description_specs: r.notes || '',
-            product_image: '',
+            product_image: r.product_image || '',
             unit: r.unit || 'bộ',
             quantity: Math.max(1, Number(r.quantity) || 1),
             // Đúng mẫu Google Sheet: hiện đủ ĐƠN GIÁ, CHIẾT KHẤU, ĐƠN GIÁ SAU CK (bảng tự tính sau CK từ 2 giá trị này)
@@ -3864,6 +3918,28 @@ export function renderPortalHtml(): string {
     var activeContractTemplate = 'template_1';
     var activeAdvancePercent = 50;
 
+    function setAdvancePercent(pct) {
+      activeAdvancePercent = pct;
+      var sel = document.getElementById('q-advance-percent');
+      if (sel) {
+        if (!sel.querySelector('option[value="' + pct + '"]')) sel.add(new Option(pct + '%', pct));
+        sel.value = String(pct);
+      }
+      var inp = document.getElementById('doc-advance-pct');
+      if (inp) inp.value = pct;
+    }
+
+    function changeProjectAdvancePercent(value) {
+      var pct = Number(value);
+      setAdvancePercent(pct);
+      var terms = document.getElementById('q-payment-terms');
+      // Chỉ viết lại câu điều khoản khi đang để trống hoặc vẫn là câu mẫu tự sinh
+      if (!terms.value.trim() || terms.value.indexOf('Tạm ứng ') === 0) {
+        terms.value = 'Tạm ứng ' + pct + '% giá trị đơn hàng ngay sau khi ký HĐ/xác nhận đặt hàng và thanh toán ' + (100 - pct) + '% còn lại sau khi nghiệm thu bàn giao.';
+      }
+      saveQuotationMeta(false);
+    }
+
     function toUnsignedUpper(str) {
       return String(str || '')
         .normalize('NFD')
@@ -3940,7 +4016,7 @@ export function renderPortalHtml(): string {
       var contractDateRaw = document.getElementById('q-contract-date').value || q.contract_date || '';
       var deliveryDateRaw = document.getElementById('q-delivery-date').value || q.delivery_date || '';
       var contractCode = document.getElementById('q-contract-code').value.trim() || projectCostsData.contract_code || ap.contract_code || '....../2026/HĐMB/KMCST';
-      var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Tạm ứng 50% giá trị hợp đồng sau khi ký, thanh toán 50% còn lại sau khi nghiệm thu bàn giao.';
+      var payTerms = document.getElementById('q-payment-terms').value.trim() || q.payment_terms || 'Tạm ứng ' + activeAdvancePercent + '% giá trị hợp đồng sau khi ký, thanh toán ' + (100 - activeAdvancePercent) + '% còn lại sau khi nghiệm thu bàn giao.';
       var bankInfo = document.getElementById('q-bank-info').value.trim() || q.bank_info || 'Số tài khoản: 6699666366666 tại Ngân Hàng TMCP Quân Đội, Chi nhánh Hoàn Kiếm.';
       // Dòng "Số tài khoản ... tại ..." của Khởi Minh lấy từ ô thông tin thanh toán (sửa được), mặc định MB Bank
       var payAccMatch = bankInfo.match(/Số tài khoản:\\s*([0-9][0-9 .\\-]*[0-9])/);
@@ -3958,7 +4034,7 @@ export function renderPortalHtml(): string {
           return {
             item_name: r.set_name,
             description_specs: r.notes || '',
-            product_image: matchedCost ? matchedCost.product_image : '',
+            product_image: r.product_image || (matchedCost ? matchedCost.product_image : ''),
             unit: r.unit || 'Chiếc',
             quantity: r.quantity || 1,
             quote_unit_price: Number(r.unit_price_excl_vat) || 0,
@@ -4000,7 +4076,7 @@ export function renderPortalHtml(): string {
       // Hậu tố khách trong số BBNT: lấy từ mã hợp đồng dạng ".../KMCST-LTV" → "BBNT/KMCST-LTV"
       var custSuffixMatch = String(contractCode).match(/KMCST-([A-Za-z0-9]+)/i);
       var bbntNo = '01/' + yyyy + '/BBNT/KMCST' + (custSuffixMatch ? '-' + custSuffixMatch[1].toUpperCase() : '');
-      var advPct = Math.max(0, Math.min(100, Number(activeAdvancePercent) || 50));
+      var advPct = Math.max(0, Math.min(100, Number(activeAdvancePercent) || 0));
       var advanceAmt = Math.round((grandTotal * advPct) / 100);
       var remainAmt = Math.max(0, grandTotal - advanceAmt);
       // Số "bộ" của hợp đồng = số lượng bộ lớn nhất trong các dòng (mẫu BBNT: 3 dòng cùng SL 06 → "06 bộ", không cộng dồn các dòng)
@@ -4279,7 +4355,7 @@ export function renderPortalHtml(): string {
         renderVendorDocSheet(sheet, titleEl);
         return;
       }
-      if (advWrap) advWrap.style.display = (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request') ? 'inline-flex' : 'none';
+      if (advWrap) advWrap.style.display = (activePreviewDocType === 'contract' || activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request') ? 'inline-flex' : 'none';
 
       if (activePreviewDocType === 'quote') {
         if (titleEl) titleEl.textContent = 'Xem trước & Chỉnh sửa Báo Giá';
@@ -5690,11 +5766,28 @@ export function renderPortalHtml(): string {
       '</div>';
     }
 
+    var openChecklists = {};
+    // Chọn người phụ trách ngay trên thẻ / dòng đầu việc (lấy từ thành viên nhóm Zalo)
+    function assigneeSelect(t) {
+      var members = pmData.members || [];
+      var cur = String(t.assigned_phone || '');
+      var known = members.some(function(m) { return String(m.phone) === cur; });
+      var opts = '<option value="">Chưa giao</option>' +
+        (cur && !known ? '<option value="' + esc(cur) + '" selected>' + esc(t.assigned_name || cur) + '</option>' : '') +
+        members.map(function(m) { return '<option value="' + esc(m.phone) + '"' + (String(m.phone) === cur ? ' selected' : '') + '>' + esc(m.name || m.phone) + '</option>'; }).join('');
+      return '<select class="select kc-assignee" title="Giao việc cho" onchange="assignTask(' + t.id + ', this.value)">' + opts + '</select>';
+    }
+    async function assignTask(taskId, phone) {
+      var res = await fetch('/portal/api/tasks/' + taskId, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assigned_phone: phone }) });
+      var data = await res.json();
+      if (data.ok) { showToast(phone ? 'Đã giao việc' : 'Đã bỏ người phụ trách'); loadProjectsData(activeProjectId); }
+      else showToast(data.error || 'Chưa giao được việc', true);
+    }
     function renderKanbanCard(t, showStageBadge) {
       var stKey = deriveTaskKanbanStatus(t);
       var isDone = stKey === 'done';
-      var pillText = showStageBadge ? (t.stage_title || 'Giai đoạn') : (isDone ? 'Hoàn thành' : (stKey === 'in_progress' ? 'Đang làm' : 'Chờ làm'));
-      var pillClass = showStageBadge ? 'muted' : (isDone ? 'done' : (stKey === 'in_progress' ? '' : 'muted'));
+      var tagText = showStageBadge ? (t.stage_title || '') : (isDone ? 'Xong' : (stKey === 'in_progress' ? 'Đang làm' : ''));
+      var tagClass = showStageBadge ? 'muted' : (isDone ? 'done' : '');
       var cl = Array.isArray(t.checklist) ? t.checklist : [];
       var clDone = cl.filter(function(i) { return i.done && !i.cancelled; }).length;
       var clCancelled = cl.filter(function(i) { return i.cancelled; }).length;
@@ -5709,31 +5802,28 @@ export function renderPortalHtml(): string {
           cancelBadge +
         '</label>';
       }).join('');
+      var due = t.deadline ? String(t.deadline).slice(0, 10) : '';
+      var overdue = due && !isDone && due < new Date().toISOString().slice(0, 10);
+      var pct = Math.min(100, Math.max(0, t.progress || 0));
 
-      return '<div class="kanban-card" data-task-id="' + t.id + '" draggable="true" onmousedown="onCardMouseDown(event, this)" onmouseup="onCardMouseUp(this)" ondragstart="onTaskDragStart(event, ' + t.id + ')" ondragend="onTaskDragEnd(event)">' +
-        '<div style="font-weight:700; font-size:13.5px; color:var(--text-main); margin-bottom:4px;">' + esc(t.title) + '</div>' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">' +
-          '<span>' + esc(t.assigned_name || t.assigned_phone || 'Chưa gán') + '</span>' +
-          '<span>Hạn: ' + esc(t.deadline ? t.deadline.slice(0, 10) : 'Chưa đặt') + '</span>' +
-        '</div>' +
-        '<div style="margin-bottom:8px;">' +
-          '<div class="progress-header">' +
-            '<span>Tiến độ tự động: ' + clDone + '/' + clActive + ' đầu mục' + (clCancelled > 0 ? ' (Huỷ ' + clCancelled + ')' : '') + '</span>' +
-            '<span style="font-variant-numeric:tabular-nums; color:' + (isDone ? '#059669' : 'var(--primary)') + ';">' + (t.progress || 0) + '%</span>' +
-          '</div>' +
-          '<div class="progress-track"><div class="progress-fill' + (isDone ? ' done' : '') + '" style="width:' + Math.min(100, Math.max(0, t.progress || 0)) + '%;"></div></div>' +
-        '</div>' +
-        '<div class="cl-box">' +
-          (clHtml || '<div style="font-size:11px; color:var(--text-muted);">Chưa có đầu mục con</div>') +
-          '<button class="btn btn-sm" style="height:24px; font-size:11px; align-self:flex-start; margin-top:2px;" onclick="addChecklistItem(' + t.id + ')">+ Thêm đầu mục</button>' +
-        '</div>' +
+      return '<div class="kanban-card kc' + (isDone ? ' kc-done' : '') + '" data-task-id="' + t.id + '" draggable="true" onmousedown="onCardMouseDown(event, this)" onmouseup="onCardMouseUp(this)" ondragstart="onTaskDragStart(event, ' + t.id + ')" ondragend="onTaskDragEnd(event)">' +
+        '<div class="kc-top"><div class="kc-title">' + esc(t.title) + '</div>' +
+          '<div class="kc-icons">' +
+            '<button class="kc-icon" title="Báo cáo tiến độ cho Bot" onclick="promptBotReport(' + t.id + ')"><svg class="ic"><use href="#ic-bot"/></svg></button>' +
+            '<button class="kc-icon" title="Nhắc / tag người phụ trách" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg></button>' +
+          '</div></div>' +
+        '<div class="kc-meta">' + assigneeSelect(t) + '<span>·</span>' +
+          '<span class="' + (overdue ? 'kc-over' : '') + '">' + (due ? 'Hạn ' + fmtShortDate(due) + (overdue ? ' (trễ)' : '') : 'Chưa đặt hạn') + '</span>' +
+          (tagText ? '<span class="badge ' + tagClass + ' kc-tag" title="' + esc(tagText) + '">' + esc(tagText) + '</span>' : '') + '</div>' +
+        '<div class="kc-bar"><div class="progress-track"><div class="progress-fill' + (isDone ? ' done' : '') + '" style="width:' + pct + '%;"></div></div>' +
+          '<span class="kc-pct" style="color:' + (isDone ? '#059669' : 'var(--text-body)') + ';">' + clDone + '/' + clActive + ' · ' + pct + '%</span></div>' +
+        '<details class="kc-cl"' + (openChecklists[t.id] ? ' open' : '') + ' ontoggle="openChecklists[' + t.id + '] = this.open">' +
+          '<summary>Đầu mục' + (clCancelled > 0 ? ' (huỷ ' + clCancelled + ')' : '') + '</summary>' +
+          '<div class="cl-box">' + (clHtml || '<div style="font-size:11px; color:var(--text-muted);">Chưa có đầu mục con</div>') +
+            '<button class="btn btn-sm" style="height:24px; font-size:11px; align-self:flex-start; margin-top:2px;" onclick="addChecklistItem(' + t.id + ')">+ Thêm đầu mục</button>' +
+          '</div></details>' +
         (t.last_report ? '<div class="cl-report"><svg class="ic"><use href="#ic-bot"/></svg> ' + esc(t.last_report) + '</div>' : '') +
         renderTaskZaloAssetsHtml(t) +
-        '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">' +
-          '<span class="badge ' + pillClass + '" style="font-size:10.5px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; display:block;" title="' + esc(pillText) + '">' + esc(pillText) + '</span>' +
-          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" onclick="promptBotReport(' + t.id + ')"><svg class="ic"><use href="#ic-bot"/></svg> Báo Bot</button>' +
-          '<button class="btn btn-soft btn-sm" style="height:26px; font-size:11px; padding:0 8px; flex-shrink:0;" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg> Tag</button>' +
-        '</div>' +
       '</div>';
     }
 
@@ -5810,8 +5900,23 @@ export function renderPortalHtml(): string {
       var custList = pmData.customers || [];
       var searchInp = document.getElementById('master-projects-search');
       var qStr = (searchInp ? searchInp.value : '').trim().toLowerCase();
+      var custSel = document.getElementById('master-customer-filter');
+      var custFilter = custSel ? custSel.value : '';
+      if (custSel) {
+        var names = [];
+        rawList.forEach(function(p) {
+          if ((p.business_unit || 'KM Gift') === activeBu && p.customer_name && names.indexOf(p.customer_name) === -1) names.push(p.customer_name);
+        });
+        names.sort(function(a, b) { return a.localeCompare(b, 'vi'); });
+        if (names.indexOf(custFilter) === -1) custFilter = '';
+        custSel.innerHTML = '<option value="">Tất cả khách hàng</option>' + names.map(function(n) {
+          return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+        }).join('');
+        custSel.value = custFilter;
+      }
       var list = rawList.filter(function(p) {
         if ((p.business_unit || 'KM Gift') !== activeBu) return false;
+        if (custFilter && p.customer_name !== custFilter) return false;
         if (!qStr) return true;
         var hay = [p.name, p.customer_name, p.contract_code].join(' ').toLowerCase();
         return hay.indexOf(qStr) !== -1;
@@ -5882,7 +5987,7 @@ export function renderPortalHtml(): string {
             return '<tr style="cursor:pointer;" onclick="openProjectDetail(' + p.id + ')">' +
               '<td style="text-align:center; font-weight:700; color:var(--text-muted);">' + (idx + 1) + '</td>' +
               '<td onclick="event.stopPropagation()"><input class="wt-cell-input" style="font-variant-numeric:tabular-nums; font-size:12px; min-width:120px;" placeholder="Nhập mã HĐ..." value="' + esc(p.contract_code || '') + '" onchange="updateProjectContractCode(' + p.id + ', this.value)"></td>' +
-              '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
+              '<td><div style="font-weight:700; color:var(--text-main);">' + esc(p.name) + '</div><span class="badge">' + esc(p.order_stage || 'Báo giá') + '</span><div style="font-size:11.5px; color:var(--text-muted);">' + (p.customer_name ? '<svg class="ic"><use href="#ic-building"/></svg> ' + esc(p.customer_name) + ' • ' : '') + esc(p.payment_summary || '') + '</div></td>' +
               '<td><span class="badge">' + esc(buDisplayName(p.business_unit)) + '</span></td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(p.total_cost) + '</td>' +
               '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(rev) + '</td>' +
@@ -5897,6 +6002,8 @@ export function renderPortalHtml(): string {
 
       var ap = pmData.activeProject;
       if (ap) {
+        var stageSel = document.getElementById('project-order-stage');
+        if (stageSel) stageSel.value = ap.order_stage || 'Báo giá';
         var apRev = Number(ap.total_revenue !== undefined ? ap.total_revenue : ap.total_quote) || 0;
         var apProfit = ap.estimated_profit !== undefined ? Number(ap.estimated_profit) : (apRev - Number(ap.total_cost || 0));
         renderCustomerBuSwitcher(ap, rawList);
@@ -6032,7 +6139,7 @@ export function renderPortalHtml(): string {
       }
 
       if (projectViewMode === 'stages' && stages.length > 0) {
-        kanban.style.gridTemplateColumns = 'repeat(' + Math.min(stages.length, 4) + ', minmax(250px, 1fr))';
+        kanban.style.gridTemplateColumns = 'repeat(auto-fill, minmax(230px, 1fr))';
         kanban.innerHTML = stages.map(function(st) {
           var colTasks = tasks.filter(function(t) { return Number(t.stage_id) === Number(st.id); });
           var cardsHtml = colTasks.length === 0
@@ -6076,7 +6183,7 @@ export function renderPortalHtml(): string {
         return '<tr>' +
           '<td style="font-weight:600;"><div>' + esc(t.title) + '</div>' + renderTaskZaloAssetsHtml(t) + '</td>' +
           '<td><span class="badge muted">' + esc(t.stage_title || '-') + '</span></td>' +
-          '<td>' + esc(t.assigned_name || t.assigned_phone || 'Chưa gán') + '</td>' +
+          '<td>' + assigneeSelect(t) + '</td>' +
           '<td>' + esc(t.deadline ? t.deadline.slice(0, 10) : '-') + '</td>' +
           '<td><div style="display:inline-flex; align-items:center; gap:4px;"><input type="number" min="0" max="100" class="wt-cell-input" style="width:58px; border:1px solid var(--border); font-variant-numeric:tabular-nums;" value="' + (t.progress || 0) + '" onchange="updateProjectTaskProgress(' + t.id + ', this.value)"><span>%</span></div></td>' +
           '<td>' + stBadge + '</td>' +
@@ -7681,7 +7788,7 @@ export function renderPortalHtml(): string {
               </div>
               <div id="doc-advance-pct-wrap" style="display:none; align-items:center; gap:6px;">
                 <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Tạm ứng (%):</span>
-                <input type="number" min="0" max="100" class="input" style="height:32px; width:64px; text-align:center;" value="50" onchange="activeAdvancePercent=Math.max(0, Math.min(100, Number(this.value)||0)); renderActivePreviewSheet();">
+                <input type="number" min="0" max="100" class="input" id="doc-advance-pct" style="height:32px; width:64px; text-align:center;" value="50" onchange="activeAdvancePercent=Math.max(0, Math.min(100, Number(this.value)||0)); renderActivePreviewSheet();">
               </div>
               <button class="btn btn-primary btn-sm" onclick="downloadPreviewPdf()"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> PDF (.pdf)</button>
               <button class="btn btn-soft btn-sm" onclick="downloadPreviewWord()" title="Xuất file Word để chỉnh sửa trong Microsoft Word / Google Docs">Word (.doc)</button>
@@ -8041,6 +8148,14 @@ export function renderPortalHtml(): string {
         </div>
       </div>
       <div class="quote-pay-grid" style="margin-top:12px;">
+        <div>
+          <label>Thanh toán trước (tạm ứng) trong hợp đồng</label>
+          <select class="select" id="q-advance-percent" onchange="changeProjectAdvancePercent(this.value)">
+            <option value="30">30%</option>
+            <option value="40">40%</option>
+            <option value="50" selected>50%</option>
+          </select>
+        </div>
         <div class="field">
           <label>Điều khoản thanh toán</label>
           <textarea class="textarea" id="q-payment-terms" rows="2" placeholder="VD: Tạm ứng 50% sau khi ký HĐ, 50% sau bàn giao..." onchange="saveQuotationMeta(false)"></textarea>
@@ -8307,6 +8422,8 @@ ${VENDOR_SCRIPT}
 ${VENDOR_ORDER_SCRIPT}
 ${FREELANCER_DOCS_SCRIPT}
 ${PROJECT_COSTS_SCRIPT}
+${CONFIRM_IMAGE_SCRIPT}
+${CONTRACT_CHANGES_SCRIPT}
 </body>
 </html>`;
 }

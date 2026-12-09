@@ -1272,6 +1272,10 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "attachment_name", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "attachment_data", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "show_in_quote", "INTEGER DEFAULT 1");
+  ensureColumn("pm_project_costs", "paid_percent", "INTEGER DEFAULT 0");
+  // Dữ liệu cũ chỉ có chữ trong payment_status: suy ra % đã thanh toán một lần
+  db.exec(`UPDATE pm_project_costs SET paid_percent = 100 WHERE COALESCE(paid_percent, 0) = 0 AND payment_status LIKE '%100%'`);
+  db.exec(`UPDATE pm_project_costs SET paid_percent = 50 WHERE COALESCE(paid_percent, 0) = 0 AND payment_status LIKE '%tạm ứng 50%'`);
   ensureColumn("pm_project_costs", "product_image", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "product_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_project_costs", "vat_rate", "TEXT DEFAULT ''");
@@ -1281,6 +1285,38 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_vendors", "id_issued_date", "TEXT DEFAULT ''");
   ensureColumn("pm_vendors", "id_issued_place", "TEXT DEFAULT ''");
   ensureColumn("pm_orders", "title", "TEXT DEFAULT ''");
+  // Tình trạng đơn của dự án: Báo giá → Đang chỉnh sửa → Đã ký hợp đồng → Nghiệm thu
+  ensureColumn("pm_orders", "order_stage", "TEXT DEFAULT 'Báo giá'");
+  ensureColumn("pm_projects", "order_stage", "TEXT DEFAULT 'Báo giá'");
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS pm_product_revisions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      scope_key TEXT NOT NULL,
+      revision_no INTEGER NOT NULL,
+      reason TEXT DEFAULT '',
+      changes_json TEXT NOT NULL,
+      user_name TEXT DEFAULT '',
+      items_json TEXT DEFAULT '[]',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS pm_liquidations (
+      contract_key TEXT PRIMARY KEY,
+      liquidation_date TEXT NOT NULL,
+      paid_amount REAL NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS pm_appendices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      contract_key TEXT NOT NULL,
+      appendix_no INTEGER NOT NULL,
+      sign_date TEXT DEFAULT '',
+      content TEXT DEFAULT '',
+      items_json TEXT NOT NULL,
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+  `);
+  ensureColumn("pm_order_items", "spec", "TEXT DEFAULT ''");
   ensureColumn("pm_order_items", "progress", "TEXT DEFAULT ''");
   ensureColumn("pm_order_items", "deliverable", "TEXT DEFAULT ''");
 
@@ -1299,8 +1335,10 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_quotations", "customer_invoice_email", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "contract_date", "TEXT DEFAULT ''");
   ensureColumn("pm_quotations", "delivery_date", "TEXT DEFAULT ''");
+  ensureColumn("pm_quotations", "advance_percent", "INTEGER DEFAULT 50");
   // Chiết khấu từng dòng doanh thu (%): đơn giá sau CK = đơn giá × (1 − CK%)
   ensureColumn("pm_project_revenues", "discount_percent", "REAL DEFAULT 0");
+  ensureColumn("pm_project_revenues", "product_image", "TEXT DEFAULT ''");
   ensureColumn("pm_collected_assets", "project_id", "INTEGER DEFAULT NULL");
   ensureColumn("pm_collected_assets", "task_id", "INTEGER DEFAULT NULL");
 

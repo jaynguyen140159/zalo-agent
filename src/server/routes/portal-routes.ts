@@ -47,7 +47,9 @@ import {
 } from "../../zalo-bot/bot-message-forwarder.js";
 import { renderPortalHtml } from "./portal-ui-html.js";
 import { vendorOrderRoutes } from "./vendor-order-routes.js";
+import { contractChangeRoutes } from "./contract-change-routes.js";
 import { vendorRoutes } from "./vendor-routes.js";
+import { paymentFromPercent } from "./cost-payment.js";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
 import { botTimeZone, getTuning } from "../../config/runtime-tuning-settings.js";
 import { findThreadStatus } from "../../conversation/thread-store.js";
@@ -450,6 +452,7 @@ export const portalRoutes = new Hono()
   // Hồ sơ Nhà cung cấp / Freelancer (đặt sau middleware đăng nhập ở trên)
   .route("/api/vendors", vendorRoutes)
   .route("/api/vendor-orders", vendorOrderRoutes)
+  .route("/api/contract-changes", contractChangeRoutes)
 
   // Trang Giao Diện Portal (Workspace Hiện Đại) — yêu cầu đăng nhập hoặc thiết lập Admin lần đầu
   .get("/", (c) => {
@@ -1900,17 +1903,26 @@ export const portalRoutes = new Hono()
 
     const stages = db
       .prepare("SELECT * FROM pm_stages WHERE project_id = ? ORDER BY step_order ASC, id ASC")
-      .all(projectId) as Array<{ id: number; step_order: number; title: string; sla_days?: number; phase?: string }>;
+      .all(projectId) as Array<{
+      id: number;
+      step_order: number;
+      title: string;
+      sla_days?: number;
+      phase?: string;
+      project_product_id?: number | null;
+    }>;
 
-    // Tính SLA xuôi về sau từ ngày bắt đầu / ký HĐ / tạm ứng
+    // Tính SLA xuôi về sau từ ngày bắt đầu / ký HĐ / tạm ứng.
+    // Mỗi sản phẩm là một dây chuyền riêng, cùng bắt đầu từ ngày đó và chạy song song; chỉ các bước trong cùng một sản phẩm nối đuôi nhau.
     const updates: Array<{ id: number; startDate: string; endDate: string; slaDays: number }> = [];
-    let cursorForward = nextDeposit;
+    const cursors = new Map<number, string>();
     for (const st of stages) {
+      const lane = Number(st.project_product_id) || 0;
       const sla = Number(st.sla_days) || 0;
-      const startDate = cursorForward;
+      const startDate = cursors.get(lane) ?? nextDeposit;
       const endDate = addDaysIso(startDate, sla);
       updates.push({ id: st.id, startDate, endDate, slaDays: sla });
-      cursorForward = endDate;
+      cursors.set(lane, endDate);
     }
 
     const updStageStmt = db.prepare(
@@ -1959,7 +1971,14 @@ export const portalRoutes = new Hono()
       budget?: number;
       business_unit?: string;
       customer_id?: number | null;
+      order_stage?: string;
     }>();
+    if (body.order_stage !== undefined) {
+      if (!["Báo giá", "Đang chỉnh sửa", "Đã ký hợp đồng", "Nghiệm thu", "Đã thanh lý"].includes(body.order_stage)) {
+        return c.json({ ok: false, error: "Tình trạng đơn không hợp lệ" }, 400);
+      }
+      db.prepare("UPDATE pm_projects SET order_stage = ? WHERE id = ?").run(body.order_stage, projectId);
+    }
     if (body.contract_code !== undefined) {
       db.prepare("UPDATE pm_projects SET contract_code = ? WHERE id = ?").run(body.contract_code.trim(), projectId);
     }
@@ -2017,6 +2036,9 @@ export const portalRoutes = new Hono()
     db.prepare("DELETE FROM pm_project_costs WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_project_revenues WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_quotations WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM pm_product_revisions WHERE scope_key = ?").run(`p:${projectId}`);
+    db.prepare("DELETE FROM pm_appendices WHERE contract_key = ?").run(`p:${projectId}`);
+    db.prepare("DELETE FROM pm_liquidations WHERE contract_key = ?").run(`p:${projectId}`);
     db.prepare("DELETE FROM pm_tasks WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_stages WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_project_products WHERE project_id = ?").run(projectId);
@@ -2040,7 +2062,7 @@ export const portalRoutes = new Hono()
       .prepare(
         `SELECT pc.id, pc.project_id, pc.stage_id, pc.product_id, s.title as stage_title, pc.category, pc.item_name,
                 pc.vendor_name, pc.cost_amount, pc.quantity, pc.unit, pc.duration_days, pc.markup_factor,
-                pc.description_specs, pc.payment_status, pc.contract_ref, pc.attachment_name,
+                pc.description_specs, pc.payment_status, COALESCE(pc.paid_percent, 0) AS paid_percent, pc.contract_ref, pc.attachment_name,
                 CASE WHEN pc.attachment_data IS NOT NULL AND pc.attachment_data != '' THEN 1 ELSE 0 END as has_attachment,
                 COALESCE(pc.show_in_quote, 1) as show_in_quote,
                 COALESCE(pc.product_image, '') as product_image,
@@ -2100,9 +2122,10 @@ export const portalRoutes = new Hono()
       default_markup: parseNonNegativeMarkup(rawQ?.default_markup, 0),
       vat_percent: rawQ?.vat_percent !== undefined && rawQ?.vat_percent !== null ? Number(rawQ.vat_percent) : 8,
       notes: String(rawQ?.notes || ""),
+      advance_percent: Number(rawQ?.advance_percent ?? 50),
       payment_terms: String(
         rawQ?.payment_terms ||
-          "Tạm ứng 50% giá trị đơn hàng ngay sau khi ký HĐ/xác nhận đặt hàng và thanh toán 50% còn lại sau khi nghiệm thu bàn giao.",
+          `Tạm ứng ${Number(rawQ?.advance_percent ?? 50)}% giá trị đơn hàng ngay sau khi ký HĐ/xác nhận đặt hàng và thanh toán ${100 - Number(rawQ?.advance_percent ?? 50)}% còn lại sau khi nghiệm thu bàn giao.`,
       ),
       bank_info: String(
         rawQ?.bank_info ||
@@ -2141,7 +2164,7 @@ export const portalRoutes = new Hono()
       .prepare(
         `SELECT id, project_id, set_name, unit, quantity, unit_price_excl_vat, vat_percent,
                 COALESCE(show_in_quote, 1) as show_in_quote, COALESCE(notes, '') as notes,
-                COALESCE(discount_percent, 0) as discount_percent
+                COALESCE(discount_percent, 0) as discount_percent, COALESCE(product_image, '') as product_image
          FROM pm_project_revenues
          WHERE project_id = ?
          ORDER BY id ASC`,
@@ -2273,6 +2296,7 @@ export const portalRoutes = new Hono()
       show_in_quote?: number;
       notes?: string;
       discount_percent?: number;
+      product_image?: string;
     }>();
     if (!body.set_name?.trim()) return c.json({ ok: false, error: "Vui lòng nhập tên SET / Hạng mục doanh thu" }, 400);
 
@@ -2292,7 +2316,8 @@ export const portalRoutes = new Hono()
           : Number(prevDiscount?.d) || 0;
       db.prepare(
         `UPDATE pm_project_revenues
-         SET set_name = ?, unit = ?, quantity = ?, unit_price_excl_vat = ?, vat_percent = ?, show_in_quote = ?, notes = ?, discount_percent = ?
+         SET set_name = ?, unit = ?, quantity = ?, unit_price_excl_vat = ?, vat_percent = ?, show_in_quote = ?, notes = ?, discount_percent = ?,
+             product_image = COALESCE(?, product_image)
          WHERE id = ? AND project_id = ?`,
       ).run(
         body.set_name.trim(),
@@ -2303,6 +2328,7 @@ export const portalRoutes = new Hono()
         showQuote,
         (body.notes || "").trim(),
         discountPct,
+        typeof body.product_image === "string" ? body.product_image : null,
         body.id,
         projectId,
       );
@@ -2373,6 +2399,7 @@ export const portalRoutes = new Hono()
       markup_factor?: number;
       description_specs?: string;
       payment_status?: string;
+      paid_percent?: number;
       contract_ref?: string;
       attachment_name?: string;
       attachment_data?: string;
@@ -2382,6 +2409,7 @@ export const portalRoutes = new Hono()
     }>();
 
     if (!body.item_name?.trim()) return c.json({ ok: false, error: "Thiếu tên hạng mục" }, 400);
+    const pay = paymentFromPercent(body.paid_percent, body.payment_status);
 
     const normalizeVatRate = (v: unknown): string => {
       const s = String(v ?? "").trim().toLowerCase();
@@ -2406,7 +2434,7 @@ export const portalRoutes = new Hono()
       db.prepare(
         `UPDATE pm_project_costs
          SET stage_id = ?, product_id = ?, category = ?, item_name = ?, vendor_name = ?, cost_amount = ?, quantity = ?, unit = ?,
-             duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, contract_ref = ?,
+             duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, paid_percent = ?, contract_ref = ?,
              attachment_name = ?, attachment_data = ?, show_in_quote = ?, product_image = ?, vat_rate = ?
          WHERE id = ? AND project_id = ?`,
       ).run(
@@ -2421,7 +2449,8 @@ export const portalRoutes = new Hono()
         Number(body.duration_days) || 0,
         parseNonNegativeMarkup(body.markup_factor, 0),
         body.description_specs || "",
-        body.payment_status || "Chưa thanh toán",
+        pay.status,
+        pay.percent,
         body.contract_ref || "",
         attName,
         attData,
@@ -2437,8 +2466,8 @@ export const portalRoutes = new Hono()
     const row = db
       .prepare(
         `INSERT INTO pm_project_costs
-          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, contract_ref, attachment_name, attachment_data, show_in_quote, product_image, vat_rate)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, paid_percent, contract_ref, attachment_name, attachment_data, show_in_quote, product_image, vat_rate)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         projectId,
@@ -2453,7 +2482,8 @@ export const portalRoutes = new Hono()
         Number(body.duration_days) || 0,
         parseNonNegativeMarkup(body.markup_factor, 0),
         body.description_specs || "",
-        body.payment_status || "Chưa thanh toán",
+        pay.status,
+        pay.percent,
         body.contract_ref || "",
         body.attachment_name || "",
         body.attachment_data || "",
@@ -2506,6 +2536,7 @@ export const portalRoutes = new Hono()
       customer_invoice_email?: string;
       contract_date?: string;
       delivery_date?: string;
+      advance_percent?: number;
     }>();
 
     if (body.contract_code !== undefined) {
@@ -2585,7 +2616,7 @@ export const portalRoutes = new Hono()
     db.prepare(
       `UPDATE pm_quotations SET
          contact_position = ?, customer_address = ?, customer_bank_account = ?, customer_bank_name = ?,
-         customer_invoice_email = ?, contract_date = ?, delivery_date = ?
+         customer_invoice_email = ?, contract_date = ?, delivery_date = ?, advance_percent = ?
        WHERE project_id = ?`,
     ).run(
       String(body.contact_position ?? existing?.contact_position ?? "").trim(),
@@ -2595,6 +2626,7 @@ export const portalRoutes = new Hono()
       String(body.customer_invoice_email ?? existing?.customer_invoice_email ?? "").trim(),
       String(body.contract_date ?? existing?.contract_date ?? "").trim(),
       String(body.delivery_date ?? existing?.delivery_date ?? "").trim(),
+      Math.round(Math.max(0, Math.min(100, Number(body.advance_percent ?? existing?.advance_percent ?? 50) || 0))),
       projectId,
     );
 
@@ -2941,10 +2973,10 @@ export const portalRoutes = new Hono()
       WHERE id = ?
     `).run(
       newStage,
-      body.title,
-      body.description,
-      body.assigned_phone,
-      body.deadline,
+      body.title ?? null,
+      body.description ?? null,
+      body.assigned_phone ?? null,
+      body.deadline ?? null,
       newProgress,
       newStatus,
       id

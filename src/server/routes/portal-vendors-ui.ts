@@ -212,9 +212,20 @@ export const VENDOR_SCRIPT = `<script>
         String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm btn-del" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có giấy tờ nào. Bấm "+ Tải giấy tờ lên" để thêm.</td></tr>';
     var costs = vendorDetail.costs.map(function(x) {
-      return '<tr><td>' + esc(x.project_name || '—') + '</td><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
-        '</td><td>' + esc(x.payment_status || '') + '</td><td class="num">' + vendorMoney(x.cost_amount) + '</td></tr>';
-    }).join('') || '<tr><td colspan="5">Chưa có khoản chi nào ghi tên đối tác này.</td></tr>';
+      var paid = Math.round(x.cost_amount * (x.paid_percent || 0) / 100), remain = x.cost_amount - paid;
+      var pcts = [0, 30, 40, 50, 70, 100];
+      if (pcts.indexOf(x.paid_percent) < 0) pcts.push(x.paid_percent);
+      pcts.sort(function(a, b) { return a - b; });
+      var opts = pcts.map(function(p) { return '<option value="' + p + '"' + (p === x.paid_percent ? ' selected' : '') + '>' + (p === 0 ? 'Chưa thanh toán' : p === 100 ? 'Đã thanh toán 100%' : 'Đã thanh toán ' + p + '%') + '</option>'; }).join('');
+      var projectCell = x.project_id
+        ? '<a href="#" style="color:var(--primary); font-weight:600; text-decoration:underline;" title="Mở dự án này" onclick="gotoProject(' + x.project_id + '); return false;">' + esc(x.project_name || 'Dự án') + '</a>'
+        : esc(x.project_name || '—');
+      return '<tr><td>' + projectCell + '</td><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
+        '</td><td><select class="select" style="height:30px; width:100%;" onchange="setCostPaidPercent(' + x.id + ', this.value)">' + opts + '</select>' +
+        '<div class="section-hint">Đã trả ' + vendorMoney(paid) + '</div></td><td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(x.cost_amount || 0).toLocaleString('vi-VN') +
+        '" oninput="formatVndInputLive(this)" onchange="setCostAmount(' + x.id + ', parseVndNumber(this.value))"></td>' +
+        '<td class="num" style="font-weight:700;' + (remain > 0 ? '' : ' color:#2E7D32;') + '">' + (remain > 0 ? vendorMoney(remain) : 'Đã đủ') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6">Chưa có khoản chi nào ghi tên đối tác này.</td></tr>';
 
     document.getElementById('vendor-detail-view').innerHTML =
       '<div class="section-actions" style="margin-bottom:12px;">' + (vendorReturn ? '<button class="btn btn-primary btn-sm" onclick="backToProject()">← Quay lại dự án</button>' : '') +
@@ -230,9 +241,36 @@ export const VENDOR_SCRIPT = `<script>
       '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:10%"><col style="width:12%"><col style="width:10%"></colgroup><thead><tr><th>Tên file</th><th>Loại giấy tờ</th><th>Trạng thái</th><th class="num">Dung lượng</th><th>Ngày tải</th><th class="num">Thao tác</th></tr></thead><tbody>' +
       files + '</tbody></table></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title">Khoản chi theo dự án</div></div>' +
-      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:30%"><col style="width:22%"><col style="width:16%"><col style="width:20%"><col style="width:12%"></colgroup><thead><tr><th>Dự án</th><th>Hạng mục</th><th>Số lượng</th><th>Thanh toán</th><th class="num">Chi phí</th></tr></thead><tbody>' +
+      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:22%"><col style="width:20%"><col style="width:10%"><col style="width:20%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th>Dự án</th><th>Hạng mục</th><th>Số lượng</th><th>Thanh toán</th><th class="num">Chi phí</th><th class="num">Còn lại</th></tr></thead><tbody>' +
       costs + '</tbody></table></div></div>';
     loadVendorOrders(v.id);
+  }
+  function gotoProject(pid) {
+    vendorReturn = null;
+    switchTab('projects');
+    setTimeout(function() { openProjectDetail(pid); }, 500);
+  }
+  function setCostAmount(costId, total) {
+    if (!confirm('Cảnh báo: khoản chi này thuộc một dự án. Sửa chi phí ở đây sẽ đổi luôn chi phí, báo giá và lợi nhuận của dự án đó (báo giá tính theo hệ số). Bạn có chắc muốn đổi sang ' + vendorMoney(total) + '?')) {
+      openVendor(vendorDetail.vendor.id);
+      return;
+    }
+    fetch('/portal/api/vendors/' + vendorDetail.vendor.id + '/costs/' + costId + '/amount', { method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ total: total }) })
+      .then(function(r) { return r.json(); }).then(function(d) {
+        if (!d.ok) { showToast(d.error || 'Không lưu được'); return; }
+        showToast('Đã cập nhật chi phí');
+        openVendor(vendorDetail.vendor.id);
+      });
+  }
+  function setCostPaidPercent(costId, value) {
+    fetch('/portal/api/vendors/' + vendorDetail.vendor.id + '/costs/' + costId + '/payment', { method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paid_percent: Number(value) }) })
+      .then(function(r) { return r.json(); }).then(function(d) {
+        if (!d.ok) { showToast(d.error || 'Không lưu được'); return; }
+        showToast('Đã cập nhật thanh toán');
+        openVendor(vendorDetail.vendor.id);
+      });
   }
   // Hỏi rõ từng thứ trong một hộp thoại: giấy gì, tình trạng nào, file nào
   function openUploadForm() {

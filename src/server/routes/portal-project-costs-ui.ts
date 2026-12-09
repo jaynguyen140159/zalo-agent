@@ -10,22 +10,49 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       return '<option value="' + esc(k) + '"' + (k === String(selected || '') ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
     }).join('');
   }
-  var COST_PAYMENT = { 'Chưa thanh toán': 'Chưa TT', 'Đã tạm ứng 50%': 'Tạm ứng 50%', 'Đã TT 100%': 'Đã TT 100%' };
+  var COST_PAYMENT_PCT = [0, 30, 40, 50, 70, 100];
 
+  function costPaidOptions(current) {
+    var list = COST_PAYMENT_PCT.slice(), cur = Number(current || 0);
+    if (list.indexOf(cur) < 0) list.push(cur);
+    list.sort(function(a, b) { return a - b; });
+    return list.map(function(p) { return '<option value="' + p + '"' + (p === cur ? ' selected' : '') + '>' + (p === 0 ? 'Chưa thanh toán' : p === 100 ? 'Đã TT 100%' : 'Đã TT ' + p + '%') + '</option>'; }).join('');
+  }
   function costRowHtml(c) {
-    var inQuote = Number(c.show_in_quote !== undefined ? c.show_in_quote : 1) !== 0;
-    var factor = c.markup_factor === null || c.markup_factor === undefined || c.markup_factor === '' ? 0 : Number(c.markup_factor);
     var meta = [vendorQtyText(c), c.duration_days ? 'SLA ' + c.duration_days + ' ngày' : '', costVatLabel(c)].filter(Boolean).join(' · ');
-    var img = c.product_image ? '<img src="' + esc(c.product_image) + '" alt="" style="width:44px; height:44px; object-fit:cover; flex-shrink:0; border:1px solid var(--border);">' : '';
-    return '<tr' + (inQuote ? '' : ' style="background:#FAF9F6;"') + '>' +
-      '<td class="mid"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" title="Đưa vào Báo giá" ' + (inQuote ? 'checked' : '') + ' onchange="toggleCostInQuote(' + c.id + ', this.checked)"></td>' +
-      '<td><div role="button" tabindex="0" style="display:flex; gap:10px; cursor:pointer;" title="Bấm để xem và sửa chi tiết" onclick="openCostDetail(' + c.id + ')">' + img +
+    return '<tr>' +
+      '<td><div role="button" tabindex="0" style="cursor:pointer;" title="Bấm để xem và sửa chi tiết" onclick="openCostDetail(' + c.id + ')">' +
       '<div><div style="font-weight:600; white-space:pre-wrap;">' + esc(c.item_name || '(chưa đặt tên)') + '</div><div class="section-hint">' + esc(meta) + '</div></div></div></td>' +
       '<td><input class="wt-cell-input" style="width:100%;" list="vendor-datalist" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"><div id="cost-vendor-' + c.id + '"></div></td>' +
       '<td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"><div class="section-hint">Tổng ' + fmtVnd(c.line_cost) + '</div></td>' +
-      '<td class="num"><div style="font-weight:700;">' + fmtVnd(c.quote_line_total) + '</div><div class="section-hint">Hệ số <input type="number" min="0" step="0.05" class="wt-cell-input" style="width:56px; text-align:right;" value="' + factor + '" onchange="updateCostRow(' + c.id + ', {markup_factor: Math.max(0, Number(this.value) || 0)})"></div></td>' +
       '<td id="cost-docs-' + c.id + '"></td>' +
-      '<td><select class="select" style="width:100%; height:30px; font-size:12px;" onchange="updateCostRow(' + c.id + ', {payment_status: this.value})">' + costOptions(COST_PAYMENT, c.payment_status) + '</select></td></tr>';
+      '<td><select class="select" style="width:100%; height:30px; font-size:12px;" onchange="updateCostRow(' + c.id + ', {paid_percent: Number(this.value)})">' + costPaidOptions(c.paid_percent) + '</select><div class="section-hint">Còn lại ' + fmtVnd(Number(c.line_cost || 0) * (100 - Number(c.paid_percent || 0)) / 100) + '</div></td></tr>';
+  }
+  var COST_STAGES = ['Báo giá', 'Đang chỉnh sửa', 'Đã ký hợp đồng', 'Nghiệm thu', 'Đã thanh lý'];
+  function costStageSelect(orderId, stage) {
+    var cur = stage || 'Báo giá';
+    return '<select class="select" style="height:26px; font-size:11.5px; width:100%; margin:3px 0;" title="Giai đoạn của đơn NCC" onchange="setCostOrderStage(' + orderId + ', this.value)">' +
+      COST_STAGES.map(function(s) { return '<option' + (s === cur ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>';
+  }
+  function setCostOrderStage(orderId, stage) {
+    orderApi('/' + orderId + '/stage', 'PATCH', { order_stage: stage }).then(function() {
+      showToast('Đã chuyển giai đoạn đơn NCC: ' + stage);
+      loadCostLinks();
+    });
+  }
+  // Dòng tổng hợp: bao nhiêu khoản chi đang ở giai đoạn nào, bao nhiêu chưa lập đơn
+  function renderCostStageSummary() {
+    var el = document.getElementById('cost-stage-summary');
+    if (!el) return;
+    var counts = {}, noOrder = 0;
+    (projectCostsData.costs || []).forEach(function(c) {
+      var l = costLinks[c.id] || {};
+      if (l.order_id) counts[l.order_stage || 'Báo giá'] = (counts[l.order_stage || 'Báo giá'] || 0) + 1;
+      else if (String(c.vendor_name || '').trim()) noOrder++;
+    });
+    var parts = COST_STAGES.filter(function(s) { return counts[s]; }).map(function(s) { return counts[s] + ' ' + s.toLowerCase(); });
+    if (noOrder) parts.push(noOrder + ' chưa lập đơn');
+    el.textContent = parts.length ? 'Đơn NCC: ' + parts.join(' · ') : '';
   }
   function vendorQtyText(c) { return (c.quantity || 1) + ' ' + (c.unit || ''); }
 
@@ -45,11 +72,17 @@ export const PROJECT_COSTS_SCRIPT = `<script>
         var docs = document.getElementById('cost-docs-' + c.id);
         if (!docs) return;
         var parts = [];
-        if (l.order_id) parts.push('<div><strong>' + esc(l.order_code) + '</strong></div><div class="section-hint">Giao ' + vendorQty(l.delivered) + '/' + vendorQty(l.ordered) + '</div>');
+        if (l.order_id) {
+          parts.push('<div><strong>' + esc(l.order_code) + '</strong></div>' + costStageSelect(l.order_id, l.order_stage) +
+            '<div class="section-hint">Giao ' + vendorQty(l.delivered) + '/' + vendorQty(l.ordered) + '</div>');
+        } else if (String(c.vendor_name || '').trim()) {
+          parts.push('<div class="section-hint" style="color:#B45309;">Chưa lập đơn</div>');
+        }
         var count = (l.file_count || 0) + (c.has_attachment ? 1 : 0);
         if (count) parts.push('<div class="section-hint">' + count + ' file</div>');
         docs.innerHTML = parts.join('') + '<button class="btn btn-sm" style="height:28px; margin-top:4px;" onclick="openCostDetail(' + c.id + ')">Mở</button>';
       });
+      renderCostStageSummary();
     });
   }
 
@@ -180,14 +213,23 @@ export const PROJECT_COSTS_SCRIPT = `<script>
 
   /* Chọn các khoản chi cùng một NCC để lập đơn, không phải nhập lại */
   function openOrderFromCosts() {
-    var groups = {};
+    var groups = {}, pending = {}, done = [];
     (projectCostsData.costs || []).forEach(function(c) {
-      var l = costLinks[c.id] || {};
-      if (l.vendor_id && l.partner_type === 'supplier' && !l.order_id) (groups[l.vendor_id] = groups[l.vendor_id] || []).push(c);
+      var l = costLinks[c.id] || {}, name = String(c.vendor_name || '').trim();
+      if (l.vendor_id && !l.order_id) (groups[l.vendor_id] = groups[l.vendor_id] || []).push(c);
+      else if (l.vendor_id && l.order_id) done.push(c.item_name + ' (' + name + ') — đã có đơn ' + l.order_code);
+      else if (!l.vendor_id && name) (pending[name] = pending[name] || []).push(c);
     });
-    var ids = Object.keys(groups);
-    if (!ids.length) { showToast('Chưa có khoản chi nào của nhà cung cấp (đã có hồ sơ) cần lập đơn. Bấm "+ Tạo hồ sơ" dưới tên NCC trước.', true); return; }
-    var html = ids.map(function(vendorId) {
+    var ids = Object.keys(groups), pendingNames = Object.keys(pending);
+    var doneHtml = done.length ? '<div class="section-hint" style="margin-bottom:10px;">Đã lập đơn rồi, không hiện lại: ' + done.map(esc).join('; ') + '</div>' : '';
+    if (!ids.length && !pendingNames.length && !done.length) { showToast('Chưa có khoản chi nào ghi tên nhà cung cấp. Điền tên NCC ở cột Nhà cung cấp trước.', true); return; }
+    // Đơn lưu theo hồ sơ NCC; NCC chưa có hồ sơ thì tạo ngay tại đây rồi lập đơn
+    var pendingHtml = pendingNames.map(function(name) {
+      return '<div class="section"><div class="section-title" style="margin-bottom:4px;">' + esc(name) + '</div>' +
+        '<div class="section-hint" style="margin-bottom:8px;">Chưa có hồ sơ: ' + pending[name].map(function(c) { return esc(c.item_name); }).join(', ') + '</div>' +
+        '<div class="section-actions" style="justify-content:flex-end;"><button class="btn btn-sm" onclick="createVendorThenOrder(' + pending[name][0].id + ')">Tạo hồ sơ rồi lập đơn</button></div></div>';
+    }).join('');
+    var html = doneHtml + pendingHtml + ids.map(function(vendorId) {
       return '<div class="section"><div class="section-title" style="margin-bottom:8px;">' + esc(groups[vendorId][0].vendor_name) + '</div>' + groups[vendorId].map(function(c) {
         return '<label style="display:flex; gap:8px; margin-bottom:6px; cursor:pointer;"><input type="checkbox" class="oc-check" data-vendor="' + vendorId + '" value="' + c.id + '" checked><span>' +
           esc(c.item_name) + ' — ' + esc(vendorQtyText(c)) + ' × ' + fmtVnd(c.cost_amount) + '</span></label>';
@@ -195,6 +237,13 @@ export const PROJECT_COSTS_SCRIPT = `<script>
     }).join('');
     openModal('<div class="section-head"><div class="section-title">Tạo đơn đặt hàng từ khoản chi</div></div>' + html +
       '<div class="section-actions" style="justify-content:flex-end;"><button class="btn btn-sm" onclick="closeVendorModal()">Đóng</button></div>', 720);
+  }
+  function createVendorThenOrder(costId) {
+    var name = String(costById(costId).vendor_name).trim();
+    vendorSend('', 'POST', { name: name, partner_type: 'supplier' }).then(function() {
+      showToast('Đã tạo hồ sơ ' + name + ', bổ sung MST và địa chỉ sau trong NCC & Freelancer');
+      return loadCostLinks();
+    }).then(function() { openOrderFromCosts(); });
   }
   function startOrderFromCosts(vendorId) {
     var costIds = Array.prototype.filter.call(document.querySelectorAll('.oc-check'), function(x) {

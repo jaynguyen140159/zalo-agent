@@ -40,6 +40,27 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       renderVendorOrders();
     });
   }
+  function showOrderImage(id) {
+    var o = findOrder(id), t = orderTotals(o.items), free = isFreelancer();
+    var meta = [[free ? 'Freelancer' : 'Nhà cung cấp', vendorDetail.vendor.name], [free ? 'Số hợp đồng' : 'Số đơn', o.code], [free ? 'Ngày ký' : 'Ngày đặt', viDate(o.order_date)],
+      ['Tình trạng', o.order_stage || 'Báo giá'], ['Giao hàng', viDate(o.delivery_date)], ['Địa điểm giao', o.delivery_address], ['Thanh toán', o.payment_terms]];
+    showConfirmImage({ title: free ? 'XÁC NHẬN HỢP ĐỒNG DỊCH VỤ' : 'XÁC NHẬN ĐƠN ĐẶT HÀNG', meta: meta.filter(function(m) { return m[1]; }),
+      tableTitle: 'DANH MỤC', rows: o.items.map(function(i) { return { name: i.name, notes: i.spec || i.progress || '', unit: i.unit, quantity: i.quantity, unit_price: i.unit_price }; }),
+      totals: free ? [['Thù lao', vendorQty(t.sub) + ' đ']] : [['Cộng tiền hàng', vendorQty(t.sub) + ' đ'], ['Thuế GTGT', vendorQty(t.vat) + ' đ'], ['Tổng thanh toán', vendorQty(t.total) + ' đ']],
+      note: 'Vui lòng phản hồi xác nhận nội dung trên để Khởi Minh triển khai.' }, 'XacNhan_' + o.code);
+  }
+  function stageSelect(o) {
+    var options = ['Báo giá', 'Đang chỉnh sửa', 'Đã ký hợp đồng', 'Nghiệm thu', 'Đã thanh lý'].map(function(s) {
+      return '<option' + (s === (o.order_stage || 'Báo giá') ? ' selected' : '') + '>' + s + '</option>';
+    }).join('');
+    return '<select class="select" onchange="changeOrderStageOf(' + o.id + ', this.value)">' + options + '</select>';
+  }
+  function changeOrderStageOf(id, stage) {
+    orderApi('/' + id + '/stage', 'PATCH', { order_stage: stage }).then(function() {
+      findOrder(id).order_stage = stage;
+      showToast('Đã chuyển tình trạng đơn: ' + stage);
+    });
+  }
   function renderVendorOrders() {
     var box = document.getElementById('vendor-orders');
     if (!box) return;
@@ -49,10 +70,12 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       var done = o.items.reduce(function(s, i) { return s + i.delivered; }, 0);
       var full = o.items.every(function(i) { return i.delivered >= i.quantity; });
       var state = done <= 0 ? (free ? 'Chưa nghiệm thu' : 'Chưa giao') : (full ? (free ? 'Nghiệm thu đủ' : 'Giao đủ') : (free ? 'Đã nghiệm thu ' : 'Đã giao ') + vendorQty(done) + '/' + vendorQty(ordered));
-      return '<tr><td><strong>' + esc(o.code) + '</strong></td><td>' + viDate(o.order_date) + '</td><td>' + esc(o.project_name || '—') +
-        '</td><td>' + state + '</td><td class="num">' + vendorMoney(free ? orderTotals(o.items).sub : orderTotals(o.items).total) + '</td><td><div class="row-actions" style="flex-wrap:wrap; justify-content:flex-end;">' +
+      return '<tr><td><strong>' + esc(o.code) + '</strong>' + (o.project_name ? '<div class="section-hint">' + esc(o.project_name) + '</div>' : '') + '</td><td style="white-space:nowrap;">' + viDate(o.order_date) + '</td><td>' + stageSelect(o) + '</td><td>' + state + '</td><td class="num">' + vendorMoney(free ? orderTotals(o.items).sub : orderTotals(o.items).total) + '</td><td><div class="row-actions" style="flex-wrap:wrap; justify-content:flex-end;">' +
         (free ? '' : '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', 0, ' + "'vendor_po'" + ')">Đơn hàng</button>') +
         '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', 0, ' + "'vendor_contract'" + ')">Hợp đồng</button>' +
+        '<button class="btn btn-sm" onclick="openAppendices(' + "'vendor_id=' + vendorDetail.vendor.id, 'o:" + o.id + "'" + ')">Phụ lục</button>' +
+        '<button class="btn btn-sm" onclick="openOrderUpdate(' + o.id + ')">Cập nhật SP</button>' +
+        '<button class="btn btn-sm" onclick="showOrderImage(' + o.id + ')">Ảnh</button>' +
         '<button class="btn btn-sm" onclick="openDeliveries(' + o.id + ')">' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</button>' +
         '<button class="btn btn-sm" onclick="openOrderForm(' + o.id + ')">Sửa</button>' +
         '<button class="btn btn-sm btn-del" onclick="deleteOrder(' + o.id + ')">Xoá</button></div></td></tr>';
@@ -60,8 +83,8 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     box.innerHTML = '<div class="section-head"><div><div class="section-title">' + (free ? 'Hợp đồng &amp; Nghiệm thu' : 'Đơn đặt hàng &amp; Giao hàng') + '</div>' +
       '<div class="section-hint">' + (free ? 'Hợp đồng theo mẫu công ty; biên bản nghiệm thu đang là bản tạm.' : 'Văn bản đang là bản tạm, sẽ chỉnh theo mẫu công ty.') + '</div></div><div class="section-actions">' +
       '<button class="btn btn-primary btn-sm" onclick="openOrderForm(0)">' + (free ? '+ Tạo hợp đồng' : '+ Tạo đơn đặt hàng') + '</button></div></div>' +
-      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:43%"></colgroup>' +
-      '<thead><tr><th>' + (free ? 'Số HĐ' : 'Số đơn') + '</th><th>' + (free ? 'Ngày ký' : 'Ngày đặt') + '</th><th>Dự án</th><th>' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</th><th class="num">' + (free ? 'Thù lao' : 'Tổng tiền') + '</th><th class="num">Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:10%"><col style="width:11%"><col style="width:16%"><col style="width:11%"><col style="width:10%"><col style="width:42%"></colgroup>' +
+      '<thead><tr><th>' + (free ? 'Số HĐ' : 'Số đơn') + '</th><th>' + (free ? 'Ngày ký' : 'Ngày đặt') + '</th><th>Tình trạng</th><th>' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</th><th class="num">' + (free ? 'Thù lao' : 'Tổng tiền') + '</th><th class="num">Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
   function openModal(html, width) {
@@ -241,7 +264,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   }
   function docMoneyTable(items) {
     return docTable(['STT', 'Tên hàng hoá', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thuế suất', 'Thành tiền'], items.map(function(i, k) {
-      return [k + 1, esc(i.name), esc(i.unit), i.quantity, i.unit_price, vendorQty(i.vat_rate) + '%', Math.round(i.quantity * i.unit_price)];
+      return [k + 1, esc(i.name) + (i.spec ? '<br><em>' + esc(i.spec) + '</em>' : ''), esc(i.unit), i.quantity, i.unit_price, vendorQty(i.vat_rate) + '%', Math.round(i.quantity * i.unit_price)];
     })) + docSums(orderTotals(items));
   }
   function docSums(t) {

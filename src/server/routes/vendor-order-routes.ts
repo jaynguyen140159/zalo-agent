@@ -46,12 +46,18 @@ function parseItems(input: unknown): ItemInput[] | null {
 }
 
 function saveItems(orderId: number, items: ItemInput[]) {
+  // Quy cách nhập ở "Cập nhật sản phẩm" không có trong form sửa đơn: giữ lại theo tên hàng khi ghi lại danh sách
+  const specs = new Map(
+    (db.prepare("SELECT name, spec FROM pm_order_items WHERE order_id = ?").all(orderId) as Array<{ name: string; spec: string | null }>).map(
+      (r) => [r.name, r.spec ?? ""],
+    ),
+  );
   db.prepare("DELETE FROM pm_order_items WHERE order_id = ?").run(orderId);
   const insert = db.prepare(
-    "INSERT INTO pm_order_items (order_id, name, unit, quantity, unit_price, vat_rate, progress, deliverable) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO pm_order_items (order_id, name, unit, quantity, unit_price, vat_rate, progress, deliverable, spec) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   for (const i of items) {
-    insert.run(orderId, text(i.name), text(i.unit), round(num(i.quantity)), num(i.unit_price), num(i.vat_rate), text(i.progress), text(i.deliverable));
+    insert.run(orderId, text(i.name), text(i.unit), round(num(i.quantity)), num(i.unit_price), num(i.vat_rate), text(i.progress), text(i.deliverable), specs.get(text(i.name)) ?? "");
   }
 }
 
@@ -87,7 +93,7 @@ export const vendorOrderRoutes = new Hono()
   .get("/cost-links", (c) => {
     const links = db
       .prepare(
-        `SELECT x.id AS cost_id, v.id AS vendor_id, v.partner_type, o.id AS order_id, o.code AS order_code,
+        `SELECT x.id AS cost_id, v.id AS vendor_id, v.partner_type, o.id AS order_id, o.code AS order_code, COALESCE(o.order_stage, 'Báo giá') AS order_stage,
            (SELECT COALESCE(SUM(quantity), 0) FROM pm_order_items i WHERE i.order_id = o.id) AS ordered,
            (SELECT COALESCE(SUM(di.quantity), 0) FROM pm_delivery_items di
               JOIN pm_deliveries d ON d.id = di.delivery_id WHERE d.order_id = o.id) AS delivered,
@@ -126,6 +132,17 @@ export const vendorOrderRoutes = new Hono()
     return c.json({ ok: true, id: row.id });
   })
 
+  // Tình trạng đơn của NCC/freelancer: cùng 4 mốc với dự án khách hàng
+  .patch("/:id/stage", async (c) => {
+    const body = await c.req.json<{ order_stage?: string }>();
+    if (!["Báo giá", "Đang chỉnh sửa", "Đã ký hợp đồng", "Nghiệm thu", "Đã thanh lý"].includes(text(body.order_stage))) {
+      return c.json({ ok: false, error: "Tình trạng đơn không hợp lệ" }, 400);
+    }
+    if (!findOrder(c.req.param("id"))) return c.json({ ok: false, error: "Không tìm thấy đơn" }, 404);
+    db.prepare("UPDATE pm_orders SET order_stage = ? WHERE id = ?").run(text(body.order_stage), Number(c.req.param("id")));
+    return c.json({ ok: true });
+  })
+
   .patch("/:id", async (c) => {
     const order = findOrder(c.req.param("id"));
     if (!order) return c.json({ ok: false, error: "Không tìm thấy đơn hàng" }, 404);
@@ -150,6 +167,9 @@ export const vendorOrderRoutes = new Hono()
     db.prepare("DELETE FROM pm_deliveries WHERE order_id = ?").run(order.id);
     db.prepare("DELETE FROM pm_order_items WHERE order_id = ?").run(order.id);
     db.prepare("UPDATE pm_project_costs SET order_id = NULL WHERE order_id = ?").run(order.id);
+    db.prepare("DELETE FROM pm_appendices WHERE contract_key = ?").run(`o:${order.id}`);
+    db.prepare("DELETE FROM pm_liquidations WHERE contract_key = ?").run(`o:${order.id}`);
+    db.prepare("DELETE FROM pm_product_revisions WHERE scope_key = ?").run(`o:${order.id}`);
     db.prepare("DELETE FROM pm_orders WHERE id = ?").run(order.id);
     return c.json({ ok: true });
   })

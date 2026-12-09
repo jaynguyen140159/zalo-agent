@@ -118,4 +118,28 @@ describe("Hồ sơ NCC / Freelancer", () => {
       ["01/2027/HĐDV-KM", "02/2026/HĐDV-KM", "01/2026/HĐDV-KM"],
     );
   });
+
+  it("cập nhật % đã thanh toán của khoản chi và tính lại chữ tình trạng", async () => {
+    const vendor = (await (await send("/portal/api/vendors", "POST", { name: "Xưởng TT", partner_type: "supplier" })).json()) as { id: number };
+    const project = database.db.prepare("INSERT INTO pm_projects (name) VALUES ('DA thanh toán') RETURNING id").get() as { id: number };
+    const cost = database.db
+      .prepare("INSERT INTO pm_project_costs (project_id, item_name, vendor_name, cost_amount, quantity) VALUES (?, 'In ấn', 'Xưởng TT', 1000000, 1) RETURNING id")
+      .get(project.id) as { id: number };
+    const url = `/portal/api/vendors/${vendor.id}/costs/${cost.id}/payment`;
+    assert.equal((await send(url, "PATCH", { paid_percent: 130 })).status, 400);
+    assert.equal((await send(url, "PATCH", { paid_percent: 30 })).status, 200);
+    const detail = (await (await app.request(`/portal/api/vendors/${vendor.id}`)).json()) as {
+      costs: Array<{ paid_percent: number; payment_status: string }>;
+    };
+    assert.equal(detail.costs[0]!.paid_percent, 30);
+    assert.equal(detail.costs[0]!.payment_status, "Đã tạm ứng 30%");
+    const amountUrl = `/portal/api/vendors/${vendor.id}/costs/${cost.id}/amount`;
+    assert.equal((await send(amountUrl, "PATCH", { total: -5 })).status, 400);
+    assert.equal((await send(amountUrl, "PATCH", { total: 2000000 })).status, 200);
+    const after = (await (await app.request(`/portal/api/vendors/${vendor.id}`)).json()) as { costs: Array<{ cost_amount: number; project_id: number }> };
+    assert.equal(after.costs[0]!.cost_amount, 2000000);
+    assert.equal(after.costs[0]!.project_id, project.id);
+    await send(url, "PATCH", { paid_percent: 100 });
+    assert.equal((database.db.prepare("SELECT payment_status FROM pm_project_costs WHERE id = ?").get(cost.id) as { payment_status: string }).payment_status, "Đã TT 100%");
+  });
 });

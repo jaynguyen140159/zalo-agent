@@ -2,10 +2,10 @@
 
 // Hàm gắn với nút thêm / sửa / xoá / gửi -> ẩn
 const WRITE_BUTTONS = [
-  "addBlankRevenueRow", "addCatalogStageRow", "addChecklistItem", "addOrderItem", "addProductToActiveProject",
+  "addBlankRevenueRow", "createAppendix", "openLiquidationForm", "saveLiquidation", "openOrderUpdate", "deleteAppendix", "openProductUpdate", "addCatalogStageRow", "addChecklistItem", "addOrderItem", "addProductToActiveProject",
   "addWorkTrackerTask", "assignExistingProjectToCustomer", "chooseCostImage", "clearCustomerLogo",
   "clearInspectorProductImage", "confirmChecklistTransition", "createBotScheduleNow", "createCustomer",
-  "createKmGiftProject", "createNewProjectTask", "createNewStage", "createProjectForCustomer", "createVendorFromCost",
+  "createKmGiftProject", "createNewProjectTask", "createNewStage", "createProjectForCustomer", "createVendorFromCost", "createVendorThenOrder",
   "deleteActiveCustomer", "deleteActiveProject", "deleteCatalogProduct", "deleteDelivery", "deleteOrder",
   "deleteProjectProduct", "deleteRevenueItem", "deleteStageById", "deleteVendor", "deleteVendorFile",
   "docExecCmd", "openOrderForm", "openOrderFromCosts", "openProductCreatorModal", "openUploadForm", "openVendorForm", "pickCostFile", "promptBotReport",
@@ -19,7 +19,7 @@ const WRITE_BUTTONS = [
 
 // Hàm gắn với ô nhập tự lưu -> khoá ô
 const WRITE_FIELDS = [
-  "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
+  "changeOrderStage", "setCostPaidPercent", "assignTask", "pickRevenueImage", "setCostOrderStage", "setCostAmount", "changeOrderStageOf", "changeProjectAdvancePercent", "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
   "setCostImage", "setVendorFileStatus", "toggleAllCostsInQuote", "toggleChecklistFromInput", "toggleCostInQuote",
   "updateActiveProjectProductOptions", "updateCatalogInspectorOpt", "updateCatalogInspectorShip",
   "updateCatalogStageField", "updateCostRow", "updateProjectContractCode", "updateProjectTaskProgress",
@@ -29,6 +29,7 @@ const WRITE_FIELDS = [
 
 // Nút xoá -> ẩn với Nhân viên VP
 const DELETE_BUTTONS = [
+  "deleteAppendix", "cancelLiquidation",
   "deleteActiveCustomer", "deleteActiveProject", "deleteBotScheduleBtn", "deleteBotTargetBtn", "deleteCatalogProduct",
   "deleteDelivery", "deleteOrder", "deleteProjectProduct", "deleteRevenueItem", "deleteStageById", "deleteVendor",
   "deleteVendorFile", "removeCost",
