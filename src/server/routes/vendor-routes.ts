@@ -5,7 +5,7 @@ import path from "node:path";
 import { Hono } from "hono";
 import { dataDir } from "../../config/env.js";
 import { db } from "../../conversation/database.js";
-import { paymentFromPercent } from "./cost-payment.js";
+import { paymentFromAmount, paymentFromPercent } from "./cost-payment.js";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const FILE_TYPES: Record<string, string> = {
@@ -87,7 +87,7 @@ export const vendorRoutes = new Hono()
       .all(vendor.id);
     const costs = db
       .prepare(
-        `SELECT x.id, x.item_name, x.cost_amount * MAX(1, x.quantity) AS cost_amount, x.quantity, x.unit, x.payment_status, x.project_id, COALESCE(x.paid_percent, 0) AS paid_percent, p.name AS project_name
+        `SELECT x.id, x.item_name, x.cost_amount * MAX(1, x.quantity) AS cost_amount, x.quantity, x.unit, x.payment_status, x.project_id, COALESCE(x.paid_percent, 0) AS paid_percent, x.paid_amount, p.name AS project_name
          FROM pm_project_costs x LEFT JOIN pm_projects p ON p.id = x.project_id
          WHERE trim(x.vendor_name) = ? ORDER BY x.id DESC`,
       )
@@ -151,13 +151,25 @@ export const vendorRoutes = new Hono()
   .patch("/:id/costs/:costId/payment", async (c) => {
     const vendor = findVendor(c.req.param("id"));
     if (!vendor) return c.json({ ok: false, error: "Không tìm thấy đối tác" }, 404);
-    const body = await c.req.json<{ paid_percent?: number }>();
-    const pct = Number(body.paid_percent);
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return c.json({ ok: false, error: "% thanh toán phải từ 0 đến 100" }, 400);
-    const pay = paymentFromPercent(pct);
+    const body = await c.req.json<{ paid_percent?: number; paid_amount?: number }>();
+    const costId = Number(c.req.param("costId"));
+    let pay: { percent: number; status: string; amount: number | null };
+    if (body.paid_amount !== undefined && body.paid_amount !== null) {
+      const amount = Number(body.paid_amount);
+      if (!Number.isFinite(amount) || amount < 0) return c.json({ ok: false, error: "Số tiền đã trả không hợp lệ" }, 400);
+      const cost = db
+        .prepare("SELECT cost_amount * MAX(1, quantity) AS line FROM pm_project_costs WHERE id = ? AND trim(vendor_name) = ?")
+        .get(costId, vendor.name) as { line: number } | undefined;
+      if (!cost) return c.json({ ok: false, error: "Không tìm thấy khoản chi" }, 404);
+      pay = paymentFromAmount(amount, Number(cost.line));
+    } else {
+      const pct = Number(body.paid_percent);
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100) return c.json({ ok: false, error: "% thanh toán phải từ 0 đến 100" }, 400);
+      pay = { ...paymentFromPercent(pct), amount: null };
+    }
     const res = db
-      .prepare("UPDATE pm_project_costs SET paid_percent = ?, payment_status = ? WHERE id = ? AND trim(vendor_name) = ?")
-      .run(pay.percent, pay.status, Number(c.req.param("costId")), vendor.name);
+      .prepare("UPDATE pm_project_costs SET paid_percent = ?, paid_amount = ?, payment_status = ? WHERE id = ? AND trim(vendor_name) = ?")
+      .run(pay.percent, pay.amount, pay.status, costId, vendor.name);
     if (!res.changes) return c.json({ ok: false, error: "Không tìm thấy khoản chi" }, 404);
     return c.json({ ok: true, ...pay });
   })

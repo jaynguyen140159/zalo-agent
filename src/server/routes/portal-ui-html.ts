@@ -4,6 +4,7 @@ import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 import { PROJECT_COSTS_SCRIPT } from "./portal-project-costs-ui.js";
 import { CONFIRM_IMAGE_SCRIPT } from "./portal-confirm-image-ui.js";
 import { CONTRACT_CHANGES_SCRIPT } from "./portal-contract-changes-ui.js";
+import { CUSTOMER_PAYMENTS_SCRIPT } from "./portal-customer-payments-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
 import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
@@ -1538,6 +1539,7 @@ export function renderPortalHtml(): string {
                     <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng</button>
                     <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Phụ lục HĐ</button>
+                    <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Thanh toán với khách</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Tạm ứng</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Thanh toán</button>
                     <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (BBNT)</button>
@@ -1591,8 +1593,8 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div class="table-scroll">
-                <table class="grid-table" style="min-width:940px;">
-                  <colgroup><col style="width:30%"><col style="width:20%"><col style="width:16%"><col style="width:14%"><col style="width:20%"></colgroup>
+                <table class="grid-table" style="min-width:1040px;">
+                  <colgroup><col style="width:26%"><col style="width:18%"><col style="width:15%"><col style="width:13%"><col style="width:28%"></colgroup>
                   <thead>
                     <tr>
                       <th>Hạng mục</th>
@@ -3842,6 +3844,7 @@ export function renderPortalHtml(): string {
 
       var canContract = Boolean(cCode) || hasAnyPayment || hasSignedStage || overallPct >= 100;
       var canAcceptance = overallPct >= 100 || allPaid || hasAcceptanceStage;
+      custPay.accepted = canAcceptance;
 
       var btnContract = document.getElementById('btn-doc-contract');
       var btnAdvance = document.getElementById('btn-doc-advance');
@@ -8424,6 +8427,7 @@ ${FREELANCER_DOCS_SCRIPT}
 ${PROJECT_COSTS_SCRIPT}
 ${CONFIRM_IMAGE_SCRIPT}
 ${CONTRACT_CHANGES_SCRIPT}
+${CUSTOMER_PAYMENTS_SCRIPT}
 </body>
 </html>`;
 }

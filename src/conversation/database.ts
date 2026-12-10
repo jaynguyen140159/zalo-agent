@@ -1273,6 +1273,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "attachment_data", "TEXT DEFAULT ''");
   ensureColumn("pm_project_costs", "show_in_quote", "INTEGER DEFAULT 1");
   ensureColumn("pm_project_costs", "paid_percent", "INTEGER DEFAULT 0");
+  // Số tiền đã thanh toán nhập trực tiếp (NULL = tính theo paid_percent)
+  ensureColumn("pm_project_costs", "paid_amount", "REAL");
   // Dữ liệu cũ chỉ có chữ trong payment_status: suy ra % đã thanh toán một lần
   db.exec(`UPDATE pm_project_costs SET paid_percent = 100 WHERE COALESCE(paid_percent, 0) = 0 AND payment_status LIKE '%100%'`);
   db.exec(`UPDATE pm_project_costs SET paid_percent = 50 WHERE COALESCE(paid_percent, 0) = 0 AND payment_status LIKE '%tạm ứng 50%'`);
@@ -1306,6 +1308,17 @@ function taoBangWorkTracker(database: DatabaseSync): void {
       notes TEXT DEFAULT '',
       created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
+    CREATE TABLE IF NOT EXISTS pm_customer_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      seq INTEGER NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
+      percent REAL NOT NULL DEFAULT 0,
+      with_vat INTEGER NOT NULL DEFAULT 0,
+      paid_amount REAL NOT NULL DEFAULT 0,
+      paid_date TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_pm_customer_payments_proj ON pm_customer_payments(project_id);
     CREATE TABLE IF NOT EXISTS pm_appendices (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       contract_key TEXT NOT NULL,

@@ -139,7 +139,14 @@ describe("Hồ sơ NCC / Freelancer", () => {
     const after = (await (await app.request(`/portal/api/vendors/${vendor.id}`)).json()) as { costs: Array<{ cost_amount: number; project_id: number }> };
     assert.equal(after.costs[0]!.cost_amount, 2000000);
     assert.equal(after.costs[0]!.project_id, project.id);
+    // Nhập thẳng số tiền cọc: giữ đúng số tiền, % suy ra (tổng khoản này là 2.000.000)
+    assert.equal((await send(url, "PATCH", { paid_amount: -1 })).status, 400);
+    assert.equal((await send(url, "PATCH", { paid_amount: 700000 })).status, 200);
+    const byAmount = database.db.prepare("SELECT paid_amount AS a, paid_percent AS p, payment_status AS s FROM pm_project_costs WHERE id = ?").get(cost.id) as { a: number; p: number; s: string };
+    assert.deepEqual({ ...byAmount }, { a: 700000, p: 35, s: "Đã tạm ứng 35%" });
+    // Chọn lại theo % thì bỏ số tiền nhập tay
     await send(url, "PATCH", { paid_percent: 100 });
-    assert.equal((database.db.prepare("SELECT payment_status FROM pm_project_costs WHERE id = ?").get(cost.id) as { payment_status: string }).payment_status, "Đã TT 100%");
+    const byPercent = database.db.prepare("SELECT paid_amount AS a, payment_status AS s FROM pm_project_costs WHERE id = ?").get(cost.id) as { a: number | null; s: string };
+    assert.deepEqual({ ...byPercent }, { a: null, s: "Đã TT 100%" });
   });
 });

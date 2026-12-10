@@ -48,8 +48,9 @@ import {
 import { renderPortalHtml } from "./portal-ui-html.js";
 import { vendorOrderRoutes } from "./vendor-order-routes.js";
 import { contractChangeRoutes } from "./contract-change-routes.js";
+import { customerPaymentRoutes } from "./customer-payment-routes.js";
 import { vendorRoutes } from "./vendor-routes.js";
-import { paymentFromPercent } from "./cost-payment.js";
+import { paymentFromAmount, paymentFromPercent } from "./cost-payment.js";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
 import { botTimeZone, getTuning } from "../../config/runtime-tuning-settings.js";
 import { findThreadStatus } from "../../conversation/thread-store.js";
@@ -453,6 +454,7 @@ export const portalRoutes = new Hono()
   .route("/api/vendors", vendorRoutes)
   .route("/api/vendor-orders", vendorOrderRoutes)
   .route("/api/contract-changes", contractChangeRoutes)
+  .route("/api/customer-payments", customerPaymentRoutes)
 
   // Trang Giao Diện Portal (Workspace Hiện Đại) — yêu cầu đăng nhập hoặc thiết lập Admin lần đầu
   .get("/", (c) => {
@@ -2039,6 +2041,7 @@ export const portalRoutes = new Hono()
     db.prepare("DELETE FROM pm_product_revisions WHERE scope_key = ?").run(`p:${projectId}`);
     db.prepare("DELETE FROM pm_appendices WHERE contract_key = ?").run(`p:${projectId}`);
     db.prepare("DELETE FROM pm_liquidations WHERE contract_key = ?").run(`p:${projectId}`);
+    db.prepare("DELETE FROM pm_customer_payments WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_tasks WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_stages WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM pm_project_products WHERE project_id = ?").run(projectId);
@@ -2062,7 +2065,7 @@ export const portalRoutes = new Hono()
       .prepare(
         `SELECT pc.id, pc.project_id, pc.stage_id, pc.product_id, s.title as stage_title, pc.category, pc.item_name,
                 pc.vendor_name, pc.cost_amount, pc.quantity, pc.unit, pc.duration_days, pc.markup_factor,
-                pc.description_specs, pc.payment_status, COALESCE(pc.paid_percent, 0) AS paid_percent, pc.contract_ref, pc.attachment_name,
+                pc.description_specs, pc.payment_status, COALESCE(pc.paid_percent, 0) AS paid_percent, pc.paid_amount, pc.contract_ref, pc.attachment_name,
                 CASE WHEN pc.attachment_data IS NOT NULL AND pc.attachment_data != '' THEN 1 ELSE 0 END as has_attachment,
                 COALESCE(pc.show_in_quote, 1) as show_in_quote,
                 COALESCE(pc.product_image, '') as product_image,
@@ -2400,6 +2403,7 @@ export const portalRoutes = new Hono()
       description_specs?: string;
       payment_status?: string;
       paid_percent?: number;
+      paid_amount?: number | null;
       contract_ref?: string;
       attachment_name?: string;
       attachment_data?: string;
@@ -2409,7 +2413,11 @@ export const portalRoutes = new Hono()
     }>();
 
     if (!body.item_name?.trim()) return c.json({ ok: false, error: "Thiếu tên hạng mục" }, 400);
-    const pay = paymentFromPercent(body.paid_percent, body.payment_status);
+    const lineTotal = (Number(body.cost_amount) || 0) * Math.max(1, Number(body.quantity) || 1);
+    const pay =
+      body.paid_amount !== undefined && body.paid_amount !== null
+        ? paymentFromAmount(body.paid_amount, lineTotal)
+        : { ...paymentFromPercent(body.paid_percent, body.payment_status), amount: null as number | null };
 
     const normalizeVatRate = (v: unknown): string => {
       const s = String(v ?? "").trim().toLowerCase();
@@ -2434,7 +2442,7 @@ export const portalRoutes = new Hono()
       db.prepare(
         `UPDATE pm_project_costs
          SET stage_id = ?, product_id = ?, category = ?, item_name = ?, vendor_name = ?, cost_amount = ?, quantity = ?, unit = ?,
-             duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, paid_percent = ?, contract_ref = ?,
+             duration_days = ?, markup_factor = ?, description_specs = ?, payment_status = ?, paid_percent = ?, paid_amount = ?, contract_ref = ?,
              attachment_name = ?, attachment_data = ?, show_in_quote = ?, product_image = ?, vat_rate = ?
          WHERE id = ? AND project_id = ?`,
       ).run(
@@ -2451,6 +2459,7 @@ export const portalRoutes = new Hono()
         body.description_specs || "",
         pay.status,
         pay.percent,
+        pay.amount,
         body.contract_ref || "",
         attName,
         attData,
@@ -2466,8 +2475,8 @@ export const portalRoutes = new Hono()
     const row = db
       .prepare(
         `INSERT INTO pm_project_costs
-          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, paid_percent, contract_ref, attachment_name, attachment_data, show_in_quote, product_image, vat_rate)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          (project_id, stage_id, product_id, category, item_name, vendor_name, cost_amount, quantity, unit, duration_days, markup_factor, description_specs, payment_status, paid_percent, paid_amount, contract_ref, attachment_name, attachment_data, show_in_quote, product_image, vat_rate)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
       )
       .get(
         projectId,
@@ -2484,6 +2493,7 @@ export const portalRoutes = new Hono()
         body.description_specs || "",
         pay.status,
         pay.percent,
+        pay.amount,
         body.contract_ref || "",
         body.attachment_name || "",
         body.attachment_data || "",

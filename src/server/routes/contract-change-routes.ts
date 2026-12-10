@@ -42,7 +42,7 @@ function currentItems(key: string): Array<Record<string, unknown>> {
   return key[0] === "p"
     ? db
         .prepare(
-          `SELECT set_name AS name, unit, quantity, unit_price_excl_vat * (1 - COALESCE(discount_percent, 0) / 100.0) AS unit_price,
+          `SELECT set_name AS name, unit, quantity, ROUND(unit_price_excl_vat * (1 - COALESCE(discount_percent, 0) / 100.0)) AS unit_price,
              vat_percent AS vat_rate, notes FROM pm_project_revenues WHERE project_id = ? ORDER BY id`,
         )
         .all(id)

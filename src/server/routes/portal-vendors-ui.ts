@@ -212,17 +212,12 @@ export const VENDOR_SCRIPT = `<script>
         String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm btn-del" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có giấy tờ nào. Bấm "+ Tải giấy tờ lên" để thêm.</td></tr>';
     var costs = vendorDetail.costs.map(function(x) {
-      var paid = Math.round(x.cost_amount * (x.paid_percent || 0) / 100), remain = x.cost_amount - paid;
-      var pcts = [0, 30, 40, 50, 70, 100];
-      if (pcts.indexOf(x.paid_percent) < 0) pcts.push(x.paid_percent);
-      pcts.sort(function(a, b) { return a - b; });
-      var opts = pcts.map(function(p) { return '<option value="' + p + '"' + (p === x.paid_percent ? ' selected' : '') + '>' + (p === 0 ? 'Chưa thanh toán' : p === 100 ? 'Đã thanh toán 100%' : 'Đã thanh toán ' + p + '%') + '</option>'; }).join('');
+      var paid = costPaidAmount(x.cost_amount, x.paid_percent, x.paid_amount), remain = x.cost_amount - paid;
       var projectCell = x.project_id
         ? '<a href="#" style="color:var(--primary); font-weight:600; text-decoration:underline;" title="Mở dự án này" onclick="gotoProject(' + x.project_id + '); return false;">' + esc(x.project_name || 'Dự án') + '</a>'
         : esc(x.project_name || '—');
       return '<tr><td>' + projectCell + '</td><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
-        '</td><td><select class="select" style="height:30px; width:100%;" onchange="setCostPaidPercent(' + x.id + ', this.value)">' + opts + '</select>' +
-        '<div class="section-hint">Đã trả ' + vendorMoney(paid) + '</div></td><td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(x.cost_amount || 0).toLocaleString('vi-VN') +
+        '</td><td>' + payInputsHtml(x.cost_amount, x.paid_percent, x.paid_amount, 'setCostPaidPercent(' + x.id + ', this.value)', 'setCostPaidAmount(' + x.id + ', parseVndNumber(this.value))') + '</td><td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(x.cost_amount || 0).toLocaleString('vi-VN') +
         '" oninput="formatVndInputLive(this)" onchange="setCostAmount(' + x.id + ', parseVndNumber(this.value))"></td>' +
         '<td class="num" style="font-weight:700;' + (remain > 0 ? '' : ' color:#2E7D32;') + '">' + (remain > 0 ? vendorMoney(remain) : 'Đã đủ') + '</td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có khoản chi nào ghi tên đối tác này.</td></tr>';
@@ -260,6 +255,26 @@ export const VENDOR_SCRIPT = `<script>
       .then(function(r) { return r.json(); }).then(function(d) {
         if (!d.ok) { showToast(d.error || 'Không lưu được'); return; }
         showToast('Đã cập nhật chi phí');
+        openVendor(vendorDetail.vendor.id);
+      });
+  }
+  // Đã trả một khoản chi: nhập % hoặc nhập thẳng số tiền, ô kia tự theo. Hai chuỗi on* gọi hàm lưu, dùng this.value
+  function costPaidAmount(line, percent, amount) {
+    return amount !== null && amount !== undefined ? Number(amount) : Math.round(line * (Number(percent) || 0) / 100);
+  }
+  function payInputsHtml(line, percent, amount, pctOn, amtOn) {
+    var paid = costPaidAmount(line, percent, amount);
+    var pct = line > 0 ? Math.round(paid / line * 10000) / 100 : Number(percent) || 0;
+    return '<div style="display:flex; gap:4px; align-items:center;"><input type="number" min="0" max="100" step="any" class="wt-cell-input" style="width:56px; text-align:right;" value="' + pct + '" onchange="' + pctOn + '"><span>%</span>' +
+      '<input type="text" inputmode="numeric" class="wt-cell-input" style="flex:1; min-width:84px; text-align:right;" value="' + Number(paid).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="' + amtOn + '"><span>đ</span></div>' +
+      '<div class="section-hint">Còn lại ' + vendorMoney(Math.max(0, line - paid)) + '</div>';
+  }
+  function setCostPaidAmount(costId, value) {
+    fetch('/portal/api/vendors/' + vendorDetail.vendor.id + '/costs/' + costId + '/payment', { method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paid_amount: Number(value) }) })
+      .then(function(r) { return r.json(); }).then(function(d) {
+        if (!d.ok) { showToast(d.error || 'Không lưu được'); return; }
+        showToast('Đã cập nhật thanh toán');
         openVendor(vendorDetail.vendor.id);
       });
   }

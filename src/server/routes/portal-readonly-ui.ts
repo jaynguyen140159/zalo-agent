@@ -2,7 +2,7 @@
 
 // Hàm gắn với nút thêm / sửa / xoá / gửi -> ẩn
 const WRITE_BUTTONS = [
-  "addBlankRevenueRow", "createAppendix", "openLiquidationForm", "saveLiquidation", "openOrderUpdate", "deleteAppendix", "openProductUpdate", "addCatalogStageRow", "addChecklistItem", "addOrderItem", "addProductToActiveProject",
+  "addBlankRevenueRow", "cpAdd", "cpSave", "cpRemove", "createAppendix", "openLiquidationForm", "saveLiquidation", "openOrderUpdate", "deleteAppendix", "openProductUpdate", "addCatalogStageRow", "addChecklistItem", "addOrderItem", "addProductToActiveProject",
   "addWorkTrackerTask", "assignExistingProjectToCustomer", "chooseCostImage", "clearCustomerLogo",
   "clearInspectorProductImage", "confirmChecklistTransition", "createBotScheduleNow", "createCustomer",
   "createKmGiftProject", "createNewProjectTask", "createNewStage", "createProjectForCustomer", "createVendorFromCost", "createVendorThenOrder",
@@ -19,7 +19,7 @@ const WRITE_BUTTONS = [
 
 // Hàm gắn với ô nhập tự lưu -> khoá ô
 const WRITE_FIELDS = [
-  "changeOrderStage", "setCostPaidPercent", "assignTask", "pickRevenueImage", "setCostOrderStage", "setCostAmount", "changeOrderStageOf", "changeProjectAdvancePercent", "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
+  "changeOrderStage", "setCostPaidPercent", "setCostPaidAmount", "assignTask", "cpEdit", "pickRevenueImage", "setCostOrderStage", "setCostAmount", "changeOrderStageOf", "changeProjectAdvancePercent", "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
   "setCostImage", "setVendorFileStatus", "toggleAllCostsInQuote", "toggleChecklistFromInput", "toggleCostInQuote",
   "updateActiveProjectProductOptions", "updateCatalogInspectorOpt", "updateCatalogInspectorShip",
   "updateCatalogStageField", "updateCostRow", "updateProjectContractCode", "updateProjectTaskProgress",
