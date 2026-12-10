@@ -78,6 +78,35 @@ describe("Hồ sơ NCC / Freelancer", () => {
     assert.equal((await app.request(fileUrl)).status, 404);
   });
 
+  it("khoản chi đã có hồ sơ NCC tự lập đơn nháp; xoá đơn thì không tự tạo lại", async () => {
+    await send(base, "POST", { name: "NCC Khảm Trai" });
+    const project = database.db.prepare("INSERT INTO pm_projects (name) VALUES ('DA đơn nháp') RETURNING id").get() as { id: number };
+    const post = async (body: Record<string, unknown>) =>
+      (await (await send(`/portal/api/projects/${project.id}/costs`, "POST", body)).json()) as { id: number };
+    const orderOf = (id: number) => (database.db.prepare("SELECT order_id FROM pm_project_costs WHERE id = ?").get(id) as { order_id: number | null }).order_id;
+
+    // Chưa có hồ sơ khớp tên: chưa tạo đơn
+    const none = await post({ item_name: "Bút", vendor_name: "NCC lạ", cost_amount: 1000, quantity: 2 });
+    assert.equal(orderOf(none.id), null);
+
+    const first = await post({ item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 108000, quantity: 10, unit: "chiếc", vat_rate: "8" });
+    const orderId = orderOf(first.id);
+    assert.ok(orderId);
+    const items = database.db.prepare("SELECT name, quantity, unit_price, vat_rate FROM pm_order_items WHERE order_id = ?").all(orderId) as Array<Record<string, unknown>>;
+    assert.deepEqual(items.map((i) => ({ ...i })), [{ name: "Bút khảm trai", quantity: 10, unit_price: 100000, vat_rate: 8 }]);
+    assert.equal((database.db.prepare("SELECT order_stage AS s FROM pm_orders WHERE id = ?").get(orderId) as { s: string }).s, "Báo giá");
+
+    // Khoản thứ hai cùng đối tác và dự án gom vào đơn nháp đó
+    const second = await post({ item_name: "Hộp", vendor_name: "NCC Khảm Trai", cost_amount: 50000, quantity: 3 });
+    assert.equal(orderOf(second.id), orderId);
+    assert.equal((database.db.prepare("SELECT COUNT(*) AS n FROM pm_order_items WHERE order_id = ?").get(orderId) as { n: number }).n, 2);
+
+    // Xoá đơn rồi lưu lại khoản chi: không tự tạo lại
+    await app.request(`/portal/api/vendor-orders/${orderId}`, { method: "DELETE" });
+    await post({ id: first.id, item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 108000, quantity: 10 });
+    assert.equal(orderOf(first.id), null);
+  });
+
   it("đơn đặt hàng: giao nhiều đợt, không cho giao vượt, khoá sửa đơn sau khi giao", async () => {
     const vendor = (await (await send(base, "POST", { name: "NCC Hộp quà" })).json()) as { id: number };
     const orders = "/portal/api/vendor-orders";

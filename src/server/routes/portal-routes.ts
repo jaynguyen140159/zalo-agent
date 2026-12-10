@@ -46,7 +46,7 @@ import {
   renameBotThread,
 } from "../../zalo-bot/bot-message-forwarder.js";
 import { renderPortalHtml } from "./portal-ui-html.js";
-import { vendorOrderRoutes } from "./vendor-order-routes.js";
+import { ensureDraftOrder, vendorOrderRoutes } from "./vendor-order-routes.js";
 import { contractChangeRoutes } from "./contract-change-routes.js";
 import { customerPaymentRoutes } from "./customer-payment-routes.js";
 import { vendorRoutes } from "./vendor-routes.js";
@@ -2469,6 +2469,7 @@ export const portalRoutes = new Hono()
         body.id,
         projectId,
       );
+      ensureDraftOrder(Number(body.id));
       return c.json({ ok: true, id: body.id });
     }
 
@@ -2502,6 +2503,7 @@ export const portalRoutes = new Hono()
         normalizeVatRate(body.vat_rate),
       ) as { id: number };
 
+    ensureDraftOrder(row.id);
     return c.json({ ok: true, id: row.id });
   })
 

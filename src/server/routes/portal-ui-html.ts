@@ -1561,7 +1561,7 @@ export function renderPortalHtml(): string {
                     <thead>
                       <tr>
                         <th style="width:52px;">BG</th>
-                        <th style="min-width:150px;">Hạng mục Doanh thu</th>
+                        <th style="min-width:220px;">Hạng mục Doanh thu</th>
                         <th style="width:56px;">ĐVT</th>
                         <th style="width:76px; min-width:76px;">SL</th>
                         <th style="width:112px;">Đơn giá chưa VAT</th>
@@ -1593,20 +1593,21 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div class="table-scroll">
-                <table class="grid-table" style="min-width:1080px;">
-                  <colgroup><col style="width:23%"><col style="width:16%"><col style="width:14%"><col style="width:13%"><col style="width:20%"><col style="width:14%"></colgroup>
+                <table class="grid-table" style="min-width:1240px;">
+                  <colgroup><col style="width:21%"><col style="width:14%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:17%"><col style="width:13%"></colgroup>
                   <thead>
                     <tr>
                       <th>Hạng mục</th>
                       <th>NCC / Freelancer</th>
                       <th class="num">Chi phí / đơn vị</th>
+                      <th class="num">Tổng chi phí</th>
                       <th>Đơn đặt hàng</th>
                       <th>Thanh toán</th>
                       <th class="num">Số tiền còn lại</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
-                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1725,10 +1726,11 @@ export function renderPortalHtml(): string {
                       <th style="min-width:170px;">Dự án theo Mảng</th>
                       <th class="km-money">Tổng Doanh thu</th>
                       <th>Tổng Chi phí</th>
+                      <th class="km-money">Lợi nhuận</th>
                     </tr>
                   </thead>
                   <tbody id="customers-master-tbody">
-                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:28px;">Đang tải danh sách khách hàng...</td></tr>
+                    <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">Đang tải danh sách khách hàng...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2631,7 +2633,7 @@ export function renderPortalHtml(): string {
             var checked = Number(r.show_in_quote !== undefined ? r.show_in_quote : 1) !== 0;
             return '<tr' + (checked ? '' : ' style="opacity:0.7; background:#FAF9F6;"') + '>' +
               '<td style="text-align:center;"><input type="checkbox" style="width:16px; height:16px; cursor:pointer; accent-color:var(--primary);" ' + (checked ? 'checked' : '') + ' onchange="updateRevenueRow(' + r.id + ', {show_in_quote: this.checked ? 1 : 0})"></td>' +
-              '<td><div style="display:flex; gap:8px; align-items:center;">' + revenueThumb(r) + '<input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="font-weight:700; min-width:110px; cursor:not-allowed;" value="' + esc(r.set_name || '') + '"></div></td>' +
+              '<td><div style="display:flex; gap:8px; align-items:center;">' + revenueThumb(r) + '<div title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="font-weight:700; min-width:140px; white-space:pre-wrap; word-break:break-word; cursor:not-allowed;">' + esc(r.set_name || '') + '</div></div></td>' +
               '<td><input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="width:48px; text-align:center; cursor:not-allowed;" value="' + esc(r.unit || 'bộ') + '"></td>' +
               '<td><input type="number" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" class="wt-cell-input" style="width:68px; text-align:center; font-variant-numeric:tabular-nums; cursor:not-allowed;" value="' + (r.quantity || 1) + '"></td>' +
               '<td><input type="text" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" class="wt-cell-input" style="width:104px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; cursor:not-allowed;" value="' + Number(r.unit_price_excl_vat || 0).toLocaleString('vi-VN') + '"></td>' +
@@ -2643,7 +2645,7 @@ export function renderPortalHtml(): string {
               '</select></td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(r.line_excl_vat) + '</td>' +
               '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap;">' + fmtVnd(r.line_incl_vat) + '</td>' +
-              '<td><input class="wt-cell-input" readonly title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="min-width:90px; font-size:11.5px; cursor:not-allowed;" value="' + esc(r.notes || '') + '"></td>' +
+              '<td><div title="Sửa ở nút Cập nhật sản phẩm" onclick="peLockedHint()" style="min-width:120px; font-size:11.5px; white-space:pre-wrap; word-break:break-word; cursor:not-allowed;">' + esc(r.notes || '') + '</div></td>' +
               '<td style="text-align:center; position:sticky; right:0; background:#fff; box-shadow:-2px 0 4px rgba(43,40,35,0.05);"><button type="button" class="btn btn-sm" style="height:28px; color:#DC2626;" title="Xóa dòng doanh thu" onclick="deleteRevenueItem(' + r.id + ')">✕</button></td>' +
             '</tr>';
           }).join('');
@@ -2652,7 +2654,7 @@ export function renderPortalHtml(): string {
 
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
         return;
       }
 
@@ -3201,7 +3203,7 @@ export function renderPortalHtml(): string {
 
       var cTbody = document.getElementById('customers-master-tbody');
       if (filteredCustRows.length === 0) {
-        cTbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:28px;">Không có khách hàng nào trong mảng đang lọc.</td></tr>';
+        cTbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:28px;">Không có khách hàng nào trong mảng đang lọc.</td></tr>';
         return;
       }
       cTbody.innerHTML = filteredCustRows.map(function(row, idx) {
@@ -3226,6 +3228,8 @@ export function renderPortalHtml(): string {
           '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' + badges.join('') + '</div></td>' +
           '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; color:var(--primary); white-space:nowrap;">' + fmtVnd(showCustInclVat ? (row.rev + row.vat) : row.rev) + '</td>' +
           '<td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap;">' + fmtVnd(row.cost) + '</td>' +
+          '<td class="km-money" style="text-align:right; font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; color:' + (row.prof < 0 ? '#DC2626' : (row.prof > 0 ? '#059669' : 'var(--text-main)')) + ';">' + fmtVnd(row.prof) +
+            '<div style="font-size:11px; font-weight:600; color:var(--text-muted);">Biên ' + (row.rev > 0 ? Math.round(row.prof / row.rev * 100) : 0) + '%</div></td>' +
         '</tr>';
       }).join('');
     }
