@@ -2421,8 +2421,10 @@ export const portalRoutes = new Hono()
 
     const normalizeVatRate = (v: unknown): string => {
       const s = String(v ?? "").trim().toLowerCase();
-      if (s === "none" || s === "0" || s === "8" || s === "10") return s === "0" ? "none" : s;
-      return "";
+      if (s === "none" || s === "0") return "none";
+      const n = Number(s.replace(",", "."));
+      // Cho nhập % VAT bất kỳ (0–100, tối đa 2 số lẻ)
+      return s !== "" && Number.isFinite(n) && n > 0 && n <= 100 ? String(Math.round(n * 100) / 100) : "";
     };
 
     if (body.id) {

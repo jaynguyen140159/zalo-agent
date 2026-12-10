@@ -19,17 +19,33 @@ export const PROJECT_COSTS_SCRIPT = `<script>
     return list.map(function(p) { return '<option value="' + p + '"' + (p === cur ? ' selected' : '') + '>' + (p === 0 ? 'Chưa thanh toán' : p === 100 ? 'Đã TT 100%' : 'Đã TT ' + p + '%') + '</option>'; }).join('');
   }
   // Chi phí lưu ở dạng đã gồm VAT; bảng hiển thị và nhập đơn giá CHƯA VAT, VAT chọn ngay trên dòng
-  function costRate(vat) { return vat === '8' || vat === '10' ? Number(vat) / 100 : 0; }
+  function costRate(vat) { return Number(vat) > 0 ? Number(vat) / 100 : 0; }
   function costNetPrice(c) { return Math.round(Number(c.cost_amount || 0) / (1 + costRate(String(c.vat_rate || '')))); }
   function setCostPrice(id, input) {
     var c = (projectCostsData.costs || []).find(function(x) { return x.id === id; });
     if (!c) return;
     updateCostRow(id, { cost_amount: Math.round(parseVndNumber(input.value) * (1 + costRate(String(c.vat_rate || '')))) });
   }
+  function costVatOptions(current) {
+    var cur = String(current || '');
+    var custom = cur && cur !== 'none' && cur !== '8' && cur !== '10' ? '<option value="' + esc(cur) + '" selected>VAT ' + esc(cur) + '%</option>' : '';
+    return '<option value=""' + (cur === '' ? ' selected' : '') + '>Chưa chọn VAT</option>' +
+      '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>Không VAT</option>' +
+      '<option value="8"' + (cur === '8' ? ' selected' : '') + '>VAT 8%</option>' +
+      '<option value="10"' + (cur === '10' ? ' selected' : '') + '>VAT 10%</option>' + custom +
+      '<option value="other">VAT khác…</option>';
+  }
   function setCostVat(id, select) {
     var c = (projectCostsData.costs || []).find(function(x) { return x.id === id; });
     if (!c) return;
-    updateCostRow(id, { vat_rate: select.value, cost_amount: Math.round(costNetPrice(c) * (1 + costRate(select.value))) });
+    var vat = select.value;
+    if (vat === 'other') {
+      var typed = window.prompt('Nhập % VAT (ví dụ 5 hoặc 6.5):', '');
+      var n = Number(String(typed || '').replace(',', '.'));
+      if (!typed || !(n > 0) || n > 100) { loadProjectCosts(); return; }
+      vat = String(Math.round(n * 100) / 100);
+    }
+    updateCostRow(id, { vat_rate: vat, cost_amount: Math.round(costNetPrice(c) * (1 + costRate(vat))) });
   }
   function costRowHtml(c) {
     var remain = Math.max(0, Number(c.line_cost || 0) - costPaidAmount(Number(c.line_cost || 0), c.paid_percent, c.paid_amount));
@@ -40,7 +56,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       '<td><input class="wt-cell-input" style="width:100%;" list="vendor-datalist" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"><div id="cost-vendor-' + c.id + '"></div></td>' +
       '<td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" title="Đơn giá chưa VAT" value="' + costNetPrice(c).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="setCostPrice(' + c.id + ', this)">' +
         '<select class="select" style="height:26px; font-size:11.5px; width:100%; margin-top:4px; display:block;" title="VAT chi phí" onchange="setCostVat(' + c.id + ', this)">' +
-        costOptions({ '': 'Chưa chọn VAT', none: 'Không VAT', 8: 'VAT 8%', 10: 'VAT 10%' }, c.vat_rate) + '</select></td>' +
+        costVatOptions(c.vat_rate) + '</select></td>' +
       '<td class="num" style="font-weight:700; white-space:nowrap;">' + fmtVnd(c.line_cost) + '</td>' +
       '<td id="cost-docs-' + c.id + '"></td>' +
       '<td>' + payInputsHtml(Number(c.line_cost || 0), c.paid_percent, c.paid_amount, 'updateCostRow(' + c.id + ', {paid_percent: Number(this.value), paid_amount: null})', 'updateCostRow(' + c.id + ', {paid_amount: parseVndNumber(this.value)})') + '</td>' +
@@ -159,7 +175,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       input('Freelancer / NCC', 'vendor_name', c.vendor_name || '', 'text') + select('Sản phẩm', 'product_id', costOptions(products, c.product_id)) +
       input('Số lượng', 'quantity', c.quantity || 1, 'number') + input('Đơn vị tính', 'unit', c.unit || '', 'text') +
       input('Chi phí / đơn vị (gồm VAT/TNCN)', 'cost_amount', Number(c.cost_amount || 0).toLocaleString('vi-VN'), 'text') +
-      select('VAT chi phí', 'vat_rate', costOptions({ '': '-- Chọn --', none: 'Không VAT', 8: '8%', 10: '10%' }, c.vat_rate)) +
+      select('VAT chi phí', 'vat_rate', costOptions(Object.assign({ '': '-- Chọn --', none: 'Không VAT', 8: '8%', 10: '10%' }, c.vat_rate && !{ none: 1, 8: 1, 10: 1 }[c.vat_rate] ? (function() { var m = {}; m[c.vat_rate] = c.vat_rate + '%'; return m; })() : {}), c.vat_rate)) +
       input('Hệ số báo giá', 'markup_factor', c.markup_factor || 0, 'number') + input('SLA (ngày)', 'duration_days', c.duration_days || 0, 'number') +
       input('Số HĐ / Hoá đơn', 'contract_ref', c.contract_ref || '', 'text', true) +
       '<div class="field" style="grid-column:1 / -1;"><label>Ảnh sản phẩm (hiện trên báo giá)</label><div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +

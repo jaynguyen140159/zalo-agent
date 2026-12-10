@@ -103,6 +103,11 @@ describe("Hồ sơ NCC / Freelancer", () => {
     await post({ id: first.id, item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 108000, quantity: 5, unit: "chiếc", vat_rate: "8" });
     assert.equal((database.db.prepare("SELECT quantity AS q FROM pm_order_items WHERE cost_id = ?").get(first.id) as { q: number }).q, 5);
 
+    // % VAT bất kỳ được giữ nguyên và tính vào đơn giá của đơn nháp
+    await post({ id: first.id, item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 105000, quantity: 5, unit: "chiếc", vat_rate: "5" });
+    assert.equal((database.db.prepare("SELECT vat_rate FROM pm_project_costs WHERE id = ?").get(first.id) as { vat_rate: string }).vat_rate, "5");
+    assert.equal((database.db.prepare("SELECT unit_price AS p FROM pm_order_items WHERE cost_id = ?").get(first.id) as { p: number }).p, 100000);
+
     // Khoản thứ hai cùng đối tác và dự án gom vào đơn nháp đó
     const second = await post({ item_name: "Hộp", vendor_name: "NCC Khảm Trai", cost_amount: 50000, quantity: 3 });
     assert.equal(orderOf(second.id), orderId);

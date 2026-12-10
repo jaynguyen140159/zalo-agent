@@ -93,7 +93,7 @@ const isDraftOrder = (orderId: number) =>
 
 type CostForOrder = { id: number; project_id: number; item_name: string; vendor_name: string; cost_amount: number; quantity: number; unit: string; vat_rate: string };
 function costItem(cost: CostForOrder) {
-  const rate = ["8", "10"].includes(text(cost.vat_rate)) ? Number(cost.vat_rate) : 0;
+  const rate = Number(cost.vat_rate) > 0 ? Number(cost.vat_rate) : 0;
   return {
     name: text(cost.item_name),
     unit: text(cost.unit) || "cái",
