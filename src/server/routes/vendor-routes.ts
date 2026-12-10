@@ -21,6 +21,12 @@ const FILE_TYPES: Record<string, string> = {
 };
 const DOC_TYPES = ["purchase_order", "contract", "delivery", "stock_out", "acceptance", "invoice", "legal", "other"];
 const STATUSES = ["draft", "sent", "signed"];
+// Bước của giấy tờ trong dự án = tình trạng đơn của dự án lúc tải lên (có thể sửa lại)
+const STEPS = ["Báo giá", "Đang chỉnh sửa", "Đã ký hợp đồng", "Nghiệm thu", "Đã thanh lý"];
+const stepOf = (vendorId: number, projectId: number | null) =>
+  projectId
+    ? ((db.prepare("SELECT COALESCE(order_stage, 'Báo giá') AS s FROM pm_orders WHERE vendor_id = ? AND project_id = ? ORDER BY id DESC LIMIT 1").get(vendorId, projectId) as { s: string } | undefined)?.s ?? "")
+    : "";
 const TEXT_FIELDS = [
   "tax_code",
   "id_number",
@@ -82,7 +88,7 @@ export const vendorRoutes = new Hono()
     if (!vendor) return c.json({ ok: false, error: "Không tìm thấy đối tác" }, 404);
     const files = db
       .prepare(
-        "SELECT id, cost_id, doc_type, status, file_name, file_size, created_at FROM pm_vendor_files WHERE vendor_id = ? ORDER BY id DESC",
+        "SELECT id, cost_id, project_id, COALESCE(step, '') AS step, doc_type, status, file_name, file_size, created_at FROM pm_vendor_files WHERE vendor_id = ? ORDER BY id DESC",
       )
       .all(vendor.id);
     const costs = db
@@ -213,18 +219,30 @@ export const vendorRoutes = new Hono()
     const storedName = `${randomUUID()}${ext}`;
     fs.mkdirSync(fileDir(), { recursive: true });
     fs.writeFileSync(path.join(fileDir(), storedName), Buffer.from(await file.arrayBuffer()));
+    const costId = Number(text(body.cost_id)) || null;
+    const costProject = costId
+      ? ((db.prepare("SELECT project_id FROM pm_project_costs WHERE id = ?").get(costId) as { project_id: number } | undefined)?.project_id ?? null)
+      : null;
+    const projectId = costProject ?? (Number(text(body.project_id)) || null);
+    const step = STEPS.includes(text(body.step)) ? text(body.step) : stepOf(vendor.id, projectId);
     db.prepare(
-      "INSERT INTO pm_vendor_files (vendor_id, doc_type, status, file_name, stored_name, file_size, cost_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).run(vendor.id, docType, status, path.basename(file.name), storedName, file.size, Number(text(body.cost_id)) || null);
+      "INSERT INTO pm_vendor_files (vendor_id, doc_type, status, file_name, stored_name, file_size, cost_id, project_id, step) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(vendor.id, docType, status, path.basename(file.name), storedName, file.size, costId, projectId, step);
     return c.json({ ok: true });
   })
 
   .patch("/:id/files/:fileId", async (c) => {
     const file = findFile(c.req.param("id"), c.req.param("fileId"));
     if (!file) return c.json({ ok: false, error: "Không tìm thấy giấy tờ" }, 404);
-    const status = text((await c.req.json<{ status?: string }>()).status);
-    if (!STATUSES.includes(status)) return c.json({ ok: false, error: "Trạng thái không hợp lệ" }, 400);
-    db.prepare("UPDATE pm_vendor_files SET status = ? WHERE id = ?").run(status, file.id);
+    const body = await c.req.json<{ status?: string; step?: string }>();
+    if (body.status !== undefined) {
+      if (!STATUSES.includes(text(body.status))) return c.json({ ok: false, error: "Trạng thái không hợp lệ" }, 400);
+      db.prepare("UPDATE pm_vendor_files SET status = ? WHERE id = ?").run(text(body.status), file.id);
+    }
+    if (body.step !== undefined) {
+      if (text(body.step) !== "" && !STEPS.includes(text(body.step))) return c.json({ ok: false, error: "Bước không hợp lệ" }, 400);
+      db.prepare("UPDATE pm_vendor_files SET step = ? WHERE id = ?").run(text(body.step), file.id);
+    }
     return c.json({ ok: true });
   })
 

@@ -1600,7 +1600,7 @@ export function renderPortalHtml(): string {
                       <th>Hạng mục</th>
                       <th>NCC / Freelancer</th>
                       <th class="num">Chi phí / đơn vị</th>
-                      <th>Chứng từ</th>
+                      <th>Đơn đặt hàng</th>
                       <th>Thanh toán</th>
                       <th class="num">Số tiền còn lại</th>
                     </tr>

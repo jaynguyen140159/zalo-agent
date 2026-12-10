@@ -57,6 +57,23 @@ describe("Hồ sơ NCC / Freelancer", () => {
     assert.equal(await download.text(), "noi dung");
     assert.equal(download.headers.get("content-type"), "application/pdf");
 
+    // Giấy tờ đi theo dự án: gắn dự án qua khoản chi, bước lấy theo giai đoạn đơn của dự án, sửa lại được
+    const project = database.db.prepare("INSERT INTO pm_projects (name) VALUES ('DA giấy tờ') RETURNING id").get() as { id: number };
+    database.db.prepare("INSERT INTO pm_orders (vendor_id, project_id, order_stage) VALUES (?, ?, 'Đã ký hợp đồng')").run(created.id, project.id);
+    const linkedCost = database.db
+      .prepare("INSERT INTO pm_project_costs (project_id, item_name, vendor_name, cost_amount) VALUES (?, 'Khoản gắn file', 'Xưởng In ABC', 100) RETURNING id")
+      .get(project.id) as { id: number };
+    const linked = new FormData();
+    linked.append("file", new File(["x"], "Bien ban.pdf"));
+    linked.append("cost_id", String(linkedCost.id));
+    assert.equal((await app.request(`${base}/${created.id}/files`, { method: "POST", body: linked })).status, 200);
+    const afterLink = (await (await app.request(`${base}/${created.id}`)).json()) as { files: Array<{ id: number; project_id: number | null; step: string }> };
+    const mine = afterLink.files.find((f) => f.project_id === project.id)!;
+    assert.equal(mine.step, "Đã ký hợp đồng");
+    assert.equal((await send(`${base}/${created.id}/files/${mine.id}`, "PATCH", { step: "Hết hạn" })).status, 400);
+    assert.equal((await send(`${base}/${created.id}/files/${mine.id}`, "PATCH", { step: "Nghiệm thu" })).status, 200);
+    assert.equal((database.db.prepare("SELECT step FROM pm_vendor_files WHERE id = ?").get(mine.id) as { step: string }).step, "Nghiệm thu");
+
     await app.request(fileUrl, { method: "DELETE" });
     assert.equal((await app.request(fileUrl)).status, 404);
   });

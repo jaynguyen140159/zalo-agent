@@ -80,8 +80,6 @@ export const PROJECT_COSTS_SCRIPT = `<script>
         } else if (String(c.vendor_name || '').trim()) {
           parts.push('<div class="section-hint" style="color:#B45309;">Chưa lập đơn</div>');
         }
-        var count = (l.file_count || 0) + (c.has_attachment ? 1 : 0);
-        if (count) parts.push('<div class="section-hint">' + count + ' file</div>');
         docs.innerHTML = parts.join('') + '<button class="btn btn-sm" style="height:28px; margin-top:4px;" onclick="openCostDetail(' + c.id + ')">Mở</button>';
       });
       renderCostStageSummary();
@@ -137,9 +135,8 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       ? '<div style="margin-bottom:8px;"><a href="/portal/api/projects/costs/' + id + '/attachment" download="' + esc(c.attachment_name || 'chung-tu') + '">' + esc(c.attachment_name || 'Chứng từ đã đính kèm') + '</a> <span class="section-hint">(đính kèm trước đây)</span></div>'
       : '';
     var upload = l.vendor_id
-      ? '<div class="section-actions" style="margin-top:8px;"><select class="select" id="cd-doc-type">' + vendorOptions(VENDOR_DOC_TYPES, 'contract') + '</select><select class="select" id="cd-doc-status">' + vendorOptions(VENDOR_STATUSES, 'signed') + '</select>' +
-        '<input type="file" id="cd-doc-file" style="display:none;" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="uploadCostFile(' + id + ', this)"><button class="btn btn-sm" onclick="pickCostFile()">+ Tải file lên</button></div>'
-      : '<div class="section-hint">Tạo hồ sơ cho NCC / Freelancer (ngay dưới tên trong bảng) để tải thêm file.</div>';
+      ? '<div class="section-actions" style="margin-top:8px;"><button class="btn btn-sm" onclick="closeVendorModal(); openVendorFromCost(' + l.vendor_id + ')">Xem giấy tờ của dự án này trong hồ sơ NCC</button></div>'
+      : '<div class="section-hint">Tạo hồ sơ cho NCC / Freelancer (ngay dưới tên trong bảng) để lưu giấy tờ.</div>';
 
     openModal('<div class="section-head"><div class="section-title">Chi tiết khoản chi</div></div>' +
       '<div class="form-grid"><div class="field" style="grid-column:1 / -1;"><label>Hạng mục &amp; Quy cách</label><textarea class="textarea" id="cd-item_name" rows="3">' + esc(c.item_name) + '</textarea></div>' +
@@ -154,7 +151,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       '<input class="input" id="cd-image-url" placeholder="Dán link ảnh..." style="flex:1; min-width:160px;" onchange="setCostImage(this.value.trim())">' +
       '<input type="file" accept="image/*" id="cd-image-file" style="display:none;" onchange="pickCostImage(this)"><button class="btn btn-sm" onclick="chooseCostImage()">Tải ảnh</button><button class="btn btn-sm btn-del" onclick="setCostImage(' + "''" + ')">Xoá ảnh</button></div></div></div>' +
       '<div class="section" style="margin-top:16px;"><div class="section-title" style="margin-bottom:8px;">Đơn đặt hàng &amp; Giao hàng</div>' + orderBox + '</div>' +
-      '<div class="section"><div class="section-title" style="margin-bottom:8px;">File chứng từ của khoản này</div>' + legacy + '<div id="cd-files"></div>' + upload + '</div>' +
+      '<div class="section"><div class="section-title" style="margin-bottom:8px;">Giấy tờ của khoản này</div>' + legacy + '<div id="cd-files"></div>' + upload + '</div>' +
       '<div style="display:flex; justify-content:space-between; gap:8px;"><button class="btn btn-sm" style="color:#DC2626;" onclick="removeCost(' + id + ')">Xoá khoản chi</button>' +
       '<div class="section-actions"><button class="btn btn-sm" onclick="closeVendorModal()">Đóng</button><button class="btn btn-primary btn-sm" onclick="saveCostDetail(' + id + ')">Lưu thay đổi</button></div></div>', 820);
     if (l.vendor_id) loadCostFiles(id);
@@ -179,7 +176,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       if (!box) return;
       box.innerHTML = d.files.filter(function(f) { return f.cost_id === costId; }).map(function(f) {
         return '<div style="margin-bottom:6px;"><a href="/portal/api/vendors/' + vendorId + '/files/' + f.id + '" target="_blank" rel="noopener">' + esc(f.file_name) + '</a> <span class="section-hint">' +
-          esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + ' · ' + esc(VENDOR_STATUSES[f.status] || '') + '</span></div>';
+          esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + ' · ' + esc(VENDOR_STATUSES[f.status] || '') + (f.step ? ' · Bước: ' + esc(f.step) : '') + '</span></div>';
       }).join('') || '<div class="section-hint">Chưa có file nào.</div>';
     });
   }
