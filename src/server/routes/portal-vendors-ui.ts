@@ -265,9 +265,9 @@ export const VENDOR_SCRIPT = `<script>
   function payInputsHtml(line, percent, amount, pctOn, amtOn) {
     var paid = costPaidAmount(line, percent, amount);
     var pct = line > 0 ? Math.round(paid / line * 10000) / 100 : Number(percent) || 0;
-    return '<div style="display:flex; gap:4px; align-items:center;"><input type="number" min="0" max="100" step="any" class="wt-cell-input" style="width:56px; text-align:right;" value="' + pct + '" onchange="' + pctOn + '"><span>%</span>' +
-      '<input type="text" inputmode="numeric" class="wt-cell-input" style="flex:1; min-width:84px; text-align:right;" value="' + Number(paid).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="' + amtOn + '"><span>đ</span></div>' +
-      '<div class="section-hint">Còn lại ' + vendorMoney(Math.max(0, line - paid)) + '</div>';
+    return '<div style="display:flex; gap:4px; align-items:center;"><input type="number" min="0" max="100" step="any" class="wt-cell-input" style="width:56px; text-align:right; border:1px solid var(--border-input);" value="' + pct + '" onchange="' + pctOn + '"><span>%</span>' +
+      '<input type="text" inputmode="numeric" class="wt-cell-input" style="flex:1; min-width:84px; text-align:right; border:1px solid var(--border-input);" value="' + Number(paid).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="' + amtOn + '"><span>đ</span></div>' +
+      '';
   }
   function setCostPaidAmount(costId, value) {
     fetch('/portal/api/vendors/' + vendorDetail.vendor.id + '/costs/' + costId + '/payment', { method: 'PATCH',

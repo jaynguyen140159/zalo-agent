@@ -1593,8 +1593,8 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div class="table-scroll">
-                <table class="grid-table" style="min-width:1040px;">
-                  <colgroup><col style="width:26%"><col style="width:18%"><col style="width:15%"><col style="width:13%"><col style="width:28%"></colgroup>
+                <table class="grid-table" style="min-width:1080px;">
+                  <colgroup><col style="width:23%"><col style="width:16%"><col style="width:14%"><col style="width:13%"><col style="width:20%"><col style="width:14%"></colgroup>
                   <thead>
                     <tr>
                       <th>Hạng mục</th>
@@ -1602,10 +1602,11 @@ export function renderPortalHtml(): string {
                       <th class="num">Chi phí / đơn vị</th>
                       <th>Chứng từ</th>
                       <th>Thanh toán</th>
+                      <th class="num">Số tiền còn lại</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
-                    <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
+                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2651,7 +2652,7 @@ export function renderPortalHtml(): string {
 
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
         return;
       }
 

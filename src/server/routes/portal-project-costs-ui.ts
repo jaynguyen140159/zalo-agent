@@ -19,6 +19,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
     return list.map(function(p) { return '<option value="' + p + '"' + (p === cur ? ' selected' : '') + '>' + (p === 0 ? 'Chưa thanh toán' : p === 100 ? 'Đã TT 100%' : 'Đã TT ' + p + '%') + '</option>'; }).join('');
   }
   function costRowHtml(c) {
+    var remain = Math.max(0, Number(c.line_cost || 0) - costPaidAmount(Number(c.line_cost || 0), c.paid_percent, c.paid_amount));
     var meta = [vendorQtyText(c), c.duration_days ? 'SLA ' + c.duration_days + ' ngày' : '', costVatLabel(c)].filter(Boolean).join(' · ');
     return '<tr>' +
       '<td><div role="button" tabindex="0" style="cursor:pointer;" title="Bấm để xem và sửa chi tiết" onclick="openCostDetail(' + c.id + ')">' +
@@ -26,7 +27,8 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       '<td><input class="wt-cell-input" style="width:100%;" list="vendor-datalist" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"><div id="cost-vendor-' + c.id + '"></div></td>' +
       '<td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(c.cost_amount || 0).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="updateCostRow(' + c.id + ', {cost_amount: parseVndNumber(this.value)})"><div class="section-hint">Tổng ' + fmtVnd(c.line_cost) + '</div></td>' +
       '<td id="cost-docs-' + c.id + '"></td>' +
-      '<td>' + payInputsHtml(Number(c.line_cost || 0), c.paid_percent, c.paid_amount, 'updateCostRow(' + c.id + ', {paid_percent: Number(this.value), paid_amount: null})', 'updateCostRow(' + c.id + ', {paid_amount: parseVndNumber(this.value)})') + '</td></tr>';
+      '<td>' + payInputsHtml(Number(c.line_cost || 0), c.paid_percent, c.paid_amount, 'updateCostRow(' + c.id + ', {paid_percent: Number(this.value), paid_amount: null})', 'updateCostRow(' + c.id + ', {paid_amount: parseVndNumber(this.value)})') + '</td>' +
+      '<td class="num" style="font-weight:700;' + (remain > 0 ? '' : ' color:#2E7D32;') + '">' + (remain > 0 ? fmtVnd(remain) : 'Đã đủ') + '</td></tr>';
   }
   var COST_STAGES = ['Báo giá', 'Đang chỉnh sửa', 'Đã ký hợp đồng', 'Nghiệm thu', 'Đã thanh lý'];
   function costStageSelect(orderId, stage) {
