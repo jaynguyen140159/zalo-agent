@@ -5812,14 +5812,14 @@ export function renderPortalHtml(): string {
             '<button class="kc-icon" title="Báo cáo tiến độ cho Bot" onclick="promptBotReport(' + t.id + ')"><svg class="ic"><use href="#ic-bot"/></svg></button>' +
             '<button class="kc-icon" title="Nhắc / tag người phụ trách" data-title="' + esc(t.title) + '" data-assigned="' + esc(t.assigned_name || '') + '" onclick="remindProjectTaskFromBtn(this)"><svg class="ic"><use href="#ic-bell"/></svg></button>' +
           '</div></div>' +
-        '<div class="kc-meta">' + assigneeSelect(t) + '<span>·</span>' +
+        '<div class="kc-meta">' + (t.assigned_name || t.assigned_phone ? '<span>' + esc(t.assigned_name || t.assigned_phone) + '</span><span>·</span>' : '') +
           '<span class="' + (overdue ? 'kc-over' : '') + '">' + (due ? 'Hạn ' + fmtShortDate(due) + (overdue ? ' (trễ)' : '') : 'Chưa đặt hạn') + '</span>' +
           (tagText ? '<span class="badge ' + tagClass + ' kc-tag" title="' + esc(tagText) + '">' + esc(tagText) + '</span>' : '') + '</div>' +
         '<div class="kc-bar"><div class="progress-track"><div class="progress-fill' + (isDone ? ' done' : '') + '" style="width:' + pct + '%;"></div></div>' +
           '<span class="kc-pct" style="color:' + (isDone ? '#059669' : 'var(--text-body)') + ';">' + clDone + '/' + clActive + ' · ' + pct + '%</span></div>' +
         '<details class="kc-cl"' + (openChecklists[t.id] ? ' open' : '') + ' ontoggle="openChecklists[' + t.id + '] = this.open">' +
-          '<summary>Đầu mục' + (clCancelled > 0 ? ' (huỷ ' + clCancelled + ')' : '') + '</summary>' +
-          '<div class="cl-box">' + (clHtml || '<div style="font-size:11px; color:var(--text-muted);">Chưa có đầu mục con</div>') +
+          '<summary>Đầu mục &amp; giao việc' + (clCancelled > 0 ? ' (huỷ ' + clCancelled + ')' : '') + '</summary>' +
+          '<div class="cl-box"><div style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-muted);">Giao cho ' + assigneeSelect(t) + '</div>' + (clHtml || '<div style="font-size:11px; color:var(--text-muted);">Chưa có đầu mục con</div>') +
             '<button class="btn btn-sm" style="height:24px; font-size:11px; align-self:flex-start; margin-top:2px;" onclick="addChecklistItem(' + t.id + ')">+ Thêm đầu mục</button>' +
           '</div></details>' +
         (t.last_report ? '<div class="cl-report"><svg class="ic"><use href="#ic-bot"/></svg> ' + esc(t.last_report) + '</div>' : '') +
