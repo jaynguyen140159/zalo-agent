@@ -1284,6 +1284,8 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   ensureColumn("pm_project_costs", "order_id", "INTEGER DEFAULT NULL");
   // Đơn nháp đã được tự tạo cho khoản chi này (xoá đơn đi thì không tự tạo lại)
   ensureColumn("pm_project_costs", "auto_order_done", "INTEGER DEFAULT 0");
+  // Dòng đơn nháp sinh từ khoản chi nào (để khoản chi sửa thì đơn nháp đổi theo)
+  ensureColumn("pm_order_items", "cost_id", "INTEGER");
   ensureColumn("pm_vendor_files", "cost_id", "INTEGER DEFAULT NULL");
   // Giấy tờ đi theo dự án và bước (giai đoạn đơn) của dự án đó
   ensureColumn("pm_vendor_files", "project_id", "INTEGER");

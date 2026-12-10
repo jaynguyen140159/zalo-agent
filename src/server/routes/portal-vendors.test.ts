@@ -85,9 +85,12 @@ describe("Hồ sơ NCC / Freelancer", () => {
       (await (await send(`/portal/api/projects/${project.id}/costs`, "POST", body)).json()) as { id: number };
     const orderOf = (id: number) => (database.db.prepare("SELECT order_id FROM pm_project_costs WHERE id = ?").get(id) as { order_id: number | null }).order_id;
 
-    // Chưa có hồ sơ khớp tên: chưa tạo đơn
+    // Tên chưa có hồ sơ: tự tạo hồ sơ rồi lập đơn nháp
     const none = await post({ item_name: "Bút", vendor_name: "NCC lạ", cost_amount: 1000, quantity: 2 });
-    assert.equal(orderOf(none.id), null);
+    assert.ok(orderOf(none.id));
+    assert.ok(database.db.prepare("SELECT 1 FROM pm_vendors WHERE name = 'NCC lạ'").get());
+    // Không có tên NCC hoặc chi phí bằng 0: không tạo gì
+    assert.equal(orderOf((await post({ item_name: "Bút", vendor_name: "", cost_amount: 1000 })).id), null);
 
     const first = await post({ item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 108000, quantity: 10, unit: "chiếc", vat_rate: "8" });
     const orderId = orderOf(first.id);
@@ -95,6 +98,10 @@ describe("Hồ sơ NCC / Freelancer", () => {
     const items = database.db.prepare("SELECT name, quantity, unit_price, vat_rate FROM pm_order_items WHERE order_id = ?").all(orderId) as Array<Record<string, unknown>>;
     assert.deepEqual(items.map((i) => ({ ...i })), [{ name: "Bút khảm trai", quantity: 10, unit_price: 100000, vat_rate: 8 }]);
     assert.equal((database.db.prepare("SELECT order_stage AS s FROM pm_orders WHERE id = ?").get(orderId) as { s: string }).s, "Báo giá");
+
+    // Sửa khoản chi thì dòng trong đơn nháp đổi theo
+    await post({ id: first.id, item_name: "Bút khảm trai", vendor_name: "NCC Khảm Trai", cost_amount: 108000, quantity: 5, unit: "chiếc", vat_rate: "8" });
+    assert.equal((database.db.prepare("SELECT quantity AS q FROM pm_order_items WHERE cost_id = ?").get(first.id) as { q: number }).q, 5);
 
     // Khoản thứ hai cùng đối tác và dự án gom vào đơn nháp đó
     const second = await post({ item_name: "Hộp", vendor_name: "NCC Khảm Trai", cost_amount: 50000, quantity: 3 });

@@ -80,30 +80,69 @@ function autoCode(vendor: { id: number; partner_type: string }, orderId: number,
 }
 const ITEMS_ERROR = "Mỗi đơn cần ít nhất một mặt hàng, số lượng lớn hơn 0";
 
-// Khoản chi đã có hồ sơ NCC/freelancer thì tự lập đơn nháp ở giai đoạn Báo giá. Các khoản cùng đối tác và dự án
-// gom vào cùng một đơn nháp (chưa giao hàng); xoá đơn đi rồi thì không tự tạo lại.
-export function ensureDraftOrder(costId: number): number | null {
-  const cost = db
-    .prepare(
-      `SELECT id, project_id, item_name, vendor_name, cost_amount, quantity, unit, vat_rate
-       FROM pm_project_costs WHERE id = ? AND order_id IS NULL AND COALESCE(auto_order_done, 0) = 0`,
-    )
-    .get(costId) as
-    | { id: number; project_id: number; item_name: string; vendor_name: string; cost_amount: number; quantity: number; unit: string; vat_rate: string }
-    | undefined;
-  if (!cost || !text(cost.item_name) || !text(cost.vendor_name) || !(num(cost.cost_amount) > 0)) return null;
-  const vendor = db.prepare("SELECT id, partner_type FROM pm_vendors WHERE trim(name) = ?").get(text(cost.vendor_name)) as
-    | { id: number; partner_type: string }
-    | undefined;
-  if (!vendor) return null;
+// Đơn còn là bản nháp: ở "Báo giá" và chưa có đợt giao nào
+const isDraftOrder = (orderId: number) =>
+  Boolean(
+    db
+      .prepare(
+        `SELECT 1 FROM pm_orders o WHERE o.id = ? AND COALESCE(o.order_stage, 'Báo giá') = 'Báo giá'
+           AND NOT EXISTS (SELECT 1 FROM pm_deliveries d WHERE d.order_id = o.id)`,
+      )
+      .get(orderId),
+  );
+
+type CostForOrder = { id: number; project_id: number; item_name: string; vendor_name: string; cost_amount: number; quantity: number; unit: string; vat_rate: string };
+function costItem(cost: CostForOrder) {
   const rate = ["8", "10"].includes(text(cost.vat_rate)) ? Number(cost.vat_rate) : 0;
-  const item = {
+  return {
     name: text(cost.item_name),
     unit: text(cost.unit) || "cái",
     quantity: Math.max(1, num(cost.quantity)),
     unit_price: Math.round(num(cost.cost_amount) / (1 + rate / 100)),
     vat_rate: rate,
   };
+}
+
+// Khoản chi đã gắn vào đơn nháp: sửa khoản chi thì dòng trong đơn đổi theo; đổi NCC thì tách khỏi đơn cũ
+function syncDraftItem(cost: CostForOrder) {
+  const row = db.prepare("SELECT i.id, i.order_id, o.vendor_id FROM pm_order_items i JOIN pm_orders o ON o.id = i.order_id WHERE i.cost_id = ?").get(cost.id) as
+    | { id: number; order_id: number; vendor_id: number }
+    | undefined;
+  if (!row || !isDraftOrder(row.order_id)) return;
+  const vendor = db.prepare("SELECT name FROM pm_vendors WHERE id = ?").get(row.vendor_id) as { name: string } | undefined;
+  if (!text(cost.item_name) || vendor?.name.trim() !== text(cost.vendor_name)) {
+    db.prepare("DELETE FROM pm_order_items WHERE id = ?").run(row.id);
+    if (!(db.prepare("SELECT 1 FROM pm_order_items WHERE order_id = ?").get(row.order_id))) db.prepare("DELETE FROM pm_orders WHERE id = ?").run(row.order_id);
+    db.prepare("UPDATE pm_project_costs SET order_id = NULL, auto_order_done = 0 WHERE id = ?").run(cost.id);
+    return;
+  }
+  const i = costItem(cost);
+  db.prepare("UPDATE pm_order_items SET name = ?, unit = ?, quantity = ?, unit_price = ?, vat_rate = ? WHERE id = ?").run(i.name, i.unit, i.quantity, i.unit_price, i.vat_rate, row.id);
+}
+
+// Khoản chi có tên NCC/freelancer thì tự có hồ sơ (nếu chưa có) và tự lập đơn nháp ở giai đoạn Báo giá. Các khoản cùng
+// đối tác và dự án gom vào một đơn nháp; xoá đơn đi rồi thì không tự tạo lại.
+export function ensureDraftOrder(costId: number): number | null {
+  const cost = db
+    .prepare("SELECT id, project_id, item_name, vendor_name, cost_amount, quantity, unit, vat_rate FROM pm_project_costs WHERE id = ?")
+    .get(costId) as CostForOrder | undefined;
+  if (!cost) return null;
+  syncDraftItem(cost);
+  const fresh = db.prepare("SELECT order_id, COALESCE(auto_order_done, 0) AS done FROM pm_project_costs WHERE id = ?").get(costId) as { order_id: number | null; done: number };
+  if (fresh.order_id !== null || fresh.done) return fresh.order_id;
+  if (!text(cost.item_name) || !text(cost.vendor_name) || !(num(cost.cost_amount) > 0)) return null;
+  let vendor = db.prepare("SELECT id, partner_type FROM pm_vendors WHERE trim(name) = ?").get(text(cost.vendor_name)) as
+    | { id: number; partner_type: string }
+    | undefined;
+  if (!vendor) {
+    const created = db.prepare("INSERT INTO pm_vendors (partner_type, name) VALUES ('supplier', ?) RETURNING id, partner_type").get(text(cost.vendor_name)) as {
+      id: number;
+      partner_type: string;
+    };
+    vendor = created;
+  }
+  const item = costItem(cost);
+  const insert = db.prepare("INSERT INTO pm_order_items (order_id, name, unit, quantity, unit_price, vat_rate, cost_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
   const open = db
     .prepare(
       `SELECT id FROM pm_orders WHERE vendor_id = ? AND project_id = ? AND COALESCE(order_stage, 'Báo giá') = 'Báo giá'
@@ -111,19 +150,12 @@ export function ensureDraftOrder(costId: number): number | null {
     )
     .get(vendor.id, cost.project_id) as { id: number } | undefined;
   let orderId = open?.id;
-  if (orderId) {
-    const existing = (db.prepare("SELECT * FROM pm_order_items WHERE order_id = ? ORDER BY id").all(orderId) as ItemRow[]).map((i) => ({ ...i }));
-    saveItems(orderId, [...existing, item]);
-  } else {
+  if (!orderId) {
     const today = new Date().toISOString().slice(0, 10);
-    orderId = (
-      db
-        .prepare("INSERT INTO pm_orders (vendor_id, project_id, order_date) VALUES (?, ?, ?) RETURNING id")
-        .get(vendor.id, cost.project_id, today) as { id: number }
-    ).id;
-    saveItems(orderId, [item]);
+    orderId = (db.prepare("INSERT INTO pm_orders (vendor_id, project_id, order_date) VALUES (?, ?, ?) RETURNING id").get(vendor.id, cost.project_id, today) as { id: number }).id;
     db.prepare("UPDATE pm_orders SET code = ? WHERE id = ?").run(autoCode(vendor, orderId, today), orderId);
   }
+  insert.run(orderId, item.name, item.unit, item.quantity, item.unit_price, item.vat_rate, cost.id);
   db.prepare("UPDATE pm_project_costs SET order_id = ?, auto_order_done = 1 WHERE id = ?").run(orderId, cost.id);
   return orderId;
 }
