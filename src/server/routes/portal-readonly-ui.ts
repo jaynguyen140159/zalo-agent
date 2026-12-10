@@ -19,7 +19,7 @@ const WRITE_BUTTONS = [
 
 // Hàm gắn với ô nhập tự lưu -> khoá ô
 const WRITE_FIELDS = [
-  "changeOrderStage", "setCostPaidPercent", "setVendorFileStep", "setCostPaidAmount", "assignTask", "cpEdit", "pickRevenueImage", "setCostOrderStage", "setCostAmount", "changeOrderStageOf", "changeProjectAdvancePercent", "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
+  "changeOrderStage", "setCostPaidPercent", "setVendorFileStep", "setCostPaidAmount", "setCostPrice", "setCostVat", "assignTask", "cpEdit", "pickRevenueImage", "setCostOrderStage", "setCostAmount", "changeOrderStageOf", "changeProjectAdvancePercent", "getActiveCatalogProductObj", "handleCustomerLogoUpload", "linkVendorName", "renameAssetProject", "saveActiveCustomerMeta", "saveQuotationMeta",
   "setCostImage", "setVendorFileStatus", "toggleAllCostsInQuote", "toggleChecklistFromInput", "toggleCostInQuote",
   "updateActiveProjectProductOptions", "updateCatalogInspectorOpt", "updateCatalogInspectorShip",
   "updateCatalogStageField", "updateCostRow", "updateProjectContractCode", "updateProjectTaskProgress",

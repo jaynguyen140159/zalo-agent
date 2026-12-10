@@ -667,6 +667,7 @@ export function renderPortalHtml(): string {
     .badge.muted { background: var(--aux-muted); color: var(--text-muted); }
 
     /* WORK TRACKER GANTT */
+    #project-costs-tbody div[id^="cost-vendor-"] { padding-left: 7px; }
     .wt-cell-input {
       width: 100%;
       border: 1px solid transparent;
@@ -1594,16 +1595,16 @@ export function renderPortalHtml(): string {
               </div>
               <div class="table-scroll">
                 <table class="grid-table" style="min-width:1240px;">
-                  <colgroup><col style="width:21%"><col style="width:14%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:17%"><col style="width:13%"></colgroup>
+                  <colgroup><col style="width:19%"><col style="width:13%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:17%"><col style="width:13%"></colgroup>
                   <thead>
                     <tr>
                       <th>Hạng mục</th>
                       <th>NCC / Freelancer</th>
-                      <th class="num">Chi phí / đơn vị</th>
-                      <th class="num">Tổng chi phí</th>
+                      <th class="num" title="Đơn giá chưa VAT">Đơn giá</th>
+                      <th class="num" title="Tổng chi phí đã gồm VAT">Tổng chi phí</th>
                       <th>Đơn đặt hàng</th>
                       <th>Thanh toán</th>
-                      <th class="num">Số tiền còn lại</th>
+                      <th class="num">Công nợ còn lại</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
