@@ -73,6 +73,21 @@ export const VENDOR_SCRIPT = `<script>
   }
   function closeVendorModal() { document.getElementById('vendor-modal').style.display = 'none'; }
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeVendorModal(); });
+  // Bấm ra ngoài hộp thoại (nền mờ) thì đóng; phải nhấn và thả đều trên nền để không đóng nhầm khi bôi đen chữ
+  var overlayDown = null;
+  document.addEventListener('mousedown', function(e) { overlayDown = e.target; });
+  document.addEventListener('click', function(e) {
+    var el = e.target;
+    if (!el || el !== overlayDown || !el.id) return;
+    var closers = {
+      'vendor-modal': closeVendorModal,
+      'stage-creator-modal': function() { closeStageCreatorModal(); },
+      'task-creator-modal': function() { closeTaskCreatorModal(); },
+      'cost-creator-box': function() { el.style.display = 'none'; },
+      'portal-users-modal': function() { el.style.display = 'none'; }
+    };
+    if (closers[el.id] && el.style.display !== 'none') closers[el.id]();
+  });
   function vendorApi(url, options) {
     return fetch('/portal/api/vendors' + url, options).then(function(r) { return r.json(); }).then(function(d) {
       if (!d.ok) throw new Error(d.error || 'Có lỗi xảy ra');
