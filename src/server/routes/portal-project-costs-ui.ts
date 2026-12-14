@@ -174,7 +174,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       '<div class="form-grid"><div class="field" style="grid-column:1 / -1;"><label>Hạng mục &amp; Quy cách</label><textarea class="textarea" id="cd-item_name" rows="3">' + esc(c.item_name) + '</textarea></div>' +
       input('Freelancer / NCC', 'vendor_name', c.vendor_name || '', 'text') + select('Sản phẩm', 'product_id', costOptions(products, c.product_id)) +
       input('Số lượng', 'quantity', c.quantity || 1, 'number') + input('Đơn vị tính', 'unit', c.unit || '', 'text') +
-      input('Chi phí / đơn vị (gồm VAT/TNCN)', 'cost_amount', Number(c.cost_amount || 0).toLocaleString('vi-VN'), 'text') +
+      input('Đơn giá chưa VAT', 'cost_amount', costNetPrice(c).toLocaleString('vi-VN'), 'text') +
       select('VAT chi phí', 'vat_rate', costOptions(Object.assign({ '': '-- Chọn --', none: 'Không VAT', 8: '8%', 10: '10%' }, c.vat_rate && !{ none: 1, 8: 1, 10: 1 }[c.vat_rate] ? (function() { var m = {}; m[c.vat_rate] = c.vat_rate + '%'; return m; })() : {}), c.vat_rate)) +
       input('Hệ số báo giá', 'markup_factor', c.markup_factor || 0, 'number') + input('SLA (ngày)', 'duration_days', c.duration_days || 0, 'number') +
       input('Số HĐ / Hoá đơn', 'contract_ref', c.contract_ref || '', 'text', true) +
@@ -231,7 +231,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
     function v(k) { return document.getElementById('cd-' + k).value; }
     var patch = {
       item_name: v('item_name'), vendor_name: v('vendor_name'), quantity: Math.max(1, Number(v('quantity')) || 1), unit: v('unit'),
-      cost_amount: parseVndNumber(v('cost_amount')), vat_rate: v('vat_rate'), markup_factor: Math.max(0, Number(v('markup_factor')) || 0),
+      cost_amount: Math.round(parseVndNumber(v('cost_amount')) * (1 + costRate(v('vat_rate')))), vat_rate: v('vat_rate'), markup_factor: Math.max(0, Number(v('markup_factor')) || 0),
       duration_days: Number(v('duration_days')) || 0, contract_ref: v('contract_ref')
     };
     if (costPendingImage !== null) patch.product_image = costPendingImage;
