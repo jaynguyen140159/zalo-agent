@@ -1520,15 +1520,15 @@ export function renderPortalHtml(): string {
             </div>
             <div id="project-costs-view" style="display:none; padding:20px;">
               <div class="kpi-grid" style="margin-bottom:16px;">
-                <div class="kpi-card">
-                  <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
-                  <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
-                  <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
-                </div>
                 <div class="kpi-card km-money">
                   <div class="kpi-label">Giá trị Báo giá (Chưa VAT)</div>
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
                   <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                  <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
+                  <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
                 </div>
                 <div class="kpi-card km-money">
                   <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
