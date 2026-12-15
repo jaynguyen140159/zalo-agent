@@ -1,3 +1,4 @@
+import { KM_FAVICON_PNG, KM_TOUCH_ICON_PNG } from "./portal-favicon.js";
 import fs from "node:fs";
 import path from "node:path";
 import { Hono, type Context } from "hono";
@@ -455,6 +456,10 @@ export const portalRoutes = new Hono()
   .route("/api/vendor-orders", vendorOrderRoutes)
   .route("/api/contract-changes", contractChangeRoutes)
   .route("/api/customer-payments", customerPaymentRoutes)
+
+  // Icon tab trình duyệt (công khai, trang đăng nhập cũng dùng)
+  .get("/km-icon.png", (c) => c.body(new Uint8Array(KM_FAVICON_PNG), 200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }))
+  .get("/km-touch-icon.png", (c) => c.body(new Uint8Array(KM_TOUCH_ICON_PNG), 200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }))
 
   // Trang Giao Diện Portal (Workspace Hiện Đại) — yêu cầu đăng nhập hoặc thiết lập Admin lần đầu
   .get("/", (c) => {
