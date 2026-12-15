@@ -669,6 +669,15 @@ export function renderPortalHtml(): string {
 
     /* WORK TRACKER GANTT */
     #project-costs-tbody div[id^="cost-vendor-"] { padding-left: 7px; }
+    .cost-vendor-name { padding:4px 6px 4px 7px; cursor:text; white-space:normal; overflow-wrap:anywhere; border:1px solid transparent; border-radius:6px; }
+    .cost-vendor-name:hover { border-color:var(--border-input); background:var(--bg-surface); }
+    /* Bảng chi phí: ô nhập hiện như chữ, khung chỉ hiện khi rê chuột / đang sửa */
+    #project-costs-tbody input, #project-costs-tbody select { border:1px solid transparent !important; background-color:transparent; box-shadow:none; }
+    #project-costs-tbody input:hover, #project-costs-tbody select:hover,
+    #project-costs-tbody input:focus, #project-costs-tbody select:focus { border-color:var(--border-input) !important; background-color:var(--bg-surface); outline:none; }
+    #project-costs-tbody input[type="number"] { -moz-appearance:textfield; appearance:textfield; }
+    #project-costs-tbody input[type="number"]::-webkit-inner-spin-button, #project-costs-tbody input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    #project-costs-tbody select[title="VAT chi phí"] { width:auto !important; margin-left:auto !important; color:var(--text-muted); }
     .wt-cell-input {
       width: 100%;
       border: 1px solid transparent;
@@ -979,6 +988,15 @@ export function renderPortalHtml(): string {
     .cust-logo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 8px; }
     .cust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
     .cust-fields .wide { grid-column: span 2; }
+    .doc-panel { margin-bottom:16px; padding:10px 14px; }
+    .doc-panel-head { display:flex; align-items:center; gap:12px; }
+    .doc-panel-meta { flex:1; min-width:0; }
+    .doc-panel-meta > div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #quote-meta-summary-line { font-size:13px; font-weight:600; color:var(--text-main); }
+    #doc-stage-hint { font-size:11.5px; color:var(--text-muted); margin-top:2px; }
+    .doc-panel-info { flex:none; }
+    .doc-toolbar { display:flex; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); overflow-x:auto; }
+    .doc-toolbar .btn { flex:none; white-space:nowrap; height:28px; padding:0 10px; font-size:12px; }
     .kpi-grid.cust-kpis { gap: 0; margin-bottom: 0; border: 1px solid var(--border); }
     .cust-kpis .kpi-card { border: 0; border-right: 1px solid var(--border); box-shadow: none; }
     .cust-kpis .kpi-card:last-child { border-right: 0; }
@@ -1529,23 +1547,22 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
 
-              <div class="inset-panel" style="margin-bottom:16px; padding:12px 16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                  <div style="min-width:0; flex:1;">
-                    <div style="font-size:13.5px; font-weight:700; color:var(--text-main);">Khách hàng, Hợp đồng &amp; Chứng từ</div>
-                    <div id="quote-meta-summary-line" style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.</div>
-                    <div id="doc-stage-hint" style="font-size:11.5px; color:var(--primary); margin-top:4px; font-weight:600;"></div>
+              <div class="inset-panel doc-panel">
+                <div class="doc-panel-head">
+                  <div class="doc-panel-meta">
+                    <div id="quote-meta-summary-line">Chưa nhập thông tin khách hàng — bấm nút bên phải để nhập 1 lần.</div>
+                    <div id="doc-stage-hint"></div>
                   </div>
-                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button class="btn btn-primary btn-sm" onclick="openCustomerQuoteModal()"><svg class="ic" aria-hidden="true"><use href="#ic-building"/></svg> Thông tin Khách hàng &amp; HĐ</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg> Báo Giá</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Hợp Đồng</button>
-                    <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg> Phụ lục HĐ</button>
-                    <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Thanh toán với khách</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Tạm ứng</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Đề nghị Thanh toán</button>
-                    <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')"><svg class="ic" aria-hidden="true"><use href="#ic-check-square"/></svg> Nghiệm Thu (BBNT)</button>
-                  </div>
+                  <button class="btn btn-primary btn-sm doc-panel-info" onclick="openCustomerQuoteModal()">Sửa thông tin KH &amp; HĐ</button>
+                </div>
+                <div class="doc-toolbar" role="group" aria-label="Hợp đồng và chứng từ">
+                  <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')">Báo Giá</button>
+                  <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')">Hợp Đồng</button>
+                  <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)">Phụ lục HĐ</button>
+                  <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()">Thanh toán với khách</button>
+                  <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')">Đề nghị Tạm ứng</button>
+                  <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')">Đề nghị Thanh toán</button>
+                  <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')">Nghiệm Thu (BBNT)</button>
                 </div>
               </div>
 
@@ -1595,21 +1612,20 @@ export function renderPortalHtml(): string {
                 </div>
               </div>
               <div class="table-scroll">
-                <table class="grid-table" style="min-width:1240px;">
-                  <colgroup><col style="width:19%"><col style="width:13%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:17%"><col style="width:13%"></colgroup>
+                <table class="grid-table" style="min-width:1040px;">
+                  <colgroup><col style="width:18%"><col style="width:23%"><col style="width:13%"><col style="width:16%"><col style="width:17%"><col style="width:13%"></colgroup>
                   <thead>
                     <tr>
-                      <th>Hạng mục</th>
+                      <th>Sản phẩm</th>
                       <th>NCC / Freelancer</th>
                       <th class="num" title="Đơn giá chưa VAT">Đơn giá</th>
-                      <th class="num" title="Tổng chi phí đã gồm VAT">Tổng chi phí</th>
-                      <th>Đơn đặt hàng</th>
-                      <th>Thanh toán</th>
+                      <th class="num" >Tổng chi phí<div style="font-size:10px; font-weight:600;">(đã bao gồm VAT)</div></th>
+                      <th>Tạm ứng</th>
                       <th class="num">Công nợ còn lại</th>
                     </tr>
                   </thead>
                   <tbody id="project-costs-tbody">
-                    <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
+                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">Đang tải bảng chi phí...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2656,7 +2672,7 @@ export function renderPortalHtml(): string {
 
       var tbody = document.getElementById('project-costs-tbody');
       if (costs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Chưa có khoản chi nào. Bấm "+ Thêm khoản chi / Hạng mục" để nhập chi phí (đã gồm VAT/Thuế TNCN).</td></tr>';
         return;
       }
 
@@ -8029,7 +8045,6 @@ export function renderPortalHtml(): string {
         <div class="field">
           <label for="new-cost-vat-rate">VAT Chi phí</label>
           <select class="select" id="new-cost-vat-rate">
-            <option value="">-- Chưa chọn --</option>
             <option value="none">Không VAT</option>
             <option value="8">VAT 8%</option>
             <option value="10">VAT 10%</option>

@@ -4,7 +4,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
   var costPendingImage = null;
 
   function costById(id) { return (projectCostsData.costs || []).find(function(x) { return x.id === id; }); }
-  function costVatLabel(c) { return c.vat_rate === 'none' ? 'Không VAT' : (c.vat_rate ? 'VAT ' + c.vat_rate + '%' : 'Chưa chọn VAT'); }
+  function costVatLabel(c) { return Number(c.vat_rate) > 0 ? 'VAT ' + c.vat_rate + '%' : 'Không VAT'; }
   function costOptions(map, selected) {
     return Object.keys(map).map(function(k) {
       return '<option value="' + esc(k) + '"' + (k === String(selected || '') ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
@@ -29,8 +29,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
   function costVatOptions(current) {
     var cur = String(current || '');
     var custom = cur && cur !== 'none' && cur !== '8' && cur !== '10' ? '<option value="' + esc(cur) + '" selected>VAT ' + esc(cur) + '%</option>' : '';
-    return '<option value=""' + (cur === '' ? ' selected' : '') + '>Chưa chọn VAT</option>' +
-      '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>Không VAT</option>' +
+    return '<option value="none"' + (cur === '' || cur === 'none' ? ' selected' : '') + '>Không VAT</option>' +
       '<option value="8"' + (cur === '8' ? ' selected' : '') + '>VAT 8%</option>' +
       '<option value="10"' + (cur === '10' ? ' selected' : '') + '>VAT 10%</option>' + custom +
       '<option value="other">VAT khác…</option>';
@@ -47,33 +46,37 @@ export const PROJECT_COSTS_SCRIPT = `<script>
     }
     updateCostRow(id, { vat_rate: vat, cost_amount: Math.round(costNetPrice(c) * (1 + costRate(vat))) });
   }
+  // Tên NCC hiện đầy đủ (xuống dòng được); bấm vào mới đổi thành ô nhập có gợi ý
+  function editCostVendor(id, box) {
+    var c = (projectCostsData.costs || []).find(function(x) { return x.id === id; });
+    if (!c) return;
+    var input = document.createElement('input');
+    input.className = 'wt-cell-input';
+    input.setAttribute('list', 'vendor-datalist');
+    input.value = c.vendor_name || '';
+    input.onblur = function() {
+      if (input.value !== (c.vendor_name || '')) updateCostRow(id, { vendor_name: input.value });
+      else input.replaceWith(box);
+    };
+    input.onkeydown = function(e) { if (e.key === 'Enter') input.blur(); };
+    box.replaceWith(input);
+    input.focus();
+  }
   function costRowHtml(c) {
     var remain = Math.max(0, Number(c.line_cost || 0) - costPaidAmount(Number(c.line_cost || 0), c.paid_percent, c.paid_amount));
     var meta = [vendorQtyText(c), c.duration_days ? 'SLA ' + c.duration_days + ' ngày' : ''].filter(Boolean).join(' · ');
     return '<tr>' +
       '<td><div role="button" tabindex="0" style="cursor:pointer;" title="Bấm để xem và sửa chi tiết" onclick="openCostDetail(' + c.id + ')">' +
       '<div><div style="font-weight:600; white-space:pre-wrap;">' + esc(c.item_name || '(chưa đặt tên)') + '</div><div class="section-hint">' + esc(meta) + '</div></div></div></td>' +
-      '<td><input class="wt-cell-input" style="width:100%;" list="vendor-datalist" value="' + esc(c.vendor_name) + '" onchange="updateCostRow(' + c.id + ', {vendor_name: this.value})"><div id="cost-vendor-' + c.id + '"></div></td>' +
+      '<td><div class="cost-vendor-name" role="button" tabindex="0" title="Bấm để sửa" onclick="editCostVendor(' + c.id + ', this)">' + (c.vendor_name ? esc(c.vendor_name) : '<span class="section-hint">Nhập NCC</span>') + '</div><div id="cost-vendor-' + c.id + '"></div></td>' +
       '<td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" title="Đơn giá chưa VAT" value="' + costNetPrice(c).toLocaleString('vi-VN') + '" oninput="formatVndInputLive(this)" onchange="setCostPrice(' + c.id + ', this)">' +
         '<select class="select" style="height:26px; font-size:11.5px; width:100%; margin-top:4px; display:block;" title="VAT chi phí" onchange="setCostVat(' + c.id + ', this)">' +
         costVatOptions(c.vat_rate) + '</select></td>' +
       '<td class="num" style="font-weight:700; white-space:nowrap;">' + fmtVnd(c.line_cost) + '</td>' +
-      '<td id="cost-docs-' + c.id + '"></td>' +
       '<td>' + payInputsHtml(Number(c.line_cost || 0), c.paid_percent, c.paid_amount, 'updateCostRow(' + c.id + ', {paid_percent: Number(this.value), paid_amount: null})', 'updateCostRow(' + c.id + ', {paid_amount: parseVndNumber(this.value)})') + '</td>' +
-      '<td class="num" style="font-weight:700;' + (remain > 0 ? '' : ' color:#2E7D32;') + '">' + (remain > 0 ? fmtVnd(remain) : 'Đã đủ') + '</td></tr>';
+      '<td class="num" style="font-weight:700; white-space:nowrap;' + (remain > 0 ? ' color:#C62828;' : '') + '">' + fmtVnd(remain) + '</td></tr>';
   }
   var COST_STAGES = ['Báo giá', 'Đang chỉnh sửa', 'Đã ký hợp đồng', 'Nghiệm thu', 'Đã thanh lý'];
-  function costStageSelect(orderId, stage) {
-    var cur = stage || 'Báo giá';
-    return '<select class="select" style="height:26px; font-size:11.5px; width:100%; margin:3px 0;" title="Giai đoạn của đơn NCC" onchange="setCostOrderStage(' + orderId + ', this.value)">' +
-      COST_STAGES.map(function(s) { return '<option' + (s === cur ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>';
-  }
-  function setCostOrderStage(orderId, stage) {
-    orderApi('/' + orderId + '/stage', 'PATCH', { order_stage: stage }).then(function() {
-      showToast('Đã chuyển giai đoạn đơn NCC: ' + stage);
-      loadCostLinks();
-    });
-  }
   // Dòng tổng hợp: bao nhiêu khoản chi đang ở giai đoạn nào, bao nhiêu chưa lập đơn
   function renderCostStageSummary() {
     var el = document.getElementById('cost-stage-summary');
@@ -103,16 +106,6 @@ export const PROJECT_COSTS_SCRIPT = `<script>
             ? '<a href="#" class="section-hint" onclick="openVendorFromCost(' + l.vendor_id + '); return false;">Mở hồ sơ</a>'
             : (String(c.vendor_name || '').trim() ? '<a href="#" class="section-hint" onclick="createVendorFromCost(' + c.id + '); return false;">+ Tạo hồ sơ</a>' : '');
         }
-        var docs = document.getElementById('cost-docs-' + c.id);
-        if (!docs) return;
-        var parts = [];
-        if (l.order_id) {
-          parts.push('<div><strong>' + esc(l.order_code) + '</strong></div>' + costStageSelect(l.order_id, l.order_stage) +
-            '<div class="section-hint">Giao ' + vendorQty(l.delivered) + '/' + vendorQty(l.ordered) + '</div>');
-        } else if (String(c.vendor_name || '').trim()) {
-          parts.push('<div class="section-hint" style="color:#B45309;">Chưa lập đơn</div>');
-        }
-        docs.innerHTML = parts.join('') + '<button class="btn btn-sm" style="height:28px; margin-top:4px;" onclick="openCostDetail(' + c.id + ')">Mở</button>';
       });
       renderCostStageSummary();
     });
@@ -175,7 +168,7 @@ export const PROJECT_COSTS_SCRIPT = `<script>
       input('Freelancer / NCC', 'vendor_name', c.vendor_name || '', 'text') + select('Sản phẩm', 'product_id', costOptions(products, c.product_id)) +
       input('Số lượng', 'quantity', c.quantity || 1, 'number') + input('Đơn vị tính', 'unit', c.unit || '', 'text') +
       input('Đơn giá chưa VAT', 'cost_amount', costNetPrice(c).toLocaleString('vi-VN'), 'text') +
-      select('VAT chi phí', 'vat_rate', costOptions(Object.assign({ '': '-- Chọn --', none: 'Không VAT', 8: '8%', 10: '10%' }, c.vat_rate && !{ none: 1, 8: 1, 10: 1 }[c.vat_rate] ? (function() { var m = {}; m[c.vat_rate] = c.vat_rate + '%'; return m; })() : {}), c.vat_rate)) +
+      select('VAT chi phí', 'vat_rate', costVatOptions(c.vat_rate).replace('<option value="other">VAT khác…</option>', '')) +
       input('Hệ số báo giá', 'markup_factor', c.markup_factor || 0, 'number') + input('SLA (ngày)', 'duration_days', c.duration_days || 0, 'number') +
       input('Số HĐ / Hoá đơn', 'contract_ref', c.contract_ref || '', 'text', true) +
       '<div class="field" style="grid-column:1 / -1;"><label>Ảnh sản phẩm (hiện trên báo giá)</label><div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +
