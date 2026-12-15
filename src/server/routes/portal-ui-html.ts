@@ -1525,11 +1525,6 @@ export function renderPortalHtml(): string {
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
                   <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
                 </div>
-                <div class="kpi-card">
-                  <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
-                  <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
-                  <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
-                </div>
                 <div class="kpi-card km-money">
                   <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <span id="cost-kpi-vat-label">Doanh thu (Gồm VAT)</span>
@@ -1540,8 +1535,18 @@ export function renderPortalHtml(): string {
                   <div class="kpi-val" id="cost-kpi-vat">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                  <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
+                  <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
+                </div>
                 <div class="kpi-card km-money">
-                  <div class="kpi-label">Lợi nhuận ròng tạm tính</div>
+                  <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span>Lợi nhuận ròng tạm tính</span>
+                    <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
+                      <input type="checkbox" id="cost-kpi-profit-incl-vat" onchange="renderProjectCosts()" style="accent-color:var(--primary); cursor:pointer;"> Gồm VAT
+                    </label>
+                  </div>
                   <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
                   <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu (chưa VAT) - Tổng chi phí</div>
                 </div>
@@ -2565,11 +2570,16 @@ export function renderPortalHtml(): string {
       document.getElementById('cost-kpi-vat-sub').textContent = showRevInclVat
         ? ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Chưa VAT: ' + fmtVnd(totalRev))
         : ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Gồm VAT: ' + fmtVnd(sum.totalQuoteInclVat));
-      var costProfVal = Number(sum.estimatedProfit) || 0;
+      // Gồm VAT: doanh thu gồm VAT trừ tổng chi phí; bỏ tick: doanh thu chưa VAT trừ tổng chi phí (như các bảng tổng hợp)
+      var profVatCb = document.getElementById('cost-kpi-profit-incl-vat');
+      var profInclVat = !!(profVatCb && profVatCb.checked);
+      var profRev = profInclVat ? (Number(sum.totalQuoteInclVat) || 0) : totalRev;
+      var costProfVal = profInclVat ? profRev - (Number(sum.totalCost) || 0) : (Number(sum.estimatedProfit) || 0);
+      var profMargin = profInclVat ? (profRev > 0 ? Math.round(costProfVal / profRev * 100) : 0) : (sum.profitMarginPct || 0);
       var costProfEl = document.getElementById('cost-kpi-profit');
       costProfEl.textContent = fmtVnd(costProfVal);
       costProfEl.style.color = costProfVal < 0 ? '#DC2626' : (costProfVal > 0 ? '#059669' : 'var(--text-main)');
-      document.getElementById('cost-kpi-margin').textContent = '= Doanh thu (chưa VAT) - Tổng chi phí (Biên ' + (sum.profitMarginPct || 0) + '%)';
+      document.getElementById('cost-kpi-margin').textContent = '= Doanh thu (' + (profInclVat ? 'gồm' : 'chưa') + ' VAT) - Tổng chi phí (Biên ' + profMargin + '%)';
 
       document.getElementById('q-contract-code').value = projectCostsData.contract_code || (pmData.activeProject && pmData.activeProject.contract_code) || '';
       document.getElementById('q-cust-name').value = q.customer_name || '';
