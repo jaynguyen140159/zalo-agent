@@ -1,3 +1,4 @@
+import { signatureCss } from "./portal-signature.js";
 import { KM_FAVICON_LINKS } from "./portal-favicon.js";
 import { KM_LOGO_DATA_URL } from "./km-logo-data.js";
 import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
@@ -969,14 +970,9 @@ export function renderPortalHtml(): string {
     .toast.err { background: rgba(254, 242, 242, 0.75); color: #C2625C; }
 
     /* PRINT A4 LANDSCAPE */
-    /* GIAO DIỆN VUÔNG: bỏ bo góc toàn trang (giữ tròn riêng chấm trạng thái) */
-    *, *::before, *::after { border-radius: 0 !important; }
     .dot { border-radius: 50% !important; }
 
-    /* Mục đang chọn lấp đầy ô, không chừa khoảng hở */
-    .nav-list { padding: 0; gap: 0; }
     .nav-item { height: 42px; border-width: 1px 0; padding: 0 18px; }
-    .segmented-tabs { padding: 0; gap: 0; }
     .nav-item .nav-icon { opacity: 0.5; }
     .nav-item:hover .nav-icon, .nav-item.active .nav-icon { opacity: 1; }
     .btn.btn-del { color: var(--danger); }
@@ -1167,6 +1163,7 @@ export function renderPortalHtml(): string {
       .kpi-grid, .quote-meta-grid { grid-template-columns: 1fr; }
       .quote-meta-grid .span-2 { grid-column: span 1; }
     }
+    ${signatureCss}
   </style>
 </head>
 <body>
@@ -1303,13 +1300,13 @@ export function renderPortalHtml(): string {
                 <div class="kpi-sub">Tổng thành tiền báo khách</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                <div class="kpi-label">Tổng chi phí (gồm VAT/TNCN) <svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></div>
                 <div class="kpi-val" id="bu-kpi-cost">0 ₫</div>
                 <div class="kpi-sub">Chi phí NCC / Freelancer đã gồm thuế</div>
               </div>
               <div class="kpi-card km-money">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
-                <div class="kpi-val" id="bu-kpi-profit" style="color:var(--success);">0 ₫</div>
+                <div class="profit-row"><div class="kpi-val profit-amount" id="bu-kpi-profit">0 ₫</div><div class="margin-ring" title="Tỷ suất lợi nhuận" hidden><span></span></div></div>
                 <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
               </div>
             </div>
@@ -1393,23 +1390,34 @@ export function renderPortalHtml(): string {
             </div>
 
             <div class="card">
-              <div class="card-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+              <div class="card-header signature-hero">
                 <div style="min-width:0; flex:1;">
+                  <div class="project-kicker"><span id="project-unit"></span><span class="badge" id="project-status"></span></div>
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <div class="card-title" id="active-project-title" style="font-size:16px;">Chi tiết dự án</div>
+                    <div class="card-title" id="active-project-title">Chi tiết dự án</div>
                     <button type="button" class="btn btn-soft btn-sm" id="btn-rename-project" style="height:26px; padding:0 10px; font-size:12px;" onclick="startRenameProject()">Đổi tên</button>
                   </div>
                   <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                  <details id="project-print" class="print-options">
+                    <summary class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In chứng từ ▾</summary>
+                    <div onclick="if(event.target.closest('button')) this.parentElement.open=false">
+                        <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')">Báo Giá</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')">Hợp Đồng</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')">Đề nghị Tạm ứng</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')">Đề nghị Thanh toán</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')">Nghiệm Thu (BBNT)</button>
+                    </div>
+                  </details>
                   <span id="save-status-pill" class="badge muted" style="display:none; font-size:11.5px;"></span>
                   <button class="btn btn-soft btn-sm" id="btn-delete-active-project" style="color:#dc2626; border-color:#fecaca; background:#fef2f2;" onclick="deleteActiveProject()">Xoá dự án</button>
                 </div>
               </div>
               <div class="detail-toolbar">
                 <div class="segmented-tabs">
-                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> 1. Doanh thu &amp; Chi phí</button>
-                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> 2. Chọn sản phẩm &amp; SLA</button>
+                  <button class="btn btn-soft btn-sm" id="btn-view-costs" onclick="setProjectView('costs')"><svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg> Doanh thu &amp; Chi phí</button>
+                  <button class="btn btn-sm" id="btn-view-stages" onclick="setProjectView('stages')"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Chọn sản phẩm &amp; SLA</button>
                   <button class="btn btn-sm" id="btn-view-table" onclick="setProjectView('table')"><svg class="ic" aria-hidden="true"><use href="#ic-list"/></svg> Bảng đầu việc</button>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1521,7 +1529,7 @@ export function renderPortalHtml(): string {
             <div id="project-costs-view" style="display:none; padding:20px;">
               <div class="kpi-grid" style="margin-bottom:16px;">
                 <div class="kpi-card km-money">
-                  <div class="kpi-label">Giá trị Báo giá (Chưa VAT)</div>
+                  <div class="kpi-label">Giá trị báo giá <svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg></div>
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
                   <div class="kpi-sub">Tổng thành tiền trước thuế GTGT</div>
                 </div>
@@ -1536,7 +1544,7 @@ export function renderPortalHtml(): string {
                   <div class="kpi-sub" id="cost-kpi-vat-sub">VAT 8%: 0 ₫</div>
                 </div>
                 <div class="kpi-card">
-                  <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                  <div class="kpi-label">Tổng chi phí (gồm VAT/TNCN) <svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></div>
                   <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
                   <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
                 </div>
@@ -1547,7 +1555,7 @@ export function renderPortalHtml(): string {
                       <input type="checkbox" id="cost-kpi-profit-incl-vat" onchange="renderProjectCosts()" style="accent-color:var(--primary); cursor:pointer;"> Gồm VAT
                     </label>
                   </div>
-                  <div class="kpi-val" id="cost-kpi-profit" style="color:var(--success);">0 ₫</div>
+                  <div class="profit-row"><div class="kpi-val profit-amount" id="cost-kpi-profit">0 ₫</div><div class="margin-ring" title="Tỷ suất lợi nhuận" hidden><span></span></div></div>
                   <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu (chưa VAT) - Tổng chi phí</div>
                 </div>
               </div>
@@ -1561,13 +1569,8 @@ export function renderPortalHtml(): string {
                   <button class="btn btn-primary btn-sm doc-panel-info" onclick="openCustomerQuoteModal()">Sửa thông tin KH &amp; HĐ</button>
                 </div>
                 <div class="doc-toolbar" role="group" aria-label="Hợp đồng và chứng từ">
-                  <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')">Báo Giá</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')">Hợp Đồng</button>
                   <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)">Phụ lục HĐ</button>
                   <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()">Thanh toán với khách</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')">Đề nghị Tạm ứng</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')">Đề nghị Thanh toán</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')">Nghiệm Thu (BBNT)</button>
                 </div>
               </div>
 
@@ -1660,13 +1663,13 @@ export function renderPortalHtml(): string {
                 <div class="kpi-sub" id="cust-kpi-rev-sub">Cộng gộp mọi dự án của khách</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                <div class="kpi-label">Tổng chi phí (gồm VAT/TNCN) <svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></div>
                 <div class="kpi-val" id="cust-kpi-cost" style="font-size:20px;">0 ₫</div>
                 <div class="kpi-sub">Tổng chi phí triển khai</div>
               </div>
               <div class="kpi-card km-money">
                 <div class="kpi-label">Lợi nhuận ròng dự kiến</div>
-                <div class="kpi-val" id="cust-kpi-profit" style="font-size:20px; color:#059669;">0 ₫</div>
+                <div class="profit-row"><div class="kpi-val profit-amount" id="cust-kpi-profit">0 ₫</div><div class="margin-ring" title="Tỷ suất lợi nhuận" hidden><span></span></div></div>
                 <div class="kpi-sub">= Doanh thu (chưa VAT) - Tổng chi phí</div>
               </div>
             </div>
@@ -1839,13 +1842,13 @@ export function renderPortalHtml(): string {
                     <div class="kpi-sub">Tổng thành tiền báo giá</div>
                   </div>
                   <div class="kpi-card">
-                    <div class="kpi-label">Tổng Chi phí (Gồm VAT/TNCN)</div>
+                    <div class="kpi-label">Tổng chi phí (gồm VAT/TNCN) <svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></div>
                     <div class="kpi-val" id="cust-det-cost" style="font-size:20px;">0 ₫</div>
                     <div class="kpi-sub">Chi phí các dự án</div>
                   </div>
                   <div class="kpi-card km-money">
                     <div class="kpi-label">Tổng Lợi nhuận ròng</div>
-                    <div class="kpi-val" id="cust-det-profit" style="font-size:20px; color:#059669;">0 ₫</div>
+                    <div class="profit-row"><div class="kpi-val profit-amount" id="cust-det-profit">0 ₫</div><div class="margin-ring" title="Tỷ suất lợi nhuận" hidden><span></span></div></div>
                     <div class="kpi-sub" id="cust-det-margin">Biên LN: 0%</div>
                   </div>
                 </div>
@@ -2514,7 +2517,20 @@ export function renderPortalHtml(): string {
     var draggedTaskId = null;
     var projectCostsData = { costs: [], quotation: {}, summary: {} };
 
+    var printOptions = document.getElementById('project-print');
+    document.addEventListener('click', function(event) {
+      if (!printOptions.contains(event.target)) printOptions.open = false;
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && printOptions.open) {
+        printOptions.open = false;
+        printOptions.querySelector('summary').focus();
+      }
+    });
+
     function setProjectView(mode) {
+      printOptions.open = false;
+      printOptions.hidden = mode !== 'costs';
       projectViewMode = mode;
       document.getElementById('project-kanban-view').style.display = (mode === 'kanban' || mode === 'stages') ? 'grid' : 'none';
       document.getElementById('project-table-view').style.display = mode === 'table' ? 'block' : 'none';
@@ -2552,6 +2568,16 @@ export function renderPortalHtml(): string {
       inp.value = raw ? Number(raw).toLocaleString('vi-VN') : '';
     }
 
+    function renderProfit(el, amount, revenue) {
+      el.textContent = fmtVnd(amount);
+      el.classList.toggle('loss', amount < 0);
+      var ring = el.nextElementSibling;
+      var percent = revenue > 0 ? Math.round(100 * amount / revenue) : 0;
+      ring.hidden = revenue <= 0 || Math.abs(percent) > 999;
+      ring.style.setProperty('--pct', Math.max(0, Math.min(100, percent)) + '%');
+      ring.firstElementChild.textContent = percent + '%';
+    }
+
     function renderProjectCosts() {
       var sum = projectCostsData.summary || {};
       var q = projectCostsData.quotation || {};
@@ -2577,8 +2603,7 @@ export function renderPortalHtml(): string {
       var costProfVal = profInclVat ? profRev - (Number(sum.totalCost) || 0) : (Number(sum.estimatedProfit) || 0);
       var profMargin = profInclVat ? (profRev > 0 ? Math.round(costProfVal / profRev * 100) : 0) : (sum.profitMarginPct || 0);
       var costProfEl = document.getElementById('cost-kpi-profit');
-      costProfEl.textContent = fmtVnd(costProfVal);
-      costProfEl.style.color = costProfVal < 0 ? '#DC2626' : (costProfVal > 0 ? '#059669' : 'var(--text-main)');
+      renderProfit(costProfEl, costProfVal, profRev);
       document.getElementById('cost-kpi-margin').textContent = '= Doanh thu (' + (profInclVat ? 'gồm' : 'chưa') + ' VAT) - Tổng chi phí (Biên ' + profMargin + '%)';
 
       document.getElementById('q-contract-code').value = projectCostsData.contract_code || (pmData.activeProject && pmData.activeProject.contract_code) || '';
@@ -3132,8 +3157,7 @@ export function renderPortalHtml(): string {
           document.getElementById('cust-det-rev').textContent = fmtVnd(sumRev);
           document.getElementById('cust-det-cost').textContent = fmtVnd(sumCost);
           var detProfEl = document.getElementById('cust-det-profit');
-          detProfEl.textContent = fmtVnd(sumProfit);
-          detProfEl.style.color = sumProfit < 0 ? '#DC2626' : (sumProfit > 0 ? '#059669' : 'var(--text-main)');
+          renderProfit(detProfEl, sumProfit, sumRev);
           document.getElementById('cust-det-margin').textContent = 'VAT: ' + fmtVnd(sumVat) + ' • Biên LN: ' + sumMargin + '%';
 
           var pTbody = document.getElementById('cust-projects-tbody');
@@ -3226,8 +3250,7 @@ export function renderPortalHtml(): string {
       document.getElementById('cust-kpi-rev').textContent = fmtVnd(showCustInclVat ? (grandRev + grandVat) : grandRev);
       document.getElementById('cust-kpi-cost').textContent = fmtVnd(grandCost);
       var kpiProfEl = document.getElementById('cust-kpi-profit');
-      kpiProfEl.textContent = fmtVnd(grandProf);
-      kpiProfEl.style.color = grandProf < 0 ? '#DC2626' : (grandProf > 0 ? '#059669' : 'var(--text-main)');
+      renderProfit(kpiProfEl, grandProf, grandRev);
 
       var cTbody = document.getElementById('customers-master-tbody');
       if (filteredCustRows.length === 0) {
@@ -6008,8 +6031,7 @@ export function renderPortalHtml(): string {
         document.getElementById('bu-kpi-cost').textContent = fmtVnd(totalBuCost);
         document.getElementById('bu-kpi-quote').textContent = fmtVnd(totalBuQuote);
         var buProfEl = document.getElementById('bu-kpi-profit');
-        buProfEl.textContent = fmtVnd(totalBuProfit);
-        buProfEl.style.color = totalBuProfit < 0 ? '#DC2626' : (totalBuProfit > 0 ? '#059669' : 'var(--text-main)');
+        renderProfit(buProfEl, totalBuProfit, totalBuQuote);
         document.getElementById('master-bu-title').textContent = 'Bảng Tổng Hợp Dự Án — ' + buName;
       }
 
@@ -6045,11 +6067,15 @@ export function renderPortalHtml(): string {
         var apRev = Number(ap.total_revenue !== undefined ? ap.total_revenue : ap.total_quote) || 0;
         var apProfit = ap.estimated_profit !== undefined ? Number(ap.estimated_profit) : (apRev - Number(ap.total_cost || 0));
         renderCustomerBuSwitcher(ap, rawList);
+        document.getElementById('project-unit').textContent = buDisplayName(ap.business_unit) + ' / ' + ap.id;
+        document.getElementById('project-status').textContent = ap.order_stage || 'Báo giá';
         document.getElementById('active-project-title').textContent = ap.name;
         document.getElementById('active-project-meta').textContent =
           (ap.customer_name ? 'Khách hàng: ' + ap.customer_name + '  •  ' : '') +
           (ap.contract_code ? 'Mã HĐ: ' + ap.contract_code + '  •  ' : '') +
-          'Tiến độ: ' + (ap.overall_progress || 0) + '%  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) + (isStaffUser() ? '' : '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận ròng: ' + fmtVnd(apProfit));
+          'Tiến độ: ' + (ap.overall_progress || 0) + '%' +
+          (projectViewMode === 'costs' ? '' : '  •  Tổng Chi phí: ' + fmtVnd(ap.total_cost) +
+            (isStaffUser() ? '' : '  •  Tổng Doanh thu: ' + fmtVnd(apRev) + '  •  Lợi nhuận ròng: ' + fmtVnd(apProfit)));
       }
 
       var tbody = document.getElementById('project-tasks-tbody');

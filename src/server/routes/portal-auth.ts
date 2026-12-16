@@ -258,12 +258,12 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
   ${KM_FAVICON_LINKS}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-      background: #F7F6F3;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(115deg,#eee6d6,#faf9f5);
       color: #1A1917;
       min-height: 100vh;
       display: flex;
@@ -290,7 +290,7 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
       width: 34px;
       height: 34px;
       border-radius: 9px;
-      background: #0D7A67;
+      background: #20211F;
       color: #fff;
       display: inline-flex;
       align-items: center;
@@ -300,7 +300,7 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
       letter-spacing: 0.03em;
     }
     .brand-name { font-weight: 700; font-size: 15px; color: #1A1917; }
-    h1 { font-size: 20px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
+    h1 { font: 400 28px/1.2 Georgia, serif; margin-bottom: 8px; letter-spacing: -0.01em; }
     .sub { font-size: 13px; color: #6B675F; line-height: 1.5; margin-bottom: 22px; }
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 12px; font-weight: 600; color: #4A4741; margin-bottom: 6px; }
@@ -316,14 +316,14 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
       outline: none;
       transition: border-color 0.15s, background 0.15s;
     }
-    input:focus { border-color: #0D7A67; background: #fff; }
+    input:focus { border-color: #20211F; background: #fff; }
     .btn {
       width: 100%;
       margin-top: 8px;
       padding: 11px 16px;
       border: none;
       border-radius: 10px;
-      background: #0D7A67;
+      background: #20211F;
       color: #fff;
       font-family: inherit;
       font-size: 14px;
