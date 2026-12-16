@@ -1,4 +1,5 @@
-# syntax=docker/dockerfile:1
+# Không khai báo `# syntax=docker/dockerfile:1`: dòng đó bắt máy chủ tải ảnh frontend từ Docker Hub mỗi lần build,
+# và khi VPS chập chờn mạng thì build chết ngay bước đầu. Dockerfile này không dùng tính năng BuildKit nào.
 # Bốn stage: deps -> builder -> prod-deps -> runner.
 #
 # Vì sao tách `prod-deps` riêng thay vì ba stage như thường lệ: runner cần
