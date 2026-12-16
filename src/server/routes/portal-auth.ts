@@ -1,4 +1,4 @@
-import { KM_FAVICON_LINKS } from "./portal-favicon.js";
+import { KM_BUILD_TAG, KM_FAVICON_LINKS } from "./portal-favicon.js";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -383,6 +383,7 @@ export function renderPortalAuthHtml(needsSetup: boolean): string {
       <button class="btn" id="submit-btn" type="submit">${needsSetup ? "Tạo Admin & Đăng nhập" : "Đăng nhập"}</button>
       <div class="err" id="err-box"></div>
     </form>
+    <div style="margin-top:14px; text-align:center; font-size:11px; color:#9a958a;">Bản ${KM_BUILD_TAG}</div>
   </div>
   <script>
     const needsSetup = ${needsSetup ? "true" : "false"};

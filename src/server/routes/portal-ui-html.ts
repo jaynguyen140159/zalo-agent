@@ -1,5 +1,5 @@
 import { signatureCss } from "./portal-signature.js";
-import { KM_FAVICON_LINKS } from "./portal-favicon.js";
+import { KM_BUILD_TAG, KM_FAVICON_LINKS } from "./portal-favicon.js";
 import { KM_LOGO_DATA_URL } from "./km-logo-data.js";
 import { renderStaticFetchInterceptorScript } from "./portal-static-mock.js";
 
@@ -1280,7 +1280,7 @@ export function renderPortalHtml(): string {
           <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg class="ic" aria-hidden="true"><use href="#ic-menu"/></svg></button>
           <h1 class="page-title" id="topbar-title">Khách hàng &amp; Dự án</h1>
         </div>
-        <div class="topbar-actions" id="topbar-actions">
+        <div class="topbar-actions" id="topbar-actions" title="Bản ${KM_BUILD_TAG}">
           <button class="btn btn-soft" id="btn-admin-auth" onclick="openPortalAccountModal()"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Tài khoản</button>
           <button class="btn btn-soft" id="btn-portal-logout" onclick="logoutAdminMode()" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Đăng xuất</button>
         </div>
