@@ -1083,6 +1083,11 @@ export function renderPortalHtml(): string {
       .sidebar:not(:hover):not(:has(:focus-visible)) .dot { margin-right: 0; }
     }
 
+    .kpi-grid.kpi-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 1280px) { .kpi-grid.kpi-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .kpi-grid.kpi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .kpi-grid.kpi-grid-5 { grid-template-columns: 1fr; } }
+
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       .sidebar, .topbar, .no-print { display: none !important; }
@@ -1527,7 +1532,7 @@ export function renderPortalHtml(): string {
               </table>
             </div>
             <div id="project-costs-view" style="display:none; padding:20px;">
-              <div class="kpi-grid" style="margin-bottom:16px;">
+              <div class="kpi-grid kpi-grid-5" style="margin-bottom:16px;">
                 <div class="kpi-card km-money">
                   <div class="kpi-label">Giá trị báo giá <svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg></div>
                   <div class="kpi-val" id="cost-kpi-quote" style="color:var(--primary);">0 ₫</div>
@@ -1547,6 +1552,11 @@ export function renderPortalHtml(): string {
                   <div class="kpi-label">Tổng chi phí (gồm VAT/TNCN) <svg class="ic" aria-hidden="true"><use href="#ic-package"/></svg></div>
                   <div class="kpi-val" id="cost-kpi-total">0 ₫</div>
                   <div class="kpi-sub">Chi phí NCC / Xưởng / Freelancer</div>
+                </div>
+                <div class="kpi-card km-money">
+                  <div class="kpi-label">Công nợ NCC còn lại <svg class="ic" aria-hidden="true"><use href="#ic-wallet"/></svg></div>
+                  <div class="kpi-val" id="cost-kpi-debt">0 ₫</div>
+                  <div class="kpi-sub" id="cost-kpi-debt-sub">Chưa thanh toán cho NCC / Freelancer</div>
                 </div>
                 <div class="kpi-card km-money">
                   <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -2604,7 +2614,18 @@ export function renderPortalHtml(): string {
       var profMargin = profInclVat ? (profRev > 0 ? Math.round(costProfVal / profRev * 100) : 0) : (sum.profitMarginPct || 0);
       var costProfEl = document.getElementById('cost-kpi-profit');
       renderProfit(costProfEl, costProfVal, profRev);
-      document.getElementById('cost-kpi-margin').textContent = '= Doanh thu (' + (profInclVat ? 'gồm' : 'chưa') + ' VAT) - Tổng chi phí (Biên ' + profMargin + '%)';
+      document.getElementById('cost-kpi-margin').innerHTML = '<div style="font-weight:700; font-size:13px; color:#fff;">Tỉ suất lợi nhuận: ' + profMargin + '%</div>' +
+        '<div style="font-size:11px;">= Lợi nhuận / Doanh thu (' + (profInclVat ? 'gồm' : 'chưa') + ' VAT)</div>';
+      var debtTotal = 0, debtCount = 0;
+      costs.forEach(function(c) {
+        var line = Number(c.line_cost || 0);
+        var left = Math.max(0, line - costPaidAmount(line, c.paid_percent, c.paid_amount));
+        if (left > 0) { debtTotal += left; debtCount++; }
+      });
+      var debtEl = document.getElementById('cost-kpi-debt');
+      debtEl.textContent = fmtVnd(debtTotal);
+      debtEl.style.color = debtTotal > 0 ? '#C62828' : 'var(--text-main)';
+      document.getElementById('cost-kpi-debt-sub').textContent = debtCount ? (debtCount + ' khoản chưa thanh toán đủ cho NCC / Freelancer') : 'Đã thanh toán đủ cho NCC / Freelancer';
 
       document.getElementById('q-contract-code').value = projectCostsData.contract_code || (pmData.activeProject && pmData.activeProject.contract_code) || '';
       document.getElementById('q-cust-name').value = q.customer_name || '';
