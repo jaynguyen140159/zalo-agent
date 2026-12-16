@@ -64,6 +64,9 @@ export const signatureCss = `
     background:conic-gradient(#efd395 var(--pct,0%),#ffffff29 0); font-size:11px; color:#ffe4aa;
   }
   .margin-ring[hidden] { display:none }
+  /* Dải thẻ tổng quan khách hàng: một khung bo tròn chung, các thẻ bên trong vuông góc, vạch ngăn thẳng */
+  .kpi-grid.cust-kpis { border-radius:12px; overflow:hidden; background:var(--bg-surface) }
+  .kpi-grid.cust-kpis .kpi-card { border-radius:0 }
   .margin-ring span { display:grid; place-items:center; min-width:38px; height:38px; border-radius:50%; background:#233f37 }
   .loss + .margin-ring span { background:#67302d }
   .profit-row { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap }
