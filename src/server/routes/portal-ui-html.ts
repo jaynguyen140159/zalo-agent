@@ -1406,6 +1406,16 @@ export function renderPortalHtml(): string {
                   <div style="font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45;" id="active-project-meta"></div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                  <details id="project-print" class="print-options">
+                    <summary class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#ic-printer"/></svg> In chứng từ ▾</summary>
+                    <div onclick="if(event.target.closest('button')) this.parentElement.open=false">
+                        <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')">Báo Giá</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')">Hợp Đồng</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')">Đề nghị Tạm ứng</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')">Đề nghị Thanh toán</button>
+                        <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')">Nghiệm Thu (BBNT)</button>
+                    </div>
+                  </details>
                   <span id="save-status-pill" class="badge muted" style="display:none; font-size:11.5px;"></span>
                   <button class="btn btn-soft btn-sm" id="btn-delete-active-project" style="color:#dc2626; border-color:#fecaca; background:#fef2f2;" onclick="deleteActiveProject()">Xoá dự án</button>
                 </div>
@@ -1565,11 +1575,6 @@ export function renderPortalHtml(): string {
                   <button class="btn btn-primary btn-sm doc-panel-info" onclick="openCustomerQuoteModal()">Sửa thông tin KH &amp; HĐ</button>
                 </div>
                 <div class="doc-toolbar" role="group" aria-label="Hợp đồng và chứng từ">
-                  <button class="btn btn-soft btn-sm" id="btn-doc-quote" onclick="openDocPreviewModal('quote')">Báo Giá</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-contract" style="display:none;" onclick="openDocPreviewModal('contract')">Hợp Đồng</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-advance" style="display:none;" onclick="openDocPreviewModal('advance_request')">Đề nghị Tạm ứng</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-payment" style="display:none;" onclick="openDocPreviewModal('payment_request')">Đề nghị Thanh toán</button>
-                  <button class="btn btn-soft btn-sm" id="btn-doc-acceptance" style="display:none;" onclick="openDocPreviewModal('acceptance')">Nghiệm Thu (BBNT)</button>
                   <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)">Phụ lục HĐ</button>
                   <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()">Thanh toán với khách</button>
                 </div>
@@ -2518,7 +2523,20 @@ export function renderPortalHtml(): string {
     var draggedTaskId = null;
     var projectCostsData = { costs: [], quotation: {}, summary: {} };
 
+    var printOptions = document.getElementById('project-print');
+    document.addEventListener('click', function(event) {
+      if (!printOptions.contains(event.target)) printOptions.open = false;
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && printOptions.open) {
+        printOptions.open = false;
+        printOptions.querySelector('summary').focus();
+      }
+    });
+
     function setProjectView(mode) {
+      printOptions.open = false;
+      printOptions.hidden = mode !== 'costs';
       projectViewMode = mode;
       document.getElementById('project-kanban-view').style.display = (mode === 'kanban' || mode === 'stages') ? 'grid' : 'none';
       document.getElementById('project-table-view').style.display = mode === 'table' ? 'block' : 'none';
