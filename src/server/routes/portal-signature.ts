@@ -72,18 +72,10 @@ export const signatureCss = `
   .profit-row { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap }
   .doc-panel { background:white }
   .doc-toolbar { flex-wrap:wrap }
-  .print-options { position:relative }
-  .print-options summary.btn { list-style:none; cursor:pointer; background:#20211f; color:white; border:0 }
-  .print-options summary.btn:hover { background:#373831 }
   .project-kicker { display:flex; gap:12px; align-items:center; margin-bottom:8px }
   #project-unit { color:#846637; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase }
   #project-status { background:#e8efe9; color:#325d4c }
   .kpi-label .ic { float:right; color:#927238; width:18px; height:18px }
-  .print-options summary::-webkit-details-marker { display:none }
-  .print-options > div { position:absolute; top:calc(100% + 5px); right:0; z-index:24; background:white; padding:6px;
-    border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 36px #1a181423; width:214px }
-  .print-options .btn { width:100%; justify-content:flex-start; border:none; background:white }
-  .print-options .btn:hover { background:var(--aux-muted) }
   @media (max-width:1180px) {
     .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
   }
@@ -101,7 +93,6 @@ export const signatureCss = `
     .topbar-actions { max-width:100%; flex-wrap:wrap }
     .signature-hero { padding:16px; background-size:55% 48%, cover }
     .signature-hero > div:first-child { flex-basis:100% !important }
-    .print-options > div { left:0; right:auto }
     .kpi-grid { gap:8px }
     .kpi-card { padding:11px; min-height:108px }
     .kpi-val { font-size:clamp(15px,4.1vw,20px) }
