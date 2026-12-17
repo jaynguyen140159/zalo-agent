@@ -10,6 +10,7 @@ import { CUSTOMER_PAYMENTS_SCRIPT } from "./portal-customer-payments-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
 import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
 import { SUPPLIER_CONTRACT_SCRIPT } from "./portal-supplier-contract-ui.js";
+import { DOC_HISTORY_SCRIPT } from "./portal-doc-history-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
 import { renderReadOnlyScript } from "./portal-readonly-ui.js";
 
@@ -1577,6 +1578,7 @@ export function renderPortalHtml(): string {
                 <div class="doc-toolbar" role="group" aria-label="Hợp đồng và chứng từ">
                   <button class="btn btn-soft btn-sm" onclick="openAppendices('project_id=' + activeProjectId, 'p:' + activeProjectId)">Phụ lục HĐ</button>
                   <button class="btn btn-soft btn-sm" onclick="openCustomerPayments()">Thanh toán với khách</button>
+                  <button class="btn btn-soft btn-sm" onclick="openDocHistory('project_id=' + activeProjectId)">Lịch sử chứng từ</button>
                 </div>
               </div>
 
@@ -4691,7 +4693,8 @@ export function renderPortalHtml(): string {
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
 
-    function printPreviewDoc() {
+    function printPreviewDoc(action) {
+      var fileName = getPreviewExportPrefix();
       var html = getEditedPreviewDocumentHtml();
       var old = document.getElementById('doc-print-frame');
       if (old) old.remove();
@@ -4705,7 +4708,14 @@ export function renderPortalHtml(): string {
       var waits = imgs.map(function(im) { return im.complete ? Promise.resolve() : new Promise(function(r) { im.onload = im.onerror = r; }); });
       Promise.all(waits).then(function() {
         setTimeout(function() {
-          try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { showToast('Không mở được hộp thoại in', true); }
+          // Đặt tiêu đề trùng tên file để hộp thoại "Lưu PDF" gợi ý đúng tên đã ghi trong lịch sử
+          var pageTitle = document.title;
+          try {
+            d.title = document.title = fileName;
+            logDocHistory(action === 'pdf' ? 'pdf' : 'print', '.pdf');
+            fr.contentWindow.focus(); fr.contentWindow.print();
+          } catch (e) { showToast('Không mở được hộp thoại in', true); }
+          setTimeout(function() { document.title = pageTitle; }, 1000);
         }, 200);
       });
     }
@@ -4723,7 +4733,7 @@ export function renderPortalHtml(): string {
 
     function downloadPreviewPdf() {
       showToast('Trong hộp thoại in, chọn "Lưu dưới dạng PDF" để có file nét (chữ dạng vector, không vỡ).');
-      printPreviewDoc();
+      printPreviewDoc('pdf');
     }
 
     function getPreviewExportPrefix() {
@@ -4760,6 +4770,7 @@ export function renderPortalHtml(): string {
       a.click();
       document.body.removeChild(a);
       setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      logDocHistory('word', '.doc');
       showToast('Đã tải file ' + getPreviewExportPrefix() + '.doc');
     }
 
@@ -4781,6 +4792,7 @@ export function renderPortalHtml(): string {
       a.click();
       document.body.removeChild(a);
       setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      logDocHistory('excel', '.xls');
       showToast('Đã tải file ' + getPreviewExportPrefix() + '.xls');
     }
 
@@ -8500,6 +8512,7 @@ ${VENDOR_SCRIPT}
 ${VENDOR_ORDER_SCRIPT}
 ${FREELANCER_DOCS_SCRIPT}
 ${SUPPLIER_CONTRACT_SCRIPT}
+${DOC_HISTORY_SCRIPT}
 ${PROJECT_COSTS_SCRIPT}
 ${CONFIRM_IMAGE_SCRIPT}
 ${CONTRACT_CHANGES_SCRIPT}

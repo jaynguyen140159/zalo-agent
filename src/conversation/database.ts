@@ -1312,6 +1312,16 @@ function taoBangWorkTracker(database: DatabaseSync): void {
       items_json TEXT DEFAULT '[]',
       created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
+    CREATE TABLE IF NOT EXISTS pm_doc_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER,
+      vendor_id INTEGER,
+      doc_type TEXT NOT NULL,
+      action TEXT NOT NULL,
+      file_name TEXT DEFAULT '',
+      user_name TEXT DEFAULT '',
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
     CREATE TABLE IF NOT EXISTS pm_liquidations (
       contract_key TEXT PRIMARY KEY,
       liquidation_date TEXT NOT NULL,

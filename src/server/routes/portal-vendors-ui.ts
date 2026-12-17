@@ -263,7 +263,7 @@ export const VENDOR_SCRIPT = `<script>
       '<button class="btn btn-sm" onclick="loadVendorsTab()">' + (vendorReturn ? 'Danh sách đối tác' : '← Danh sách') + '</button></div>' +
       '<div class="section"><div class="section-head"><div><div class="section-title">' + esc(v.name) + '</div><div class="section-hint">' +
       vendorTypeLabel(v.partner_type) + '</div></div><div class="section-actions"><button class="btn btn-sm" onclick="openVendorForm(' + v.id +
-      ')">Sửa hồ sơ</button><button class="btn btn-sm btn-del" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
+      ')">Sửa hồ sơ</button><button class="btn btn-sm" onclick="openDocHistory(vendorHistoryQuery())">Lịch sử chứng từ</button><button class="btn btn-sm btn-del" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
       '<style>.vp-body{display:flex;flex-wrap:wrap;gap:20px 32px;margin-top:14px;padding-top:16px;border-top:1px solid var(--border);}' +
       '.vp-info{flex:1 1 320px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-content:start;}.vp-item.wide{grid-column:1 / -1;}.vp-value{margin-top:2px;font-weight:600;word-break:break-word;}' +
       '.vp-cccd{flex:1 1 420px;min-width:0;max-width:520px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-content:start;}' +
@@ -295,6 +295,7 @@ export const VENDOR_SCRIPT = `<script>
     };
     return '<div class="vp-cccd">' + slot('cccd_front') + slot('cccd_back') + '</div>';
   }
+  function vendorHistoryQuery() { return 'vendor_id=' + vendorDetail.vendor.id; }
   function pickCccdImage(input) { input.click(); }
   function uploadCccdImage(input) {
     if (!input.files.length) return;

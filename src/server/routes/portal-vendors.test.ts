@@ -221,4 +221,12 @@ describe("Hồ sơ NCC / Freelancer", () => {
     const detail = (await (await app.request(`${base}/${id}`)).json()) as { files: Array<{ doc_type: string }> };
     assert.deepEqual(detail.files.map((f) => f.doc_type), ["cccd_front"]);
   });
+
+  it("ghi và đọc lại nhật ký chứng từ đã in", async () => {
+    const url = "/portal/api/doc-history";
+    assert.equal((await send(url, "POST", { doc_type: "quote", action: "xoá", project_id: 1 })).status, 400);
+    assert.equal((await send(url, "POST", { doc_type: "quote", action: "word", project_id: 1, file_name: "BaoGia_1.doc" })).status, 200);
+    const { rows } = (await (await app.request(`${url}?project_id=1`)).json()) as { rows: Array<{ file_name: string }> };
+    assert.deepEqual(rows.map((r) => r.file_name), ["BaoGia_1.doc"]);
+  });
 });

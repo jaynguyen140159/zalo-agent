@@ -51,6 +51,7 @@ import { ensureDraftOrder, vendorOrderRoutes } from "./vendor-order-routes.js";
 import { contractChangeRoutes } from "./contract-change-routes.js";
 import { customerPaymentRoutes } from "./customer-payment-routes.js";
 import { vendorRoutes } from "./vendor-routes.js";
+import { docHistoryRoutes } from "./doc-history-routes.js";
 import { paymentFromAmount, paymentFromPercent } from "./cost-payment.js";
 import { taoZaloBotClient } from "../../zalo-bot/zalo-bot-api-client.js";
 import { botTimeZone, getTuning } from "../../config/runtime-tuning-settings.js";
@@ -430,7 +431,8 @@ export const portalRoutes = new Hono()
     if (
       user.role === "viewer" &&
       !["GET", "HEAD", "OPTIONS"].includes(c.req.method) &&
-      !reqPath.endsWith("/api/auth/change-password")
+      !reqPath.endsWith("/api/auth/change-password") &&
+      !reqPath.endsWith("/api/doc-history") // chỉ ghi nhật ký in chứng từ
     ) {
       return c.json({ ok: false, error: "Tài khoản Chỉ xem không được thêm, sửa hoặc xoá" }, 403);
     }
@@ -453,6 +455,7 @@ export const portalRoutes = new Hono()
 
   // Hồ sơ Nhà cung cấp / Freelancer (đặt sau middleware đăng nhập ở trên)
   .route("/api/vendors", vendorRoutes)
+  .route("/api/doc-history", docHistoryRoutes)
   .route("/api/vendor-orders", vendorOrderRoutes)
   .route("/api/contract-changes", contractChangeRoutes)
   .route("/api/customer-payments", customerPaymentRoutes)
