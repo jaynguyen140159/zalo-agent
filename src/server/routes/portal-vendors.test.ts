@@ -207,4 +207,18 @@ describe("Hồ sơ NCC / Freelancer", () => {
     const byPercent = database.db.prepare("SELECT paid_amount AS a, payment_status AS s FROM pm_project_costs WHERE id = ?").get(cost.id) as { a: number | null; s: string };
     assert.deepEqual({ ...byPercent }, { a: null, s: "Đã TT 100%" });
   });
+
+  it("nhận ảnh CCCD của freelancer, từ chối file không phải ảnh", async () => {
+    const { id } = (await (await send(base, "POST", { name: "Freelancer CCCD", partner_type: "freelancer" })).json()) as { id: number };
+    const upload = (name: string) => {
+      const form = new FormData();
+      form.append("file", new File(["x"], name));
+      form.append("doc_type", "cccd_front");
+      return app.request(`${base}/${id}/files`, { method: "POST", body: form });
+    };
+    assert.equal((await upload("cccd.pdf")).status, 400);
+    assert.equal((await upload("cccd.jpg")).status, 200);
+    const detail = (await (await app.request(`${base}/${id}`)).json()) as { files: Array<{ doc_type: string }> };
+    assert.deepEqual(detail.files.map((f) => f.doc_type), ["cccd_front"]);
+  });
 });

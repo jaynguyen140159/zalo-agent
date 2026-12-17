@@ -19,7 +19,7 @@ const FILE_TYPES: Record<string, string> = {
   ".xls": "application/vnd.ms-excel",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
-const DOC_TYPES = ["purchase_order", "contract", "delivery", "stock_out", "acceptance", "invoice", "legal", "other"];
+const DOC_TYPES = ["purchase_order", "contract", "delivery", "stock_out", "acceptance", "invoice", "legal", "cccd_front", "cccd_back", "other"];
 const STATUSES = ["draft", "sent", "signed"];
 // Bước của giấy tờ trong dự án = tình trạng đơn của dự án lúc tải lên (có thể sửa lại)
 const STEPS = ["Báo giá", "Đang chỉnh sửa", "Đã ký hợp đồng", "Nghiệm thu", "Đã thanh lý"];
@@ -215,6 +215,9 @@ export const vendorRoutes = new Hono()
     const ext = path.extname(file.name).toLowerCase();
     if (!FILE_TYPES[ext]) return c.json({ ok: false, error: "Chỉ nhận PDF, ảnh, Word hoặc Excel" }, 400);
     const docType = DOC_TYPES.includes(text(body.doc_type)) ? text(body.doc_type) : "other";
+    if (docType.startsWith("cccd_") && !FILE_TYPES[ext].startsWith("image/")) {
+      return c.json({ ok: false, error: "Ảnh CCCD chỉ nhận JPG, PNG hoặc WEBP" }, 400);
+    }
     const status = STATUSES.includes(text(body.status)) ? text(body.status) : "draft";
     const storedName = `${randomUUID()}${ext}`;
     fs.mkdirSync(fileDir(), { recursive: true });

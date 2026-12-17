@@ -49,7 +49,7 @@ export const VENDOR_SCRIPT = `<script>
   document.body.appendChild(document.getElementById('vendor-modal'));
   var VENDOR_DOC_TYPES = {
     purchase_order: 'Đơn đặt hàng', contract: 'Hợp đồng', delivery: 'Biên bản bàn giao', stock_out: 'Phiếu xuất kho',
-    acceptance: 'Biên bản nghiệm thu', invoice: 'Hoá đơn / Chứng từ thanh toán', legal: 'Hồ sơ pháp lý', other: 'Khác'
+    acceptance: 'Biên bản nghiệm thu', invoice: 'Hoá đơn / Chứng từ thanh toán', legal: 'Hồ sơ pháp lý', cccd_front: 'CCCD mặt trước', cccd_back: 'CCCD mặt sau', other: 'Khác'
   };
   var VENDOR_STATUSES = { draft: 'Nháp', sent: 'Đã gửi', signed: 'Đã ký' };
   var VENDOR_FIELDS = [
@@ -218,7 +218,7 @@ export const VENDOR_SCRIPT = `<script>
   function renderVendorDetail() {
     var v = vendorDetail.vendor;
     var info = VENDOR_FIELDS.slice(1).filter(function(f) { return v[f[0]]; }).map(function(f) {
-      return '<div><div class="section-hint">' + f[1].replace(' (freelancer)', '') + '</div><div>' + esc(v[f[0]]) + '</div></div>';
+      return '<div class="vp-item' + (f[0] === 'address' || f[0] === 'notes' ? ' wide' : '') + '"><div class="section-hint">' + f[1].replace(' (freelancer)', '') + '</div><div class="vp-value">' + esc(v[f[0]]) + '</div></div>';
     }).join('') || '<div class="section-hint">Chưa có thông tin. Bấm "Sửa hồ sơ" để bổ sung.</div>';
     var STEP_LIST = ['Báo giá', 'Đang chỉnh sửa', 'Đã ký hợp đồng', 'Nghiệm thu', 'Đã thanh lý'];
     // Gộp theo dự án: mỗi dự án có khoản chi và giấy tờ của nó, kèm bước của giấy tờ
@@ -264,13 +264,44 @@ export const VENDOR_SCRIPT = `<script>
       '<div class="section"><div class="section-head"><div><div class="section-title">' + esc(v.name) + '</div><div class="section-hint">' +
       vendorTypeLabel(v.partner_type) + '</div></div><div class="section-actions"><button class="btn btn-sm" onclick="openVendorForm(' + v.id +
       ')">Sửa hồ sơ</button><button class="btn btn-sm btn-del" onclick="deleteVendor()">Xoá hồ sơ</button></div></div>' +
-      '<div class="info-grid">' + info + '</div></div>' +
+      '<style>.vp-body{display:flex;flex-wrap:wrap;gap:20px 32px;margin-top:14px;padding-top:16px;border-top:1px solid var(--border);}' +
+      '.vp-info{flex:1 1 320px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-content:start;}.vp-item.wide{grid-column:1 / -1;}.vp-value{margin-top:2px;font-weight:600;word-break:break-word;}' +
+      '.vp-cccd{flex:1 1 420px;min-width:0;max-width:520px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-content:start;}' +
+      '.vp-cccd>div{min-width:0;}.vp-card{position:relative;aspect-ratio:1.586;border-radius:12px;overflow:hidden;background:var(--aux-muted);border:1px dashed var(--border-input);display:flex;align-items:center;justify-content:center;}' +
+      '.vp-card.filled{border-style:solid;border-color:var(--border);}.vp-card img{width:100%;height:100%;object-fit:cover;display:block;}' +
+      '.vp-add{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--aux-muted);border:0;border-radius:12px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-muted);}' +
+      '.vp-add span{font-size:22px;line-height:1;}.vp-add:hover,.vp-add:focus-visible{color:var(--primary);}' +
+      '.vp-caption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;min-height:30px;}</style>' +
+      '<div class="vp-body"><div class="vp-info">' + info + '</div>' + (v.partner_type === 'freelancer' ? cccdHtml(v.id) : '') + '</div></div>' +
       '<div class="section" id="vendor-orders"></div>' +
       '<div class="section"><div class="section-head"><div><div class="section-title">Dự án &amp; giấy tờ lưu trữ</div>' +
       '<div class="section-hint">Khoản chi và giấy tờ (hợp đồng đã ký, CCCD, hoá đơn…) được gộp theo từng dự án, mỗi giấy tờ ghi rõ ở bước nào.</div></div><div class="section-actions">' +
       '<button class="btn btn-primary btn-sm" onclick="openUploadForm(0)">+ Tải giấy tờ lên</button></div></div></div>' +
       projectsHtml;
     loadVendorOrders(v.id);
+  }
+  // Hai ô ảnh CCCD của freelancer: hiện ảnh mới nhất, ảnh cũ vẫn nằm trong bảng giấy tờ
+  function cccdHtml(vendorId) {
+    var slot = function(type) {
+      var f = vendorDetail.files.find(function(x) { return x.doc_type === type; });
+      var url = f ? '/portal/api/vendors/' + vendorId + '/files/' + f.id : '';
+      var label = VENDOR_DOC_TYPES[type];
+      var pick = 'onclick="pickCccdImage(document.getElementById(this.getAttribute(' + "'data-for'" + ')))" data-for="up-' + type + '"';
+      return '<div><div class="vp-card' + (f ? ' filled' : '') + '">' +
+        (f ? '<a href="' + url + '" target="_blank" rel="noopener" style="display:block; width:100%; height:100%;"><img src="' + url + '" alt="' + label + '"></a>'
+          : '<div class="section-hint">Chưa có ảnh</div><button type="button" class="vp-add" ' + pick + '><span>+</span>Tải ảnh lên</button>') +
+        '</div><div class="vp-caption"><div class="section-hint">' + label + '</div>' + (f ? '<button type="button" class="btn btn-sm" ' + pick + '>Đổi ảnh</button>' : '') + '</div>' +
+        '<input type="file" id="up-' + type + '" accept=".jpg,.jpeg,.png,.webp" style="display:none;" data-cccd="' + type + '" onchange="uploadCccdImage(this)"></div>';
+    };
+    return '<div class="vp-cccd">' + slot('cccd_front') + slot('cccd_back') + '</div>';
+  }
+  function pickCccdImage(input) { input.click(); }
+  function uploadCccdImage(input) {
+    if (!input.files.length) return;
+    var id = vendorDetail.vendor.id, form = new FormData();
+    form.append('file', input.files[0]);
+    form.append('doc_type', input.getAttribute('data-cccd'));
+    vendorApi('/' + id + '/files', { method: 'POST', body: form }).then(function() { showToast('Đã tải ảnh CCCD lên'); return openVendor(id); });
   }
   function gotoProject(pid) {
     vendorReturn = null;

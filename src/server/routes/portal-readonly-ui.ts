@@ -8,7 +8,7 @@ const WRITE_BUTTONS = [
   "createKmGiftProject", "createNewProjectTask", "createNewStage", "createProjectForCustomer", "createVendorFromCost", "createVendorThenOrder",
   "deleteActiveCustomer", "deleteActiveProject", "deleteCatalogProduct", "deleteDelivery", "deleteOrder",
   "deleteProjectProduct", "deleteRevenueItem", "deleteStageById", "deleteVendor", "deleteVendorFile",
-  "docExecCmd", "openOrderForm", "openOrderFromCosts", "openProductCreatorModal", "openUploadForm", "openVendorForm", "pickCostFile", "promptBotReport",
+  "docExecCmd", "openOrderForm", "openOrderFromCosts", "openProductCreatorModal", "openUploadForm", "openVendorForm", "pickCccdImage", "pickCostFile", "promptBotReport",
   "recalculateProjectSla", "remindProjectTaskFromBtn", "removeCatalogStageRow", "removeCost", "removeOrderItem",
   "restoreDocOriginal", "runAiClassify", "saveActiveCatalogProduct", "saveAndCloseCustomerQuoteModal",
   "saveCostDetail", "saveDelivery", "saveDriveSettings", "saveOrder", "saveQuotationMeta", "saveVendor",

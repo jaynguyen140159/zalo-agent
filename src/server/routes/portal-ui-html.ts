@@ -1559,14 +1559,9 @@ export function renderPortalHtml(): string {
                   <div class="kpi-sub" id="cost-kpi-debt-sub">Chưa thanh toán cho NCC / Freelancer</div>
                 </div>
                 <div class="kpi-card km-money">
-                  <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                    <span>Lợi nhuận ròng tạm tính</span>
-                    <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--primary); cursor:pointer; user-select:none; white-space:nowrap;">
-                      <input type="checkbox" id="cost-kpi-profit-incl-vat" onchange="renderProjectCosts()" style="accent-color:var(--primary); cursor:pointer;"> Gồm VAT
-                    </label>
-                  </div>
+                  <div class="kpi-label">Lợi nhuận ròng tạm tính</div>
                   <div class="profit-row"><div class="kpi-val profit-amount" id="cost-kpi-profit">0 ₫</div><div class="margin-ring" title="Tỷ suất lợi nhuận" hidden><span></span></div></div>
-                  <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu - Chi phí (cùng chưa VAT)</div>
+                  <div class="kpi-sub" id="cost-kpi-margin">= Doanh thu (chưa VAT) - Chi phí (gồm VAT)</div>
                 </div>
               </div>
 
@@ -2606,20 +2601,13 @@ export function renderPortalHtml(): string {
       document.getElementById('cost-kpi-vat-sub').textContent = showRevInclVat
         ? ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Chưa VAT: ' + fmtVnd(totalRev))
         : ('VAT ' + vatPct + '%: ' + fmtVnd(sum.vatAmount) + ' • Gồm VAT: ' + fmtVnd(sum.totalQuoteInclVat));
-      // Tick Gồm VAT: doanh thu gồm VAT trừ chi phí gồm VAT. Bỏ tick: doanh thu chưa VAT trừ chi phí chưa VAT (cùng loại hai phía)
-      var profVatCb = document.getElementById('cost-kpi-profit-incl-vat');
-      var profInclVat = !!(profVatCb && profVatCb.checked);
-      var costNetTotal = 0;
-      costs.forEach(function(c) { costNetTotal += Number(c.line_cost || 0) / (1 + (Number(c.vat_rate) || 0) / 100); });
-      costNetTotal = Math.round(costNetTotal);
-      var profRev = profInclVat ? (Number(sum.totalQuoteInclVat) || 0) : totalRev;
-      var profCost = profInclVat ? (Number(sum.totalCost) || 0) : costNetTotal;
-      var costProfVal = profRev - profCost;
-      var profMargin = profRev > 0 ? Math.round(costProfVal / profRev * 100) : 0;
+      // Lợi nhuận = Doanh thu chưa VAT - Chi phí đã gồm VAT
+      var costProfVal = totalRev - (Number(sum.totalCost) || 0);
+      var profMargin = totalRev > 0 ? Math.round(costProfVal / totalRev * 100) : 0;
       var costProfEl = document.getElementById('cost-kpi-profit');
-      renderProfit(costProfEl, costProfVal, profRev);
+      renderProfit(costProfEl, costProfVal, totalRev);
       document.getElementById('cost-kpi-margin').innerHTML = '<div style="font-weight:700; font-size:13px; color:#fff;">Tỉ suất lợi nhuận: ' + profMargin + '%</div>' +
-        '<div style="font-size:11px;">= Doanh thu - Chi phí (cùng ' + (profInclVat ? 'gồm' : 'chưa') + ' VAT)</div>';
+        '<div style="font-size:11px;">= Doanh thu (chưa VAT) - Chi phí (gồm VAT)</div>';
       var debtTotal = 0, debtCount = 0;
       costs.forEach(function(c) {
         var line = Number(c.line_cost || 0);
