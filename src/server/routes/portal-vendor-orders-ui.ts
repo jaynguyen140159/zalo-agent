@@ -61,6 +61,13 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       showToast('Đã chuyển tình trạng đơn: ' + stage);
     });
   }
+  function placeDocMenu(button) {
+    var menu = document.getElementById(button.getAttribute('popovertarget')), r = button.getBoundingClientRect();
+    var up = r.bottom + 240 > window.innerHeight;
+    menu.style.left = Math.max(8, r.right - 200) + 'px';
+    menu.style.top = up ? 'auto' : (r.bottom + 4) + 'px';
+    menu.style.bottom = up ? (window.innerHeight - r.top + 4) + 'px' : 'auto';
+  }
   function renderVendorOrders() {
     var box = document.getElementById('vendor-orders');
     if (!box) return;
@@ -71,19 +78,23 @@ export const VENDOR_ORDER_SCRIPT = `<script>
       var full = o.items.every(function(i) { return i.delivered >= i.quantity; });
       var state = done <= 0 ? (free ? 'Chưa nghiệm thu' : 'Chưa giao') : (full ? (free ? 'Nghiệm thu đủ' : 'Giao đủ') : (free ? 'Đã nghiệm thu ' : 'Đã giao ') + vendorQty(done) + '/' + vendorQty(ordered));
       return '<tr><td><strong>' + esc(o.code) + '</strong>' + (o.project_name ? '<div class="section-hint">' + esc(o.project_name) + '</div>' : '') + '</td><td style="white-space:nowrap;">' + viDate(o.order_date) + '</td><td>' + stageSelect(o) + '</td><td>' + state + '</td><td class="num">' + vendorMoney(free ? orderTotals(o.items).sub : orderTotals(o.items).total) + '</td><td><div class="row-actions" style="flex-wrap:wrap; justify-content:flex-end;">' +
+        // Các chứng từ gom vào một menu; popover nổi trên bảng nên không bị khung cuộn che
+        '<button class="btn btn-primary btn-sm" popovertarget="doc-menu-' + o.id + '" onclick="placeDocMenu(this)">In chứng từ ▾</button>' +
+        '<div id="doc-menu-' + o.id + '" popover style="position:fixed; inset:auto; margin:0; padding:6px; width:200px; background:var(--bg-surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 36px rgba(26,24,20,0.16);">' +
+        '<div style="display:flex; flex-direction:column; gap:4px;" onclick="if (event.target.closest(' + "'button'" + ')) this.parentElement.hidePopover()">' +
         (free ? '' : '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', 0, ' + "'vendor_po'" + ')">Đơn hàng</button>') +
         '<button class="btn btn-sm" onclick="openVendorDoc(' + o.id + ', 0, ' + "'vendor_contract'" + ')">Hợp đồng</button>' +
         '<button class="btn btn-sm" onclick="openAppendices(' + "'vendor_id=' + vendorDetail.vendor.id, 'o:" + o.id + "'" + ')">Phụ lục</button>' +
-        '<button class="btn btn-sm" onclick="openOrderUpdate(' + o.id + ')">Cập nhật SP</button>' +
-        '<button class="btn btn-sm" onclick="showOrderImage(' + o.id + ')">Ảnh</button>' +
         '<button class="btn btn-sm" onclick="openDeliveries(' + o.id + ')">' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</button>' +
+        '<button class="btn btn-sm" onclick="showOrderImage(' + o.id + ')">Ảnh xác nhận</button></div></div>' +
+        '<button class="btn btn-sm" onclick="openOrderUpdate(' + o.id + ')">Cập nhật SP</button>' +
         '<button class="btn btn-sm" onclick="openOrderForm(' + o.id + ')">Sửa</button>' +
         '<button class="btn btn-sm btn-del" onclick="deleteOrder(' + o.id + ')">Xoá</button></div></td></tr>';
     }).join('') || '<tr><td colspan="6">Chưa có ' + (free ? 'hợp đồng' : 'đơn đặt hàng') + ' nào.</td></tr>';
     box.innerHTML = '<div class="section-head"><div><div class="section-title">' + (free ? 'Hợp đồng &amp; Nghiệm thu' : 'Đơn đặt hàng &amp; Giao hàng') + '</div>' +
       '<div class="section-hint">' + (free ? 'Hợp đồng theo mẫu công ty; biên bản nghiệm thu đang là bản tạm.' : 'Văn bản đang là bản tạm, sẽ chỉnh theo mẫu công ty.') + '</div></div><div class="section-actions">' +
       '<button class="btn btn-primary btn-sm" onclick="openOrderForm(0)">' + (free ? '+ Tạo hợp đồng' : '+ Tạo đơn đặt hàng') + '</button></div></div>' +
-      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:10%"><col style="width:11%"><col style="width:16%"><col style="width:11%"><col style="width:10%"><col style="width:42%"></colgroup>' +
+      '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:18%"><col style="width:10%"><col style="width:16%"><col style="width:13%"><col style="width:12%"><col style="width:31%"></colgroup>' +
       '<thead><tr><th>' + (free ? 'Số HĐ' : 'Số đơn') + '</th><th>' + (free ? 'Ngày ký' : 'Ngày đặt') + '</th><th>Tình trạng</th><th>' + (free ? 'Nghiệm thu' : 'Giao hàng') + '</th><th class="num">' + (free ? 'Thù lao' : 'Tổng tiền') + '</th><th class="num">Thao tác</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 

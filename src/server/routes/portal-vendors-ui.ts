@@ -232,32 +232,41 @@ export const VENDOR_SCRIPT = `<script>
     vendorDetail.costs.forEach(function(x) { groupOf(x.project_id, x.project_name).costs.push(x); });
     vendorDetail.files.forEach(function(f) { groupOf(f.project_id, '').files.push(f); });
     vendorGroupProjects = order.filter(function(k) { return groups[k].pid; }).map(function(k) { return { pid: groups[k].pid, name: groups[k].name || ('Dự án ' + groups[k].pid) }; });
+    // Mỗi khoản chi và mỗi giấy tờ là một dòng thẻ, xuống hàng gọn trên màn hình hẹp
     function fileRow(f) {
-      var stepOpts = '<option value="">—</option>' + STEP_LIST.map(function(st) { return '<option' + (st === f.step ? ' selected' : '') + '>' + st + '</option>'; }).join('');
-      return '<tr><td><a href="/portal/api/vendors/' + v.id + '/files/' + f.id + '" target="_blank" rel="noopener">' + esc(f.file_name) + '</a></td><td>' +
-        esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + '</td><td><select class="select" style="height:30px;" onchange="setVendorFileStep(' + f.id + ', this.value)">' + stepOpts + '</select></td><td><select class="select" style="height:30px;" onchange="setVendorFileStatus(' + f.id + ', this.value)">' +
-        vendorOptions(VENDOR_STATUSES, f.status) + '</select></td><td class="num">' + Math.max(1, Math.round(f.file_size / 1024)) + ' KB</td><td>' +
-        String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</td><td class="num"><button class="btn btn-sm btn-del" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></td></tr>';
+      var stepOpts = '<option value="">Chưa chọn bước</option>' + STEP_LIST.map(function(st) { return '<option' + (st === f.step ? ' selected' : '') + '>' + st + '</option>'; }).join('');
+      var ext = String(f.file_name).split('.').pop().slice(0, 4).toUpperCase();
+      return '<div class="vg-row"><div class="vg-ext">' + esc(ext) + '</div><div class="vg-main"><a class="vg-name" href="/portal/api/vendors/' + v.id + '/files/' + f.id + '" target="_blank" rel="noopener">' + esc(f.file_name) + '</a>' +
+        '<div class="section-hint">' + esc(VENDOR_DOC_TYPES[f.doc_type] || 'Khác') + ' · ' + Math.max(1, Math.round(f.file_size / 1024)) + ' KB · tải ngày ' + String(f.created_at).slice(0, 10).split('-').reverse().join('/') + '</div></div>' +
+        '<div class="vg-side"><select class="select" aria-label="Bước" onchange="setVendorFileStep(' + f.id + ', this.value)">' + stepOpts + '</select>' +
+        '<select class="select" aria-label="Trạng thái" onchange="setVendorFileStatus(' + f.id + ', this.value)">' + vendorOptions(VENDOR_STATUSES, f.status) + '</select>' +
+        '<button class="btn btn-sm btn-del" onclick="deleteVendorFile(' + f.id + ')">Xoá</button></div></div>';
     }
     function costRow(x) {
       var paid = costPaidAmount(x.cost_amount, x.paid_percent, x.paid_amount), remain = x.cost_amount - paid;
-      return '<tr><td>' + esc(x.item_name) + '</td><td>' + x.quantity + ' ' + esc(x.unit || '') +
-        '</td><td>' + payInputsHtml(x.cost_amount, x.paid_percent, x.paid_amount, 'setCostPaidPercent(' + x.id + ', this.value)', 'setCostPaidAmount(' + x.id + ', parseVndNumber(this.value))') + '</td><td class="num"><input type="text" inputmode="numeric" class="wt-cell-input" style="width:100%; text-align:right;" value="' + Number(x.cost_amount || 0).toLocaleString('vi-VN') +
-        '" oninput="formatVndInputLive(this)" onchange="setCostAmount(' + x.id + ', parseVndNumber(this.value))"></td>' +
-        '<td class="num" style="font-weight:700;' + (remain > 0 ? '' : ' color:#2E7D32;') + '">' + (remain > 0 ? vendorMoney(remain) : 'Đã đủ') + '</td></tr>';
+      var field = function(label, body) { return '<div><div class="section-hint">' + label + '</div>' + body + '</div>'; };
+      return '<div class="vg-row vg-cost"><div class="vg-main"><div class="vg-name">' + esc(x.item_name) + '</div><div class="section-hint">' + x.quantity + ' ' + esc(x.unit || '') + '</div></div>' +
+        field('Chi phí (đ)', '<input type="text" inputmode="numeric" class="wt-cell-input" style="width:130px; text-align:right;" value="' + Number(x.cost_amount || 0).toLocaleString('vi-VN') +
+          '" oninput="formatVndInputLive(this)" onchange="setCostAmount(' + x.id + ', parseVndNumber(this.value))">') +
+        field('Đã thanh toán', '<div class="vg-pay">' + payInputsHtml(x.cost_amount, x.paid_percent, x.paid_amount, 'setCostPaidPercent(' + x.id + ', this.value)', 'setCostPaidAmount(' + x.id + ', parseVndNumber(this.value))') + '</div>') +
+        '<div class="vg-remain">' + field('Còn lại', '<div class="vg-pill' + (remain > 0 ? ' due' : '') + '">' + (remain > 0 ? vendorMoney(remain) : 'Đã đủ') + '</div>') + '</div></div>';
     }
     var projectsHtml = order.map(function(k) {
       var g = groups[k];
       var title = g.pid
         ? '<a href="#" style="color:var(--primary); font-weight:700; text-decoration:underline;" title="Mở dự án này" onclick="gotoProject(' + g.pid + '); return false;">' + esc(g.name || 'Dự án') + '</a>'
         : '<span style="font-weight:700;">Giấy tờ chung (chưa gắn dự án)</span>';
-      var costTable = g.costs.length
-        ? '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:26%"><col style="width:12%"><col style="width:26%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th>Hạng mục</th><th>Số lượng</th><th>Thanh toán</th><th class="num">Chi phí</th><th class="num">Số tiền còn lại</th></tr></thead><tbody>' + g.costs.map(costRow).join('') + '</tbody></table></div>'
-        : '';
-      var fileTable = '<div class="table-scroll"><table class="grid-table"><colgroup><col style="width:28%"><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:10%"><col style="width:10%"><col style="width:6%"></colgroup><thead><tr><th>Giấy tờ</th><th>Loại</th><th>Bước</th><th>Trạng thái</th><th class="num">Dung lượng</th><th>Ngày tải</th><th class="num"></th></tr></thead><tbody>' +
-        (g.files.map(fileRow).join('') || '<tr><td colspan="7" class="section-hint">Chưa có giấy tờ nào.</td></tr>') + '</tbody></table></div>';
-      return '<div class="section"><div class="section-head"><div class="section-title">' + title + '</div><div class="section-actions"><button class="btn btn-sm" onclick="openUploadForm(' + g.pid + ')">+ Tải giấy tờ</button></div></div>' + costTable + fileTable + '</div>';
+      var costs = g.costs.length ? '<div class="vg-label">Khoản chi</div><div class="vg-list">' + g.costs.map(costRow).join('') + '</div>' : '';
+      var files = '<div class="vg-label">Giấy tờ</div>' + (g.files.length ? '<div class="vg-list">' + g.files.map(fileRow).join('') + '</div>' : '<div class="vg-empty">Chưa có giấy tờ nào.</div>');
+      return '<div class="section"><div class="section-head"><div class="section-title">' + title + '</div><div class="section-actions"><button class="btn btn-sm" onclick="openUploadForm(' + g.pid + ')">+ Tải giấy tờ</button></div></div>' + costs + files + '</div>';
     }).join('') || '<div class="section"><div class="section-hint">Chưa có khoản chi hay giấy tờ nào của đối tác này.</div></div>';
+    var groupCss = '<style>.vg-label{margin:14px 0 6px;font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-muted);}' +
+      '.vg-list{border:1px solid var(--border);border-radius:12px;overflow:hidden;}.vg-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:12px 14px;}.vg-row+.vg-row{border-top:1px solid var(--border);}' +
+      '.vg-main{flex:1 1 220px;min-width:0;}.vg-name{font-weight:600;overflow-wrap:anywhere;}a.vg-name{color:var(--text-main);text-decoration:none;}a.vg-name:hover{color:var(--primary);text-decoration:underline;}' +
+      '.vg-pay{display:flex;align-items:center;gap:6px;min-width:240px;}.vg-remain{width:150px;text-align:right;}@media (max-width:760px){.vg-remain{text-align:left;}}.vg-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;background:#e8f2e9;color:#2E7D32;white-space:nowrap;}.vg-pill.due{background:#fbeceb;color:#b3261e;}' +
+      '.vg-ext{flex:none;width:40px;height:40px;border-radius:10px;background:var(--aux-muted);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:var(--text-muted);}' +
+      '.vg-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}.vg-side .select{width:auto;min-width:130px;height:30px;}' +
+      '.vg-empty{padding:12px 14px;border:1px dashed var(--border-input);border-radius:12px;color:var(--text-muted);font-size:12.5px;}</style>';
     document.getElementById('vendor-detail-view').innerHTML =
       '<div class="section-actions" style="margin-bottom:12px;">' + (vendorReturn ? '<button class="btn btn-primary btn-sm" onclick="backToProject()">← Quay lại dự án</button>' : '') +
       '<button class="btn btn-sm" onclick="loadVendorsTab()">' + (vendorReturn ? 'Danh sách đối tác' : '← Danh sách') + '</button></div>' +
@@ -277,7 +286,7 @@ export const VENDOR_SCRIPT = `<script>
       '<div class="section"><div class="section-head"><div><div class="section-title">Dự án &amp; giấy tờ lưu trữ</div>' +
       '<div class="section-hint">Khoản chi và giấy tờ (hợp đồng đã ký, CCCD, hoá đơn…) được gộp theo từng dự án, mỗi giấy tờ ghi rõ ở bước nào.</div></div><div class="section-actions">' +
       '<button class="btn btn-primary btn-sm" onclick="openUploadForm(0)">+ Tải giấy tờ lên</button></div></div></div>' +
-      projectsHtml;
+      groupCss + projectsHtml;
     loadVendorOrders(v.id);
   }
   // Hai ô ảnh CCCD của freelancer: hiện ảnh mới nhất, ảnh cũ vẫn nằm trong bảng giấy tờ
