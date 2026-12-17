@@ -49,8 +49,6 @@ export const SUPPLIER_CONTRACT_SCRIPT = `<script>
     var money = vendorQty(totals.total) + ' VNĐ';
     var rates = o.items.map(function(i) { return i.vat_rate; }).filter(function(r, k, all) { return all.indexOf(r) === k; });
     var center = function(css, t) { return sPara('text-align:center;' + css, t); };
-    // Điều khoản về men gốm chỉ đúng khi hàng là gốm
-    var ceramic = o.items.some(function(i) { var t = (i.name + ' ' + (i.spec || '')).toLowerCase(); return t.indexOf('gốm') >= 0 || t.indexOf('celadon') >= 0; });
     var sign = function(title, name) {
       return '<td style="border:none;width:50%;text-align:center;vertical-align:top;color:#000;font-size:inherit;font-weight:bold;">' + title + '<br><br><br><br><br>' + name + '</td>';
     };
@@ -79,9 +77,10 @@ export const SUPPLIER_CONTRACT_SCRIPT = `<script>
       sPara('margin-bottom:2pt;font-weight:bold;', 'Quy cách hàng hóa:') +
       sBullets([
         'Chất liệu, kích thước, trọng lượng, quy cách đóng gói: theo thông số hai bên đã thống nhất; dung sai trọng lượng cho phép +/- 5%.',
-        'Màu sắc, hoàn thiện bề mặt, phần in/khắc logo và file thiết kế: theo phê duyệt của Bên B qua văn bản, email hoặc Zalo.'
-      ].concat(ceramic ? ['Sản phẩm gốm thủ công men hoả biến (celadon): màu men và sắc độ logo có thể chênh lệch nhỏ giữa các sản phẩm do đặc tính nung; khác biệt trong phạm vi nhỏ không được coi là lỗi sản phẩm.'] : [],
-        ['Đơn giá trên đã bao gồm chi phí làm logo và chi phí vận chuyển nội thành Hà Nội.'])) +
+        'Màu sắc, hoàn thiện bề mặt, phần in/khắc logo và file thiết kế: theo phê duyệt của Bên B qua văn bản, email hoặc Zalo.',
+        'Sản phẩm gốm thủ công men hoả biến (celadon): màu men và sắc độ logo có thể chênh lệch nhỏ giữa các sản phẩm do đặc tính nung; khác biệt trong phạm vi nhỏ không được coi là lỗi sản phẩm.',
+        'Đơn giá trên đã bao gồm chi phí làm logo và chi phí vận chuyển nội thành Hà Nội.'
+      ]) +
 
       sArticle('ĐIỀU 2: GIÁ TRỊ HỢP ĐỒNG VÀ THANH TOÁN') +
       sLine('1. Tổng giá trị hợp đồng: ' + money + ' (' + sWords(totals.total) + '), đã bao gồm thuế GTGT' + (rates.length === 1 ? ' ' + vendorQty(rates[0]) + '%' : '') + '.') +
@@ -93,7 +92,7 @@ export const SUPPLIER_CONTRACT_SCRIPT = `<script>
 
       sArticle('ĐIỀU 3: GIAO NHẬN HÀNG HÓA') + sLines([
         '1. Thời gian sản xuất: 15 (mười lăm) ngày kể từ ngày Bên A nhận được thanh toán và Bên B phê duyệt thiết kế.',
-        '2. Địa điểm giao hàng: ' + (o.delivery_address ? esc(o.delivery_address) : 'Tại địa chỉ do Bên B chỉ định trong nội thành Hà Nội') + '.',
+        '2. Địa điểm giao hàng: Tại địa chỉ do Bên B chỉ định trong nội thành Hà Nội.',
         '3. Bên A thông báo cho Bên B trước ít nhất 01 (một) ngày về kế hoạch giao hàng. Khi giao nhận, hai bên lập Biên bản giao nhận hàng hóa hoặc Phiếu giao hàng xác nhận rõ số lượng, chất lượng, có chữ ký của hai bên; mỗi bên giữ 01 bản.',
         '4. Trong vòng 03 (ba) ngày kể từ ngày nhận hàng, Bên B có quyền kiểm tra và phản hồi bằng văn bản hoặc email về số lượng, chất lượng, quy cách hàng hóa. Quá thời hạn này, hàng hóa được coi là đã giao đúng và được Bên B chấp nhận toàn bộ.',
         '5. Rủi ro đối với hàng hóa chuyển từ Bên A sang Bên B kể từ thời điểm ký Biên bản giao nhận.'
