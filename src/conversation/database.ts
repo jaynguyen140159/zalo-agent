@@ -1296,6 +1296,7 @@ function taoBangWorkTracker(database: DatabaseSync): void {
   // Thông tin cần cho mẫu hợp đồng dịch vụ freelancer
   ensureColumn("pm_vendors", "id_issued_date", "TEXT DEFAULT ''");
   ensureColumn("pm_vendors", "id_issued_place", "TEXT DEFAULT ''");
+  ensureColumn("pm_vendors", "authorization_note", "TEXT DEFAULT ''");
   ensureColumn("pm_orders", "title", "TEXT DEFAULT ''");
   // Tình trạng đơn của dự án: Báo giá → Đang chỉnh sửa → Đã ký hợp đồng → Nghiệm thu
   ensureColumn("pm_orders", "order_stage", "TEXT DEFAULT 'Báo giá'");

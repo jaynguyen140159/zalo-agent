@@ -9,6 +9,7 @@ import { CONTRACT_CHANGES_SCRIPT } from "./portal-contract-changes-ui.js";
 import { CUSTOMER_PAYMENTS_SCRIPT } from "./portal-customer-payments-ui.js";
 import { VENDOR_ORDER_SCRIPT } from "./portal-vendor-orders-ui.js";
 import { FREELANCER_DOCS_SCRIPT } from "./portal-freelancer-docs-ui.js";
+import { SUPPLIER_CONTRACT_SCRIPT } from "./portal-supplier-contract-ui.js";
 import { VENDOR_PANEL_HTML, VENDOR_SCRIPT } from "./portal-vendors-ui.js";
 import { renderReadOnlyScript } from "./portal-readonly-ui.js";
 
@@ -4685,6 +4686,7 @@ export function renderPortalHtml(): string {
         : '@page{size:A4 portrait;margin:' + (activePreviewDocType === 'acceptance' ? '15mm 10mm 10mm 20mm' : (activePreviewDocType === 'contract' ? '15mm 15mm 15mm 25mm' : '12.7mm 19mm 25.4mm 31.75mm')) + ';}' + common + 'body{font-size:' + (activePreviewDocType === 'acceptance' ? '13pt' : '12pt') + ';line-height:' + (activePreviewDocType === 'advance_request' || activePreviewDocType === 'payment_request' ? '1.5' : '1.15') + ';}';
       if (isVendorDocType()) styleCss = '@page{size:A4 portrait;margin:15mm 15mm 15mm 20mm;}' + common + 'body{font-size:12pt;line-height:1.3;}';
       // Hợp đồng freelancer theo file Word mẫu: lề 2cm, trái 2,5cm, chữ 11pt
+      if (isVendorDocType() && activePreviewDocType === 'vendor_contract' && vendorDoc.vendor.partner_type !== 'freelancer') styleCss = '@page{size:A4 portrait;margin:17mm 20mm 17mm 25mm;}' + common + 'body{font-size:12pt;line-height:1.5;}p{margin:0;}';
       if (isVendorDocType() && activePreviewDocType === 'vendor_contract' && vendorDoc.vendor.partner_type === 'freelancer') styleCss = '@page{size:A4 portrait;margin:20mm 20mm 20mm 25mm;}' + common + 'body{font-size:11pt;line-height:1.32;}p{margin:0;}';
       return '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Chứng từ Khởi Minh</title><style>' + styleCss + '</style></head><body>' + content + '</body></html>';
     }
@@ -8497,6 +8499,7 @@ export function renderPortalHtml(): string {
 ${VENDOR_SCRIPT}
 ${VENDOR_ORDER_SCRIPT}
 ${FREELANCER_DOCS_SCRIPT}
+${SUPPLIER_CONTRACT_SCRIPT}
 ${PROJECT_COSTS_SCRIPT}
 ${CONFIRM_IMAGE_SCRIPT}
 ${CONTRACT_CHANGES_SCRIPT}

@@ -54,7 +54,7 @@ export const VENDOR_SCRIPT = `<script>
   var VENDOR_STATUSES = { draft: 'Nháp', sent: 'Đã gửi', signed: 'Đã ký' };
   var VENDOR_FIELDS = [
     ['name', 'Tên nhà cung cấp / Freelancer *'], ['tax_code', 'Mã số thuế'], ['id_number', 'Số CCCD (freelancer)'], ['id_issued_date', 'Ngày cấp CCCD'], ['id_issued_place', 'Nơi cấp CCCD'],
-    ['address', 'Địa chỉ'], ['representative', 'Người đại diện'], ['position', 'Chức vụ'], ['phone', 'Điện thoại'],
+    ['address', 'Địa chỉ'], ['representative', 'Người đại diện'], ['position', 'Chức vụ'], ['authorization_note', 'Giấy uỷ quyền (nếu người ký được uỷ quyền)'], ['phone', 'Điện thoại'],
     ['email', 'Email'], ['bank_account', 'Số tài khoản'], ['bank_name', 'Ngân hàng'], ['bank_holder', 'Chủ tài khoản'], ['notes', 'Ghi chú']
   ];
 
@@ -161,7 +161,7 @@ export const VENDOR_SCRIPT = `<script>
   // Form chia 3 nhóm; ô nào không dùng cho loại đối tác thì ẩn (vẫn giữ giá trị khi lưu). span tính trên lưới 6 cột.
   var VENDOR_FORM = [
     ['Thông tin chung', [['name', 4], ['tax_code', 2], ['id_number', 2, 'freelancer'], ['id_issued_date', 2, 'freelancer'], ['id_issued_place', 2, 'freelancer'], ['address', 6]]],
-    ['Liên hệ', [['representative', 3, 'supplier'], ['position', 3, 'supplier'], ['phone', 3], ['email', 3]]],
+    ['Liên hệ', [['representative', 3, 'supplier'], ['position', 3, 'supplier'], ['authorization_note', 6, 'supplier'], ['phone', 3], ['email', 3]]],
     ['Thanh toán', [['bank_account', 2], ['bank_name', 2], ['bank_holder', 2], ['notes', 6]]]
   ];
   function setVendorFormType(type) {

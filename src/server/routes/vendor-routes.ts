@@ -34,6 +34,7 @@ const TEXT_FIELDS = [
   "id_issued_place",
   "address",
   "representative",
+  "authorization_note",
   "position",
   "phone",
   "email",

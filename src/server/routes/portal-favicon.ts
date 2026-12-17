@@ -5,4 +5,4 @@ export const KM_FAVICON_LINKS =
   '<link rel="icon" type="image/png" href="/portal/km-icon.png?v=2" />\n  <link rel="apple-touch-icon" href="/portal/km-touch-icon.png?v=2" />';
 
 // Nhãn bản giao diện: tăng mỗi lần phát hành để nhìn là biết server đã chạy bản mới chưa
-export const KM_BUILD_TAG = "2026-12-17.r1";
+export const KM_BUILD_TAG = "2026-12-17.r2";

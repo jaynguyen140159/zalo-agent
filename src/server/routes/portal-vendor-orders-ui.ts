@@ -1,4 +1,4 @@
-// Đơn đặt hàng, đợt giao và 4 mẫu văn bản NCC (bản tạm, chờ mẫu công ty). Tránh dấu backslash trong script.
+// Đơn đặt hàng, đợt giao và các mẫu văn bản NCC (hợp đồng mua bán theo mẫu công ty, các mẫu còn lại là bản tạm). Tránh dấu backslash trong script.
 export const VENDOR_ORDER_SCRIPT = `<script>
   var vendorOrders = [];
   var orderCostIds = [];
@@ -295,18 +295,10 @@ export const VENDOR_ORDER_SCRIPT = `<script>
         '<p style="margin:2px 0;">Thanh toán: ' + docBlank(o.payment_terms) + '</p>' + docSign(['XÁC NHẬN CỦA BÊN BÁN', 'ĐẠI DIỆN BÊN ĐẶT HÀNG']);
     } else if (activePreviewDocType === 'vendor_contract') {
       title = 'Hợp đồng mua bán hàng hoá';
-      var article = function(t) { return '<p style="margin:10px 0 4px;font-weight:bold;">' + t + '</p>'; };
-      var line = function(t) { return '<p style="margin:3px 0;text-align:justify;">' + t + '</p>'; };
-      html = docNation('HỢP ĐỒNG MUA BÁN HÀNG HOÁ', 'Số: ' + esc(o.code) + '/HĐMB') +
-        line('<em>Căn cứ Bộ luật Dân sự, Luật Thương mại và nhu cầu, khả năng của hai bên;</em>') + line('Hôm nay, ' + docDay(o.order_date) + ', chúng tôi gồm:') +
-        docParty('BÊN A (BÊN BÁN)', seller) + docParty('BÊN B (BÊN MUA)', KM_PARTY) +
-        article('Điều 1. Hàng hoá và giá trị hợp đồng') + docMoneyTable(o.items) +
-        article('Điều 2. Giao nhận hàng hoá') + line('Thời gian giao: ' + docBlank(viDate(o.delivery_date)) + '. Địa điểm giao: ' + docBlank(o.delivery_address) + '.') +
-        line('Hàng có thể giao thành nhiều đợt. Mỗi đợt lập biên bản bàn giao và phiếu xuất kho; tổng số lượng các đợt đúng bằng số lượng tại Điều 1.') +
-        article('Điều 3. Thanh toán') + line(o.payment_terms ? esc(o.payment_terms) : 'Bên B thanh toán bằng chuyển khoản theo thoả thuận của hai bên: ........................') +
-        article('Điều 4. Trách nhiệm của các bên') + line('Bên A giao hàng đúng chủng loại, số lượng, chất lượng và thời hạn; đổi hàng lỗi và cung cấp hoá đơn hợp lệ.') + line('Bên B kiểm tra, nhận hàng và thanh toán đầy đủ, đúng hạn.') +
-        article('Điều 5. Điều khoản chung') + line('Mọi thay đổi phải lập thành văn bản. Tranh chấp được giải quyết bằng thương lượng; nếu không thành thì đưa ra Toà án có thẩm quyền.') +
-        line('Hợp đồng lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản.') + docSign(['ĐẠI DIỆN BÊN A', 'ĐẠI DIỆN BÊN B']);
+      html = supplierContractHtml(o, seller);
+      var lack = supplierMissing(seller), lackNote = document.getElementById('doc-missing-note');
+      lackNote.textContent = 'Còn thiếu: ' + lack.join(', ') + '. Các chỗ này sẽ in ra dấu chấm.';
+      lackNote.style.display = lack.length ? 'block' : 'none';
     } else {
       var round = o.deliveries.indexOf(d) + 1;
       var rows = [], shipped = [];
@@ -346,7 +338,8 @@ export const VENDOR_ORDER_SCRIPT = `<script>
     sheet.style.maxWidth = '794px';
     // Hợp đồng freelancer giữ đúng lề và cỡ chữ của file Word mẫu
     var template = seller.partner_type === 'freelancer' && activePreviewDocType === 'vendor_contract';
-    sheet.style.padding = template ? '76px 76px 76px 94px' : '57px 57px 57px 76px';
-    sheet.innerHTML = '<div style="font-family:Times New Roman,Times,serif;font-size:' + (template ? '11pt;line-height:1.32' : '12pt;line-height:1.3') + ';color:#000;">' + html + '</div>';
+    var supplierContract = !template && activePreviewDocType === 'vendor_contract';
+    sheet.style.padding = template ? '76px 76px 76px 94px' : (supplierContract ? '64px 76px 64px 94px' : '57px 57px 57px 76px');
+    sheet.innerHTML = '<div style="font-family:Times New Roman,Times,serif;font-size:' + (template ? '11pt;line-height:1.32' : (supplierContract ? '12pt;line-height:1.5' : '12pt;line-height:1.3')) + ';color:#000;">' + html + '</div>';
   }
   </script>`;
