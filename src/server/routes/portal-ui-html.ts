@@ -1054,7 +1054,9 @@ export function renderPortalHtml(): string {
     .grid-table .row-actions { display: flex; gap: 8px; }
     .grid-table .row-actions .btn { flex-shrink: 0; }
     .grid-table .row-actions .select { flex: 1; min-width: 0; }
-    #panel-vendors .section-actions .btn, #panel-vendors .section-actions .select, #panel-vendors .segmented-tabs { height: 34px; }
+    #panel-vendors .section-actions > .btn, #panel-vendors .section-actions > .select { height: 38px; }
+    #panel-vendors .segmented-tabs { height: auto; }
+    #panel-vendors .segmented-tabs .btn { height: 30px; }
     .info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; overflow-wrap: anywhere; }
     @media (max-width: 960px) { .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
