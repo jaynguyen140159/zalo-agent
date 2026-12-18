@@ -4,6 +4,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   var orderCostIds = [];
   var vendorProjects = [];
   var vendorDoc = { order: null, delivery: null, vendor: null };
+  var KM_DELIVERY_ADDRESS = 'Tầng 2, Nhà 6, Ngõ 38 Phố Huế, Phường Cửa Nam, Hà Nội';
   var KM_PARTY = {
     name: 'CÔNG TY CỔ PHẦN TƯ VẤN, DỊCH VỤ VÀ THƯƠNG MẠI KHỞI MINH',
     address: 'Tầng 6, Tòa Nhà Đa Năng Icon 4, Số 243A Đê La Thành, Phường Láng, TP Hà Nội',
@@ -153,7 +154,7 @@ export const VENDOR_ORDER_SCRIPT = `<script>
   }
   function openOrderForm(id, preset) {
     if (!preset) orderCostIds = [];
-    var o = id ? findOrder(id) : Object.assign({ order_date: new Date().toLocaleDateString('en-CA'), items: [{}], delivery_address: isFreelancer() ? '' : KM_PARTY.address }, preset || {});
+    var o = id ? findOrder(id) : Object.assign({ order_date: new Date().toLocaleDateString('en-CA'), items: [{}], delivery_address: isFreelancer() ? '' : KM_DELIVERY_ADDRESS }, preset || {});
     if (id && o.deliveries.length) { showToast('Đơn đã có đợt giao nên không sửa được. Xoá các đợt giao trước.', true); return; }
     var projects = '<option value="">— Không gắn dự án —</option>' + vendorProjects.map(function(p) {
       return '<option value="' + p.id + '"' + (p.id === o.project_id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
